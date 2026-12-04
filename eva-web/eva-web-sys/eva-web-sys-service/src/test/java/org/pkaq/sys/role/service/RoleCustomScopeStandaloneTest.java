@@ -46,10 +46,26 @@ class RoleCustomScopeStandaloneTest {
         assertNull(ThreadUserHelper.getCurrentUserOrNull());
     }
 
+    @Test
+    void disabledScopeUsesAllWithoutQueryingOrganizations() throws Exception {
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+        run(fixture, user("0000"), "12,13");
+        ArgumentCaptor<RoleEntity> saved = ArgumentCaptor.forClass(RoleEntity.class);
+        verify(fixture.roleMapper).insertOrUpdate(saved.capture());
+        assertEquals("0000", saved.getValue().getDataScope());
+        assertEquals("", saved.getValue().getDataOrgIds());
+        assertEquals("", saved.getValue().getDataPostIds());
+        assertNull(saved.getValue().getTenantId());
+        assertEquals(0, fixture.schemaQueries.get());
+        assertTrue(fixture.organizationSql.isEmpty());
+        verify(fixture.connection).commit();
+        verifyNoInteractions(fixture.roleUserMapper, fixture.roleResourceMapper, fixture.userMapper);
+    }
+
     @ParameterizedTest
-    @CsvSource({"true,12", "true,13", "true,'12,13'", "false,'12,13'"})
-    void acceptsNullAndZeroOnlyAfterSameConnectionSourceCheck(boolean dataEnabled, String ids) throws Exception {
-        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(dataEnabled);
+    @ValueSource(strings = {"12", "13", "12,13"})
+    void acceptsNullAndZeroOnlyAfterSameConnectionSourceCheck(String ids) throws Exception {
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
         run(fixture, user("0000"), ids);
         ArgumentCaptor<RoleEntity> saved = ArgumentCaptor.forClass(RoleEntity.class);
         verify(fixture.roleMapper).insertOrUpdate(saved.capture());
@@ -128,13 +144,13 @@ class RoleCustomScopeStandaloneTest {
     @CsvSource({"0,7", "22,7", "0,0", "0,-1"})
     void rejectsUntrustedIdentity(long tenant, long id) throws Exception {
         if (tenant == 0L && id == 7L) {
-            CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+            CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
             assertThrows(RuntimeException.class, () -> fixture.service.editUniqueCode(bo("12")));
             assertNoWrites(fixture);
             assertEquals(0, fixture.schemaQueries.get());
             return;
         }
-        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
         reject(fixture, user("0000").setUserId(id).setTenantId(tenant), "12");
         assertEquals(0, fixture.schemaQueries.get());
     }
@@ -145,7 +161,7 @@ class RoleCustomScopeStandaloneTest {
         Long tenantId = "NULL".equals(tenant) ? null : Long.valueOf(tenant);
         String schemaName = "NULL".equals(schema) ? null : schema;
         TenantContext.bind(tenantId, schemaName);
-        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
         reject(fixture, user("0000"), "12");
         assertEquals(tenantId, TenantContext.tenantId());
         assertEquals(schemaName, TenantContext.schemaName());
@@ -167,7 +183,7 @@ class RoleCustomScopeStandaloneTest {
     @NullAndEmptySource
     @ValueSource(strings = {"public.other", "Eva", "bad;schema", "unknown schema"})
     void rejectsInvalidConfiguredSchema(String schema) throws Exception {
-        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
         fixture.config.getTenant().setStandaloneSchema(schema);
         reject(fixture, user("0000"), "12");
         assertEquals(0, fixture.schemaQueries.get());
@@ -176,7 +192,7 @@ class RoleCustomScopeStandaloneTest {
     @Test
     void rejectsMixedUnknownModeOrEnabledTenancy() throws Exception {
         for (String mode : List.of("standalone", "singleton", "unknown")) {
-            CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+            CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
             fixture.config.setMode(mode);
             fixture.config.getTenant().setEnable(true);
             fixture.config.getTenant().setMode("schema");
@@ -187,11 +203,11 @@ class RoleCustomScopeStandaloneTest {
 
     @Test
     void rejectsWithoutActualTransactionOrWithUnboundJdbcDatasource() throws Exception {
-        CustomScopeJdbcFixture direct = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture direct = new CustomScopeJdbcFixture(true);
         ThreadUserHelper.runWithUser(user("0000"), () -> assertThrows(RuntimeException.class,
                 () -> direct.unproxied.editUniqueCode(bo("12"))));
         assertNoWrites(direct);
-        CustomScopeJdbcFixture other = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture other = new CustomScopeJdbcFixture(true);
         ReflectionTestUtils.setField(other.unproxied, "jdbcTemplate", new JdbcTemplate(mock(DataSource.class)));
         reject(other, user("0000"), "12");
         assertEquals(0, other.schemaQueries.get());
@@ -200,20 +216,20 @@ class RoleCustomScopeStandaloneTest {
     @ParameterizedTest
     @ValueSource(strings = {"platform", "saas"})
     void positiveModesRetainStrictTenantPredicateWithoutNullExpansion(String mode) throws Exception {
-        CustomScopeJdbcFixture valid = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture valid = new CustomScopeJdbcFixture(true);
         valid.config.setMode(mode);
         run(valid, user("0000").setTenantId(22L), "14");
         assertEquals(0, valid.schemaQueries.get());
         assertFalse(valid.organizationSql.getFirst().toLowerCase().contains("is null"));
         assertTrue(valid.parameterBindings.getFirst().containsValue(22L));
-        CustomScopeJdbcFixture foreign = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture foreign = new CustomScopeJdbcFixture(true);
         foreign.config.setMode(mode);
         reject(foreign, user("0000").setTenantId(22L), "12");
     }
 
     @Test
     void missingPositiveTenantColumnRemainsFailureWithoutFallback() throws Exception {
-        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(false);
+        CustomScopeJdbcFixture fixture = new CustomScopeJdbcFixture(true);
         fixture.config.setMode("saas");
         fixture.config.getTenant().setEnable(true);
         fixture.config.getTenant().setMode("schema");

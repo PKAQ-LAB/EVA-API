@@ -1,6 +1,9 @@
 package org.pkaq.sys.dict.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -129,6 +133,8 @@ class DictServiceTest {
             verify(dictItemMapper).updatePrivate(eq("eva"), updated.capture(), anyInt());
             assertEquals(12L, updated.getValue().getId());
             verify(dictItemMapper, never()).deletePrivate(eq("eva"), any(), anyInt());
+            when(businessAccess.inSource(eq(new Owner("eva", "BUSINESS")), any()))
+                    .thenAnswer(call -> call.<Supplier<?>>getArgument(1).get());
             assertEquals("真实备注", service.getDict(bo).getRemark());
             when(dictMapper.selectList(any(Wrapper.class))).thenReturn(List.of(main));
             assertEquals("真实备注", service.listDict().getFirst().getRemark());
@@ -214,6 +220,8 @@ class DictServiceTest {
      */
     @BeforeEach
     void setUp() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "dict"),
+                DictEntity.class);
         DictConvert convert = Mappers.getMapper(DictConvert.class);
         this.service = new DictService(this.dictCacheHelper, this.dictItemMapper, convert, new EvaConfig(),
                 itemSnapshot, businessAccess);

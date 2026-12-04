@@ -1,0 +1,19 @@
+eva:
+  jwt:
+    sign: PKAQ
+    alpha-ttl: 1800000
+    bravo-ttl: 2592000000
+    secret: ${EVA_JWT_SECRET:}
+  auth:
+    jwt:
+      enabled: true
+
+---
+spring.config.activate.on-profile: "dev & !prod"
+eva:
+  jwt:
+    # 开发环境使用本地签名密钥；生产必须显式注入。
+    secret: ${EVA_JWT_SECRET:local-development-only-secret-change-me}
+    credit-url:
+      - http://localhost:8000
+      - http://127.0.0.1:8000

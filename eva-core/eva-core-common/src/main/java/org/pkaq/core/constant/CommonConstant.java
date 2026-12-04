@@ -24,10 +24,6 @@ public class CommonConstant {
     // 默认分页条数
     Integer PAGE_SIZE = 10;
     public final static String ADMIN_ROLE_NAME = "ROLE_ADMIN";
-    // 鉴权字符串常量
-    public final static String TOKEN_KEY = "auth_token";
-    public final static String ACCESS_TOKEN_KEY = "access_token";
-    public final static String REFRESH_TOKEN_KEY = "refresh_token";
     // 网关转发后下发的用户信息请求头
     public final static String X_CLIENT_TOKEN_USER = "x-client-token-user";
     // 网关转发后下发的权限信息请求头
@@ -36,14 +32,6 @@ public class CommonConstant {
     public final static String X_GATEWAY_HEADER = "x-request";
     // 网关加入的请求串
     public final static String X_GATEWAY_VALUE = "eva-gateway-request";
-    // JWT 存储用户id的字符串
-    public final static String JWT_USER_ID_STR = "userId";
-    // JWT 存储用户name的字符串
-    public final static String JWT_USER_NAME_STR = "userName";
-    // JWT 存储权限的字符串
-    public final static String JWT_USER_ROLES_STR = "authorities";
-
-    public final static String BLOCK_PREFIX = "JWTBLOCK:";
     // 用户信息字符串常量
     public final static String USER_KEY = "user_info";
     // 文件缓存前缀
@@ -57,8 +45,6 @@ public class CommonConstant {
     public final static String CACHE_BIZDATA = "bizdata";
     //字典数据
     public final static String CACHE_DICTDATA = "dictdata";
-    // token缓存
-    public final static String CACHE_TOKEN = "token";
     //业务用
     public final static String UNKNOWN = "unknown";
     // 请求来源设备类型

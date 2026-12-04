@@ -139,24 +139,6 @@ public class DictCtrl extends Ctrl {
      * @param id 字典 ID
      * @return 响应结果
      */
-    @GetMapping("/del/{id}")
-    @Operation(summary = "根据ID删除")
-    @Deprecated
-    @BizLog(operateType = BizLogCodes.DELETE, description = "删除了字典[{0}]", args = {"param:0"})
-    public Response<Object> delDict(@Parameter(name = "id", description = "字典 ID")
-                                    @PathVariable("id") Long id) {
-        CommonCodes.NULL_ID.assertNotNull(id);
-
-        this.service.delDict(id, "GET");
-        return success();
-    }
-
-    /**
-     * 根据 ID 删除字典。
-     *
-     * @param id 字典 ID
-     * @return 响应结果
-     */
     @PostMapping("/del/{id}")
     @Operation(summary = "根据ID删除")
     @BizLog(operateType = BizLogCodes.DELETE, description = "删除了字典[{0}]", args = {"param:0"})

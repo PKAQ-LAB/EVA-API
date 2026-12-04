@@ -5,6 +5,7 @@
 - `eva.yaml`：所有环境共享的 EVA 业务配置和安全默认值。
 - `eva-dev.yaml`：开发环境覆盖配置。
 - `eva-prod.yaml`：生产环境覆盖配置。
+- `auth-session.yaml`、`auth-jwt.yaml` 位于 `src/main/resources/config/eva`。构建时只将选中的配置打包为 `config/eva/auth.yaml`，供 Spring 加载。
 - `application*.yaml`：仅维护 Spring、数据源、Redis、日志和服务端口等基础设施配置。
 
 ## 环境切换
@@ -13,21 +14,20 @@
 
 ```powershell
 $env:SPRING_PROFILES_ACTIVE = 'prod'
-$env:EVA_JWT_SECRET = '<至少32字节的生产密钥>'
 java -jar web-booter.jar
 ```
 
-禁止通过重新构建应用切换环境，禁止在仓库中保存生产密钥。
+默认构建使用 Spring Session Redis。JWT 版本使用 `gradle -PevaAuth=jwt :web-booter:bootJar` 构建，生产环境启动前必须注入至少 32 字节的 `EVA_JWT_SECRET`。两种构建均可用同一个成品切换 dev/prod。
 
 ## 常用外部变量
 
 | 环境变量 | 对应配置 | 说明 |
 | --- | --- | --- |
-| `EVA_JWT_SECRET` | `eva.jwt.secret` | 生产环境必填，至少 32 字节 |
+| `EVA_JWT_SECRET` | `eva.jwt.secret` | 仅 JWT 构建的生产环境必填，至少 32 字节 |
 | `EVA_MODE` | `eva.mode` | standalone、platform 或 saas |
 | `EVA_TENANT_ENABLE` | `eva.tenant.enable` | 是否开启 schema 租户模式 |
 | `EVA_TENANT_MODE` | `eva.tenant.mode` | standalone 或 schema |
-| `EVA_AUTH_REGISTRATION_ENABLED` | `eva.auth.registration.enabled` | 默认 false；仅 standalone、非租户且认证和 JWT 有效时开放自助注册 |
+| `EVA_AUTH_REGISTRATION_ENABLED` | `eva.auth.registration.enabled` | 默认 false；仅 standalone、非租户且所选认证机制有效时开放自助注册 |
 | `EVA_MINIO_URL` | `eva.upload.min-io.url` | MinIO 服务地址 |
 | `EVA_MINIO_ACCESS_KEY` | `eva.upload.min-io.access` | MinIO 访问标识 |
 | `EVA_MINIO_SECRET_KEY` | `eva.upload.min-io.secret` | MinIO 访问密钥 |

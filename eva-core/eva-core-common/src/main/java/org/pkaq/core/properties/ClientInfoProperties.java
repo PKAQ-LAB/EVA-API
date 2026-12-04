@@ -18,8 +18,4 @@ public class ClientInfoProperties {
      */
     private List<String> trustedProxies = new ArrayList<>();
 
-    /**
-     * 在线会话最后活动时间的最小写入间隔，单位秒。
-     */
-    private long activityUpdateIntervalSeconds = 60L;
 }

@@ -20,7 +20,7 @@ class ResourcePermissionBindingTest {
         for (boolean enabled : new boolean[] {true, false}) {
             new ApplicationContextRunner()
                     .withUserConfiguration(EvaPropertiesConfiguration.class)
-                    .withPropertyValues("eva.auth.jwt.enabled=false", "eva.auth.open-api.enabled=true",
+                    .withPropertyValues("eva.auth.session.enabled=false", "eva.auth.open-api.enabled=true",
                             "eva.resource-permission.enable=" + !enabled,
                             "eva.resource-permission.strict=" + !enabled)
                     .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(

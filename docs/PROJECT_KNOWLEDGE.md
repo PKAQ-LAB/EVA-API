@@ -48,7 +48,8 @@ EVA-API (root)
 │
 └── eva-web/                            # Web 整合层
     ├── eva-web-core                    # 通用 Advice / Filter / Web Utils（CachedBody、Cookie、IP…）
-    ├── eva-web-auth                    # 鉴权域：Security 配置、JWT 过滤器、OpenAPI AppKey、RBAC 缓存
+    ├── eva-web-auth-session            # 默认认证模块，使用 Spring Session Redis
+    ├── eva-web-auth-jwt                # 可选认证模块，使用 JWT AT/RT
     └── eva-web-sys/
         ├── eva-web-sys-domain          # BO / VO / Service 接口（仅契约）
         └── eva-web-sys-service         # 实体 / Mapper / Service 实现 / Ctrl
@@ -143,20 +144,17 @@ EVA-API (root)
 - 默认首页 `/ -> doc.html` 属于应用装配，`IndexCtrl` 位于 `web-booter`，通用 Web 模块不携带应用首页。
 - Web 工具：`WebUtil`、`RequestUtil`、`ResponseUtil`、`HeaderUtil`、`CookieUtils`、`IpUtils`、`TokenUtils`、`CachedRequestUtil`
 
-### 5.2 `eva-web-auth` —— 鉴权与权限
+### 5.2 认证模块与权限
 - **Spring Security 装配**：`WebSecurityConfig` / `AuthenticationManagerConfig` / `PasswordEncoderBean`
-- **认证主流程**：
-  - `JwtUsernamePasswordAuthenticationFilter`（接收登录请求）
-  - `LoginAuthenticationProvider`（密码校验，使用 `JwtUserDetailsService`）
-  - `UrlAuthenticationSuccessHandler` / `UrlAuthenticationFailureHandler`
-  - `UrlLogoutSuccessHandler` / `UrlAccessDeniedHandler` / `UnauthorizedHandler`
+- Session 由 `LoginRequestFilter` 接收登录，`UserSessionFilter` 校验会话，`SessionCtrl` 处理轮换与退出。
+- JWT 由 `JwtUsernamePasswordAuthenticationFilter` 接收登录，`TokenCtrl` 处理刷新。
 - **JWT 透传**：`JwtAuthFilter` + `CacheTokenUtil` + `JwtUserDetail` + `JwtUserFactory` + `JwtGrantedAuthority`
 - **动态权限**：`DynamicSecurityMetadataSource` + `DynamiclAccessDecisionManager`
 - **核心依赖边界**：`authentication` / `authorization` 只依赖 `spi` 接口与普通账号、角色快照；不得直接导入数据库实体、Mapper 或具体存储适配器。
 - **存储适配器**：`adapter.mybatis` 包含 `AuthUserService`、`AuthRolePermissionService`、`RoleResourceCacheService` 与持久化实体；`adapter.redis` 保存会话，`adapter.tenant` 实现 schema 路由。Gradle 模块仍包含这些适配器，MyBatis 构建依赖没有删除。
 - **Gradle 可见性**：`api` 保留公开签名所需的 `web-core` 与 Spring Security；缓存、日志、MyBatis 改为 `implementation`。这不代表物理拆分适配器，也不代表无数据库即可启动默认认证装配。直接使用适配器或日志、缓存类型的消费者必须显式声明对应依赖。
 - **OpenAPI AppKey 渠道**：`AppKeyAuthenticationFilter` + `SignatureValidator`；应用凭据查询与调用审计通过 SPI 对接适配器，不将 `AppCredentialEntity` 传入认证核心。
-- **在线用户**：`OnlineUserCtrl`、`TokenCtrl`
+- **在线用户**：`OnlineUserCtrl`
 - **错误码**：`AuthCodes`
 
 ### 5.3 `eva-web-sys-domain` —— 系统域契约
@@ -186,8 +184,8 @@ EVA-API (root)
 
 ```powershell
 $env:GRADLE_USER_HOME = 'C:\home\DevApp\cache\gradle'
-gradle.bat :eva-core:eva-core-common:test :eva-core:eva-core-contract:test :eva-core:eva-core-cache:test :eva-core:eva-core-data-mybatis:test :eva-core:eva-core-log:test :eva-web:eva-web-core:test :eva-web:eva-web-auth:test :eva-web:eva-web-sys:eva-web-sys-service:test :eva-web:eva-web-auth:verifyAuthDependencyBoundary --no-daemon
-gradle.bat :web-booter:test --tests org.pkaq.app.doc.IndexCtrlTest --tests org.pkaq.app.doc.IdempotencyWiringTest --tests org.pkaq.sys.user.AccountProfileSplitMigrationPostgresTest --tests org.pkaq.sys.user.UserAccountProfileMapperPostgresTest --tests org.pkaq.sys.user.RegistrationAccountPostgresTest --tests org.pkaq.sys.tenant.service.TenantPrivateAccountSchemaPostgresTest --tests org.pkaq.core.mybatis.tenant.TenantSchemaModePostgresTest --no-daemon
+gradle.bat :eva-core:eva-core-common:test :eva-core:eva-core-contract:test :eva-core:eva-core-cache:test :eva-core:eva-core-data-mybatis:test :eva-core:eva-core-log:test :eva-web:eva-web-core:test :eva-web:eva-web-auth-session:test :eva-web:eva-web-auth-jwt:test :eva-web:eva-web-sys:eva-web-sys-service:test :eva-web:eva-web-auth-session:verifyAuthDependencyBoundary :eva-web:eva-web-auth-jwt:verifyAuthDependencyBoundary --no-daemon
+gradle.bat :web-booter:test --tests org.pkaq.app.doc.IndexCtrlTest --tests org.pkaq.app.doc.IdempotencyWiringTest --tests org.pkaq.sys.user.AccountProfileSplitMigrationPostgresTest --tests org.pkaq.sys.user.UserAccountProfileMapperPostgresTest --tests "*RegistrationAccountPostgresTest" --tests org.pkaq.sys.tenant.service.TenantPrivateAccountSchemaPostgresTest --tests org.pkaq.core.mybatis.tenant.TenantSchemaModePostgresTest --no-daemon
 gradle.bat build :web-booter:compileTestJava -x test --no-daemon
 ```
 
@@ -289,7 +287,7 @@ AuthCtrl.fetchMenus
 |---|---|
 | 启动应用 | [WebBooter.java](../web-booter/src/main/java/org/pkaq/WebBooter.java) |
 | 添加配置项 | [EvaConfig.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/properties/EvaConfig.java) |
-| Web Security 装配 | [WebSecurityConfig.java](../eva-web/eva-web-auth/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) |
+| Web Security 装配 | [Session](../eva-web/eva-web-auth-session/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) · [JWT](../eva-web/eva-web-auth-jwt/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) |
 | JWT 工具 | [JwtUtil.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/jwt/JwtUtil.java) |
 | 登录入口 | [AuthCtrl.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/user/ctrl/AuthCtrl.java) |
 | 用户菜单 | [ModuleService.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/module/service/ModuleService.java) |

@@ -1,13 +1,13 @@
 package org.pkaq.web.core.utils;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.pkaq.core.constant.CommonConstant;
 
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
 
+/** 原始请求头读取工具。认证身份以请求内绑定的 ThreadUser 为准，外部请求头只能作为普通输入。 */
 public class HeaderUtil {
     public static String getHeader(HttpServletRequest request, String name, Charset charset) {
         String header = request.getHeader(name);
@@ -24,7 +24,7 @@ public class HeaderUtil {
      * @return
      */
     public static String getUserId(HttpServletRequest request) {
-        return getHeader(request, CommonConstant.JWT_USER_ID_STR, StandardCharsets.UTF_8);
+        return getHeader(request, "userId", StandardCharsets.UTF_8);
     }
 
     /**
@@ -34,7 +34,7 @@ public class HeaderUtil {
      * @return
      */
     public static String getUserName(HttpServletRequest request) {
-        return getHeader(request, CommonConstant.JWT_USER_NAME_STR, StandardCharsets.UTF_8);
+        return getHeader(request, "userName", StandardCharsets.UTF_8);
     }
 
     /**
@@ -44,11 +44,11 @@ public class HeaderUtil {
      * @return
      */
     public static String getRoles(HttpServletRequest request) {
-        return getHeader(request, CommonConstant.JWT_USER_ROLES_STR, StandardCharsets.UTF_8);
+        return getHeader(request, "authorities", StandardCharsets.UTF_8);
     }
 
     public static String[] getRolesArray(HttpServletRequest request) {
-        String roles = getHeader(request, CommonConstant.JWT_USER_ROLES_STR, StandardCharsets.UTF_8);
+        String roles = getHeader(request, "authorities", StandardCharsets.UTF_8);
         return null == roles ? null : roles.split(",");
     }
 

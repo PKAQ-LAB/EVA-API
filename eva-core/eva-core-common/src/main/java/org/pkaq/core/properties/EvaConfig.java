@@ -57,10 +57,7 @@ public class EvaConfig {
      * 文件上传配置
      **/
     private File upload = new File();
-    /**
-     * jwt配置
-     **/
-    private Jwt jwt = new Jwt();
+
     /**
      * cookie 配置
      **/
@@ -94,9 +91,7 @@ public class EvaConfig {
         return null == this.upload ? new File() : upload;
     }
 
-    public Jwt getJwt() {
-        return null == this.jwt ? new Jwt() : jwt;
-    }
+
 
     public Cookie getCookie() {
         return null == this.cookie ? new Cookie() : cookie;

@@ -15,6 +15,7 @@ include ':eva-core:eva-core-websocket'
 include ':eva-server:eva-license-server'
 
 include ':eva-web:eva-web-core'
-include ':eva-web:eva-web-auth'
+include ':eva-web:eva-web-auth-session'
+include ':eva-web:eva-web-auth-jwt'
 include ':eva-web:eva-web-sys:eva-web-sys-domain'
 include ':eva-web:eva-web-sys:eva-web-sys-service'

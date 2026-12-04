@@ -1,6 +1,9 @@
 package org.pkaq.sys.dict.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
@@ -73,6 +76,8 @@ class DictBusinessAccessTest {
 
     @BeforeEach
     void initialize() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "dict"),
+                DictEntity.class);
         config.getResourcePermission().setEnable(false);
         ReflectionTestUtils.setField(service, "mapper", mapper);
         TransactionSynchronizationManager.setActualTransactionActive(true);
@@ -179,7 +184,6 @@ class DictBusinessAccessTest {
         ids.setParam(Set.of(1L));
         ThreadUserHelper.runWithUser(user, () -> {
             assertThrows(RuntimeException.class, () -> service.edit(bo()));
-            assertThrows(RuntimeException.class, () -> service.delDict(1L, "GET"));
             assertThrows(RuntimeException.class, () -> service.delDict(1L));
             assertThrows(RuntimeException.class, () -> service.switchFrozen(ids));
         });
@@ -230,7 +234,7 @@ class DictBusinessAccessTest {
     void effectiveOperationResourceMatchesExistingSemantics(String grant) {
         config.getResourcePermission().setEnable(true);
         String[] parts = grant.split(":", 2);
-        when(jdbc.queryForList(anyString())).thenAnswer(call -> {
+        when(jdbc.queryForList(anyString(), eq(new Object[0]))).thenAnswer(call -> {
             String sql = call.getArgument(0);
             assertTrue(sql.contains("JOIN SYS_MODULE module"));
             assertTrue(sql.contains("module.FROZEN IN (0, 9999)"));
@@ -305,12 +309,11 @@ class DictBusinessAccessTest {
     @Test
     void effectiveAdministratorStillNeedsAnOperationGrantWhenEnabled() {
         config.getResourcePermission().setEnable(true);
-        when(jdbc.queryForList(anyString(), eq(7L))).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), eq(new Object[0]))).thenReturn(List.of());
         ThreadUserHelper.runWithUser(user, () -> {
             assertTrue(access.businessWritable());
             assertThrows(RuntimeException.class, () -> service.edit(bo()));
             assertThrows(RuntimeException.class, () -> service.delDict(1L));
-            assertThrows(RuntimeException.class, () -> service.delDict(1L, "GET"));
             assertThrows(RuntimeException.class, () -> service.switchFrozen(new SingleArray<>()));
         });
         org.mockito.Mockito.verifyNoInteractions(mapper, items, snapshot);
@@ -321,7 +324,7 @@ class DictBusinessAccessTest {
     void wrongMethodAndRootWildcardNeverGrantDescendantWrite(String grant) {
         config.getResourcePermission().setEnable(true);
         String[] parts = grant.split(":", 2);
-        when(jdbc.queryForList(anyString(), eq(7L))).thenReturn(
+        when(jdbc.queryForList(anyString(), eq(new Object[0]))).thenReturn(
                 List.of(Map.of("resource_type", parts[0], "resource_url", parts[1])));
         ThreadUserHelper.runWithUser(user, () ->
                 assertThrows(RuntimeException.class, () -> access.requireWrite("POST", "/sys/dictionary/edit")));

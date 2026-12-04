@@ -235,17 +235,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     @Transactional(rollbackFor = Exception.class)
     @TenantSchema
     public void delDict(Long id) {
-        this.delDict(id, "POST");
-    }
-
-    /** 方法由固定controller传入，不接收客户端method参数。 */
-    @Transactional(rollbackFor = Exception.class)
-    @TenantSchema
-    public void delDict(Long id, String method) {
-        if (!"GET".equals(method) && !"POST".equals(method)) {
-            org.pkaq.core.codes.CommonCodes.PARAM_ERROR.newException();
-        }
-        businessAccess.requireWrite(method, "/sys/dictionary/del/" + id);
+        businessAccess.requireWrite("POST", "/sys/dictionary/del/" + id);
         if (id == null || id == 0L) {
             SysCodes.RECORD_NOT_FOUND.newException();
             return;

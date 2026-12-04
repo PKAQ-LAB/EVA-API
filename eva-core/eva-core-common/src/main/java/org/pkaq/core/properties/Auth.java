@@ -1,6 +1,9 @@
 package org.pkaq.core.properties;
 
 import lombok.Data;
+
+import java.time.Duration;
+import java.util.List;
 import org.springframework.util.AntPathMatcher;
 
 /**
@@ -8,7 +11,7 @@ import org.springframework.util.AntPathMatcher;
  */
 @Data
 public class Auth {
-    // 认证能力总开关，JWT和OpenAPI仍保留各自的机制开关。
+    // 认证能力总开关，设备会话和OpenAPI仍保留各自的机制开关。
     private Authentication authentication = new Authentication();
 
     // 自助注册默认关闭，运行模式与认证机制由注册服务再次验证。
@@ -22,8 +25,8 @@ public class Auth {
     // 无需资源鉴权的路径
     private String[] permit;
 
-    // JWT配置
-    private Jwt jwt;
+    // 设备会话配置
+    private Session session = new Session();
 
     // OpenAPI配置
     private OpenApi openApi;
@@ -55,8 +58,8 @@ public class Auth {
         return getAuthentication().isEnabled();
     }
 
-    public boolean isJwtEnabled() {
-        return isAuthenticationEnabled() && getJwt().isEnabled();
+    public boolean isSessionEnabled() {
+        return isAuthenticationEnabled() && getSession().isEnabled();
     }
 
     public boolean isOpenApiEnabled() {
@@ -71,16 +74,16 @@ public class Auth {
         return getOpenApi().getSignatureAlgorithm();
     }
 
-    public boolean matchJwtPath(String path) {
-        return isAuthenticationEnabled() && getJwt().matchPath(path);
+    public boolean matchSessionPath(String path) {
+        return isAuthenticationEnabled() && getSession().matchPath(path);
     }
 
     public boolean matchOpenApiPath(String path) {
         return isAuthenticationEnabled() && getOpenApi().matchPath(path);
     }
 
-    public Jwt getJwt() {
-        return null == jwt ? new Jwt() : jwt;
+    public Session getSession() {
+        return session;
     }
 
     public OpenApi getOpenApi() {
@@ -129,11 +132,15 @@ public class Auth {
     }
 
     @Data
-    public static class Jwt {
-        // 是否启用JWT认证
+    public static class Session {
+        private Duration rotationInterval = Duration.ofMinutes(10);
+        private Duration idleTimeout = Duration.ofDays(7);
+        private Duration absoluteTimeout = Duration.ofDays(30);
+        private List<String> trustedOrigins = List.of();
+        // 是否启用设备会话认证
         private Boolean enabled;
 
-        // 基于JWT的认证路径(默认全量)
+        // 基于设备会话的认证路径(默认全量)
         private String[] paths;
 
         public boolean isEnabled() {

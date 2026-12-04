@@ -17,12 +17,12 @@ import org.pkaq.core.auth.adapter.mybatis.user.service.AuthUserService;
 import org.pkaq.core.auth.adapter.mybatis.user.service.MybatisAccountRegistration;
 import org.pkaq.core.auth.authentication.bo.RegistrationBo;
 import org.pkaq.core.auth.authentication.ctrl.RegistrationCtrl;
-import org.pkaq.core.auth.authentication.domain.JwtUserDetail;
 import org.pkaq.core.auth.authentication.provider.LoginAuthenticationProvider;
 import org.pkaq.core.auth.authentication.service.AccountRegistrationService;
-import org.pkaq.core.auth.authentication.service.JwtUserDetailsService;
 import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.auth.spi.IAccountProfileQuery;
+import org.pkaq.core.auth.spi.IAccountQuery;
+import org.pkaq.core.auth.spi.IAccountRegistration;
 import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.mybatis.account.entity.AccountEntity;
@@ -68,17 +68,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Codex
  * @date 2026-10-08
  */
-class RegistrationAccountPostgresTest {
+public abstract class RegistrationAccountPostgresTest {
     private static final String RAW_PASSWORD = "TestPassword123!";
+
+    protected abstract AccountRegistrationService registrationService(EvaConfig config, IAccountRegistration accounts);
+
+    protected abstract LoginAuthenticationProvider loginProvider(IAccountQuery accounts, EvaConfig config,
+            AuthPermissionContextService permissions, BCryptPasswordEncoder encoder, ITenantAuthRouter router);
+
+    protected abstract void assertUnassignedPrincipal(Object principal);
 
     /** 实际注册控制器写账号表后，以既有前端摘要通过真实认证提供器登录。 */
     @Test
-    void registersAccountThenAuthenticatesWithoutManagementTables() throws Exception {
+    protected void registersAccountThenAuthenticatesWithoutManagementTables() throws Exception {
         try (EmbeddedPostgres postgres = EmbeddedPostgres.start()) {
             JdbcTemplate database = createDatabase(postgres);
             SqlSessionTemplate sessions = sessions(postgres);
             EvaConfig config = registrationConfig();
-            AccountRegistrationService service = new AccountRegistrationService(config,
+            AccountRegistrationService service = registrationService(config,
                     new MybatisAccountRegistration(new AccountCreationService(sessions.getMapper(AccountMapper.class))));
             var mvc = MockMvcBuilders.standaloneSetup(new RegistrationCtrl(service)).build();
             String response = mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
@@ -104,9 +111,8 @@ class RegistrationAccountPostgresTest {
             IAccountProfileQuery profiles = mock(IAccountProfileQuery.class);
             ITenantAuthRouter router = mock(ITenantAuthRouter.class);
             AuthPermissionContextService context = new AuthPermissionContextService(config, permissions, router, profiles);
-            JwtUserDetailsService details = new JwtUserDetailsService(
-                    new AuthUserService(sessions.getMapper(AuthUserMapper.class), config), config, context);
-            LoginAuthenticationProvider provider = new LoginAuthenticationProvider(details, encoder, router);
+            LoginAuthenticationProvider provider = loginProvider(
+                    new AuthUserService(sessions.getMapper(AuthUserMapper.class), config), config, context, encoder, router);
             var authenticated = provider.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated("fresh-account", loginPassword));
             assertTrue(authenticated.isAuthenticated());
@@ -114,9 +120,7 @@ class RegistrationAccountPostgresTest {
             assertEquals(java.util.Set.of(FactorGrantedAuthority.PASSWORD_AUTHORITY),
                     authenticated.getAuthorities().stream().map(authority -> authority.getAuthority())
                             .collect(java.util.stream.Collectors.toSet()));
-            JwtUserDetail principal = (JwtUserDetail) authenticated.getPrincipal();
-            assertTrue(principal.getAuthorities().isEmpty());
-            assertNull(principal.getRoleIds());
+            assertUnassignedPrincipal(authenticated.getPrincipal());
             verifyNoInteractions(permissions, profiles, router);
             assertEquals(0L, database.queryForObject("SELECT PERM_VER FROM SYS_ACCOUNT", Long.class));
             config.getDataPermission().setEnable(true);
@@ -132,7 +136,7 @@ class RegistrationAccountPostgresTest {
 
     /** 两个事务先同时读到账号不存在时，数据库索引仍只允许一个写入。 */
     @Test
-    void uniqueIndexRejectsConcurrentDuplicateAccounts() throws Exception {
+    protected void uniqueIndexRejectsConcurrentDuplicateAccounts() throws Exception {
         try (EmbeddedPostgres postgres = EmbeddedPostgres.start()) {
             JdbcTemplate database = createDatabase(postgres);
             AccountMapper actual = sessions(postgres).getMapper(AccountMapper.class);
@@ -158,7 +162,7 @@ class RegistrationAccountPostgresTest {
 
     /** 请求和存储对象的默认日志字符串、JSON 不得泄露注册密码。 */
     @Test
-    void excludesPasswordFromTransportSerializationAndLogStrings() {
+    protected void excludesPasswordFromTransportSerializationAndLogStrings() {
         RegistrationBo request = new RegistrationBo();
         request.setAccount("redaction-account");
         request.setPassword(RAW_PASSWORD);

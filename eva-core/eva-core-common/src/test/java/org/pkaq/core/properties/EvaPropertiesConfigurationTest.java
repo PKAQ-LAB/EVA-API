@@ -25,7 +25,7 @@ class EvaPropertiesConfigurationTest {
                         "eva.tenant.enable=true",
                         "eva.tenant.mode=schema",
                         "eva.tenant.prefix=customer_",
-                        "eva.jwt.secret=01234567890123456789012345678901",
+                        "eva.auth.session.rotation-interval=12m",
                         "eva.upload.type=ng")
                 .run(context -> {
                     assertThat(context).hasSingleBean(EvaConfig.class);
@@ -34,7 +34,7 @@ class EvaPropertiesConfigurationTest {
                     assertThat(config.isPlatformMode()).isTrue();
                     assertThat(config.getTenant().isSchemaMode()).isTrue();
                     assertThat(config.getTenant().getPrefix()).isEqualTo("customer_");
-                    assertThat(config.getJwt().getSecret()).isEqualTo("01234567890123456789012345678901");
+                    assertThat(config.getAuth().getSession().getRotationInterval()).isEqualTo(java.time.Duration.ofMinutes(12));
                     assertThat(config.getUpload().getType()).isEqualTo("ng");
                 });
     }
@@ -48,31 +48,19 @@ class EvaPropertiesConfigurationTest {
 
         assertThat(config.isStandaloneMode()).isTrue();
         assertThat(config.getTenant()).isNotNull();
-        assertThat(config.getJwt()).isNotNull();
+        assertThat(config.getAuth().getSession().getAbsoluteTimeout()).isEqualTo(java.time.Duration.ofDays(30));
         assertThat(config.getUpload()).isNotNull();
     }
 
-    /**
-     * 验证 JWT 密钥缺失时启动失败。
-     */
+    /** 验证显式关闭认证时同时关闭会话入口。 */
     @Test
-    void shouldRejectMissingJwtSecret() {
-        contextRunner.run(context -> {
-            assertThat(context).hasFailed();
-            assertThat(context.getStartupFailure())
-                    .hasMessage("eva.jwt.secret 必须通过配置文件或环境变量提供");
-        });
-    }
-
-    /** 验证显式关闭认证后无需配置 JWT 密钥。 */
-    @Test
-    void shouldAllowExplicitAnonymousApplicationWithoutJwtSecret() {
+    void shouldAllowExplicitAnonymousApplication() {
         contextRunner.withPropertyValues("eva.auth.authentication.enabled=false")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     EvaConfig config = context.getBean(EvaConfig.class);
                     assertThat(config.getAuth().isAuthenticationEnabled()).isFalse();
-                    assertThat(config.getAuth().isJwtEnabled()).isFalse();
+                    assertThat(config.getAuth().isSessionEnabled()).isFalse();
                     assertThat(config.getAuth().isOpenApiEnabled()).isFalse();
                 });
     }
@@ -102,7 +90,6 @@ class EvaPropertiesConfigurationTest {
     @Test
     void shouldAllowDataPermissionWithoutResourcePermission() {
         contextRunner.withPropertyValues(
-                        "eva.jwt.secret=01234567890123456789012345678901",
                         "eva.resource-permission.enable=false",
                         "eva.data-permission.enable=true")
                 .run(context -> {
@@ -118,17 +105,6 @@ class EvaPropertiesConfigurationTest {
                 .run(context -> {
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure()).hasMessage(expectedMessage);
-                });
-    }
-
-    /** 验证认证开启时不能关闭全部现有认证机制。 */
-    @Test
-    void shouldRejectAuthenticationWithoutMechanism() {
-        contextRunner.withPropertyValues("eva.auth.jwt.enabled=false", "eva.auth.open-api.enabled=false")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(context.getStartupFailure())
-                            .hasMessage("开启认证时必须启用 JWT 或 OpenAPI 认证机制");
                 });
     }
 }

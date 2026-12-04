@@ -6,8 +6,29 @@ jar {
     enabled = true
 }
 
+// 选择一个认证实现，同时使用该实现对应的配置与宿主集成测试。
+def authProvider = providers.gradleProperty('evaAuth').getOrElse('session')
+if (!(authProvider in ['session', 'jwt'])) {
+    throw new GradleException('evaAuth 仅支持 session 或 jwt')
+}
+if (authProvider == 'jwt') {
+    // 两种构建包含同名配置文件，分别输出以免覆盖默认宿主的资源。
+    layout.buildDirectory.set(layout.projectDirectory.dir('build/jwt'))
+}
+def otherAuthProvider = authProvider == 'jwt' ? 'session' : 'jwt'
+sourceSets.test.java.exclude("**/auth/${otherAuthProvider}/**")
+
+tasks.named('processResources') {
+    inputs.property('evaAuth', authProvider)
+    exclude("config/eva/auth-${otherAuthProvider}.yaml")
+    filesMatching("config/eva/auth-${authProvider}.yaml") { details -> details.name = 'auth.yaml' }
+}
+
 bootJar {
     mainClass = 'org.pkaq.WebBooter'
+    if (authProvider == 'jwt') {
+        archiveClassifier = 'jwt'
+    }
 }
 
 description = """web"""
@@ -28,7 +49,7 @@ dependencies {
     implementation     project(":eva-core:eva-core-common"),
                        project(":eva-core:eva-core-data-mybatis"),
                        project(":eva-web:eva-web-sys:eva-web-sys-service"),
-                       project(":eva-web:eva-web-auth"),
+                       project(":eva-web:eva-web-auth-${authProvider}"),
                        libs.postgre
 
     implementation libs.web

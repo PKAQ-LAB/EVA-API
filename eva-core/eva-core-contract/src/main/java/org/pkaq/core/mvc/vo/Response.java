@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import lombok.extern.slf4j.Slf4j;
+import lombok.ToString;
 import org.pkaq.core.codes.BizCode;
 import org.pkaq.core.codes.CommonCodes;
 
@@ -15,13 +15,15 @@ import org.pkaq.core.codes.CommonCodes;
  * @author PKAQ
  */
 @Data
-@Slf4j
+@ToString(onlyExplicitlyIncluded = true)
 @Accessors(chain = true)
 @NoArgsConstructor
 public class Response<T> {
 
+    @ToString.Include
     private boolean success = true;
     // 默认成功状态码
+    @ToString.Include
     private String code = "0000";
 
     private String message;
@@ -41,7 +43,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success() {
-        log.info("创建默认的成功响应对象");
         return new Response<T>().setSuccess(true).setMtype(CommonCodes.OPERATE_SUCCESS);
     }
 
@@ -53,7 +54,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data) {
-        log.info("创建成功响应对象，数据: {}", data);
         return new Response<T>().setSuccess(true).setData(data);
     }
 
@@ -66,7 +66,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(String msg, Object... args) {
-        log.info("创建成功响应对象，消息: {}, 参数: {}", msg, args);
         return new Response<T>().setSuccess(true).setMessage(msg).setArgs(args);
     }
 
@@ -79,7 +78,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data, BizCode bizCode) {
-        log.info("创建成功响应对象，数据: {}, 业务代码: {}", data, bizCode);
         return new Response<T>().setSuccess(true).setData(data).setMtype(bizCode);
     }
 
@@ -93,7 +91,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data, String msg, String code) {
-        log.info("创建成功响应对象，数据: {}, 消息: {}, 状态码: {}", data, msg, code);
         return new Response<T>().setSuccess(true).setData(data).setMessage(msg).setCode(code);
     }
 
@@ -107,7 +104,6 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data, BizCode bizCode, Object... args) {
-        log.info("创建成功响应对象，数据: {}, 业务代码: {}, 参数: {}", data, bizCode, args);
         return new Response<T>().setSuccess(true).setData(data).setMtype(bizCode).setArgs(args);
     }
 
@@ -120,7 +116,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(String code, String message) {
-        log.warn("创建失败响应对象，状态码: {}, 消息: {}", code, message);
         return new Response<T>().setSuccess(false).setCode(code).setMessage(message);
     }
 
@@ -132,7 +127,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(String message) {
-        log.warn("创建失败响应对象，消息: {}", message);
         return new Response<T>().setSuccess(false).setMessage(message);
     }
 
@@ -144,7 +138,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(BizCode bizCode) {
-        log.warn("创建失败响应对象，业务代码: {}", bizCode);
         return new Response<T>().setSuccess(false).setCode(bizCode.getCode()).setMessage(bizCode.getMsg()).setMtype(bizCode);
     }
 
@@ -157,7 +150,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(BizCode bizCode, T data) {
-        log.warn("创建失败响应对象，业务代码: {}, 数据: {}", bizCode, data);
         return new Response<T>().setSuccess(false).setCode(bizCode.getCode()).setMessage(bizCode.getMsg()).setMtype(bizCode).setData(data);
     }
 
@@ -171,7 +163,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(BizCode bizCode, T data, Object... args) {
-        log.warn("创建失败响应对象，业务代码: {}, 数据: {}, 参数: {}", bizCode, data, args);
         return new Response<T>().setSuccess(false).setCode(bizCode.getCode()).setMessage(bizCode.getMsg()).setMtype(bizCode).setData(data).setArgs(args);
     }
 
@@ -186,7 +177,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(String code, String message, T data, Object... args) {
-        log.warn("创建失败响应对象，状态码: {}, 消息: {}, 数据: {}, 参数: {}", code, message, data, args);
         return new Response<T>().setSuccess(false).setCode(code).setMessage(message).setData(data).setArgs(args);
     }
 
@@ -200,7 +190,6 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(String code, String message, T data) {
-        log.warn("创建失败响应对象，状态码: {}, 消息: {}, 数据: {}", code, message, data);
         return new Response<T>().setSuccess(false).setCode(code).setMessage(message).setData(data);
     }
 }

@@ -1,0 +1,34 @@
+{
+  "properties": [
+    {
+      "name": "eva.auth.session.enabled",
+      "type": "java.lang.Boolean",
+      "description": "启用设备会话认证"
+    },
+    {
+      "name": "eva.auth.session.rotation-interval",
+      "type": "java.time.Duration",
+      "description": "活动会话的凭据轮换间隔"
+    },
+    {
+      "name": "eva.auth.session.idle-timeout",
+      "type": "java.time.Duration",
+      "description": "会话最长空闲时间"
+    },
+    {
+      "name": "eva.auth.session.absolute-timeout",
+      "type": "java.time.Duration",
+      "description": "自首次登录起的会话时限"
+    },
+    {
+      "name": "eva.auth.session.trusted-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "允许携带浏览器凭据的具体来源"
+    },
+    {
+      "name": "eva.auth.session.paths",
+      "type": "java.lang.String[]",
+      "description": "需要设备会话认证的路径"
+    }
+  ]
+}

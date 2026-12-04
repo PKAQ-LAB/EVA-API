@@ -46,6 +46,7 @@ class ErrorCtrlDateRangeTest {
         mapper = mock(ErrorIncidentMapper.class);
         EvaConfig config = new EvaConfig();
         config.setMode(CommonConstant.MODE_SAAS);
+        config.getDataPermission().setEnable(true);
         controller = new ErrorCtrl(new PostgresErrorIncidentRepository(mapper, config));
     }
 

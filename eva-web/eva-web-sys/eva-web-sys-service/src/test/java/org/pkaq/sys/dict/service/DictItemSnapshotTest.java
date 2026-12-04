@@ -38,6 +38,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.util.List;
+import java.util.function.Supplier;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -146,6 +147,8 @@ class DictItemSnapshotTest {
             assertTrue(sql.getSql().contains("CREATE_ID = 7"));
             assertTrue(sql.getSql().contains("MODIFY_ID = 7"));
             // 合成可见结果为空模拟作者99的保护行被SELF过滤，JDBC仍取回本主9999行。
+            when(access.inSource(eq(new DictCacheHelper.Owner("eva", "BUSINESS")), any()))
+                    .thenAnswer(call -> call.<Supplier<?>>getArgument(1).get());
             assertTrue(service.getDict(bo()).getLines().isEmpty());
             assertThrows(RuntimeException.class, () -> service.edit(bo()));
             assertThrows(RuntimeException.class, () -> service.delDict(1L));

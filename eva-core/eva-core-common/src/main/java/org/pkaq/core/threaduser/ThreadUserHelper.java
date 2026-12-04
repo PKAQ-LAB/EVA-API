@@ -15,7 +15,7 @@ import java.util.function.Function;
 @Slf4j
 public class ThreadUserHelper {
     /**
-     * 存储用户对象的 ThreadLocal，支持线程传递
+     * 当前请求已校验的身份，在绑定的执行范围内读取，不查询 Redis。
      */
     private static final ScopedValue<ThreadUser> userThreadLocal = ScopedValue.newInstance();
 
@@ -34,17 +34,7 @@ public class ThreadUserHelper {
     }
 
     /**
-     * 设置当前登录用户
-     *
-     * @param user 用户对象
-     */
-    public static void setCurrentUser(ThreadUser user) {
-        ScopedValue.where(userThreadLocal, user);
-    }
-
-    /**
-     * 替代 set + remove：
-     * 在作用域中设置用户信息并执行逻辑，退出作用域自动清理
+     * 在当前业务调用范围绑定可信身份，返回或抛出异常时自动解绑。
      */
     public static void runWithUser(ThreadUser user, Runnable runnable) {
         ScopedValue.where(userThreadLocal, user).run(runnable);

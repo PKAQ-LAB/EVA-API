@@ -1,0 +1,181 @@
+package org.pkaq.core.auth.config;
+
+import org.junit.jupiter.api.Test;
+import org.pkaq.core.auth.openapi.filter.AppKeyAuthenticationFilter;
+import org.pkaq.core.auth.authentication.ctrl.RegistrationCtrl;
+import org.pkaq.core.auth.authentication.service.AccountRegistrationService;
+import org.pkaq.core.auth.spi.IAccountRegistration;
+import org.pkaq.core.auth.spi.IResourcePermissionQuery;
+import org.pkaq.core.auth.authentication.entrypoint.UnauthorizedHandler;
+import org.pkaq.core.auth.authorization.entrypoint.UrlAccessDeniedHandler;
+import org.pkaq.core.auth.authentication.entrypoint.UrlAuthenticationFailureHandler;
+import org.pkaq.core.auth.authentication.entrypoint.UrlAuthenticationSuccessHandler;
+import org.pkaq.core.auth.authentication.filter.UserSessionFilter;
+import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
+import org.pkaq.core.auth.authorization.service.ResourceAuthorizationService;
+import org.pkaq.core.auth.spi.ITenantAuthRouter;
+import org.pkaq.core.auth.spi.ITenantIdentityResolver;
+import org.pkaq.core.auth.spi.model.AccountSnapshot;
+import org.pkaq.core.auth.spi.IAccountQuery;
+import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
+import org.pkaq.core.auth.spi.IAccountProfileQuery;
+import org.pkaq.core.auth.spi.IAuthSessionStore;
+import org.pkaq.core.auth.session.SessionTransport;
+import org.pkaq.core.enums.FrozenEnumm;
+import org.pkaq.core.properties.Auth;
+import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.boot.webmvc.autoconfigure.DispatcherServletPath;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+
+/**
+ * 使用真实 Spring Security 过滤链验证能力开关的 HTTP 边界。
+ *
+ * @author PKAQ
+ * @date 2026-10-07
+ */
+class WebSecurityCapabilitiesTest {
+    private static EvaConfig testConfig;
+
+    @Test
+    void disabledRegistrationCannotBeOpenedByAnonymousWildcard() throws Exception {
+        try (var context = createContext(true)) {
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            assertTrue(mvc.perform(post("/auth/register").contentType("application/json")
+                            .content("{\"account\":\"demo\",\"password\":\"Password123\"}"))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()
+                    .contains("\"success\":false"));
+            verifyNoInteractions(context.getBean(IAccountRegistration.class));
+        }
+    }
+
+    @Test
+    void enabledRegistrationBypassesOldSessionAndDoesNotAutoLogin() throws Exception {
+        try (var context = createContext(true, true)) {
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+
+            mvc.perform(post("/auth/register").contentType("application/json")
+                            .content("{\"account\":\"demo\",\"password\":\"Password123\",\"nickName\":\"昵称\"}"))
+                    .andExpect(status().isOk()).andExpect(content().string(
+                            org.hamcrest.Matchers.containsString("\"data\":\"7\"")));
+            verifyNoInteractions(context.getBean(IAuthSessionStore.class));
+            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+            assertTrue(mvc.perform(get("/auth/register")).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString().contains("\"success\":false"));
+        }
+    }
+
+    @Test
+    void disabledAuthenticationOnlyAllowsExplicitPublicEndpoints() throws Exception {
+        try (var context = createContext(false)) {
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            mvc.perform(get("/public/ping")).andExpect(status().isOk()).andExpect(content().string("ok"));
+            assertTrue(mvc.perform(get("/sys/user/list")).andExpect(status().isOk()).andReturn().getResponse()
+                    .getContentAsString().contains("\"success\":false"));
+            assertTrue(mvc.perform(get("/auth/getAlpha")).andExpect(status().isOk()).andReturn().getResponse()
+                    .getContentAsString().contains("\"success\":false"));
+            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        }
+    }
+
+    @Test
+    void defaultAuthenticationRejectsAnonymousAndAcceptsValidSession() throws Exception {
+        try (var context = createContext(true)) {
+            MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+            assertTrue(mvc.perform(get("/sys/user/list")).andExpect(status().isOk()).andReturn().getResponse()
+                    .getContentAsString().contains("\"success\":false"));
+            var key = org.pkaq.core.auth.session.SessionKey.create();
+            var session = org.pkaq.core.auth.SessionFixtures.read("demo", 0L, 7L, 0L);
+            when(context.getBean(IAuthSessionStore.class).read(any(), any())).thenReturn(session);
+            when(context.getBean(IAuthSessionStore.class).touch(any(), any())).thenReturn(session);
+            AccountSnapshot user = new AccountSnapshot();
+            user.setFrozen(FrozenEnumm.UN_FROZEN);
+            user.setPermVer(0L);
+            when(context.getBean(IAccountQuery.class).getAccountState(7L)).thenReturn(user);
+            mvc.perform(get("/sys/user/list").header("Authorization", "Bearer " + key.wireValue()))
+                    .andExpect(status().isOk()).andExpect(content().string("ok"));
+            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        }
+    }
+
+    private AnnotationConfigWebApplicationContext createContext(boolean enabled) {
+        return createContext(enabled, false);
+    }
+
+    private AnnotationConfigWebApplicationContext createContext(boolean enabled, boolean registration) {
+        testConfig = new EvaConfig();
+        testConfig.getAuth().getRegistration().setEnabled(registration);
+        testConfig.getAuth().getAuthentication().setEnabled(enabled);
+        Auth.OpenApi openApi = new Auth.OpenApi();
+        openApi.setEnabled(false);
+        testConfig.getAuth().setOpenApi(openApi);
+        testConfig.getAuth().setAnonymous(new String[]{"/public/**", "/auth/**"});
+        var context = new AnnotationConfigWebApplicationContext();
+        context.setServletContext(new MockServletContext());
+        context.register(TestBeans.class);
+        context.refresh();
+        return context;
+    }
+
+    @Configuration
+    @EnableWebMvc
+    @Import({WebSecurityConfig.class, RegistrationCtrl.class, AccountRegistrationService.class})
+    static class TestBeans {
+        @Bean EvaConfig evaConfig() { return testConfig; }
+        @Bean org.pkaq.core.i18n.I18NHelper i18nHelper() {
+            return mock(org.pkaq.core.i18n.I18NHelper.class);
+        }
+        @Bean DispatcherServletPath dispatcherServletPath() { return () -> "/"; }
+        @Bean AuthenticationManager authenticationManager() { return mock(AuthenticationManager.class); }
+        @Bean IAuthSessionStore sessions() { return mock(IAuthSessionStore.class); }
+        @Bean IAccountQuery authUserService() { return mock(IAccountQuery.class); }
+        @Bean IAccountRegistration accountRegistration() {
+            IAccountRegistration registration = mock(IAccountRegistration.class);
+            when(registration.create(any(), any(), any())).thenReturn(7L);
+            return registration;
+        }
+        @Bean ITenantIdentityResolver tenantLoginResolver() { return mock(ITenantIdentityResolver.class); }
+        @Bean ITenantAuthRouter tenantAuthRoutingService() { return mock(ITenantAuthRouter.class); }
+        @Bean AppKeyAuthenticationFilter appKeyFilter() { return mock(AppKeyAuthenticationFilter.class); }
+        @Bean UrlAuthenticationSuccessHandler successHandler() { return mock(UrlAuthenticationSuccessHandler.class); }
+        @Bean UrlAuthenticationFailureHandler failureHandler() { return mock(UrlAuthenticationFailureHandler.class); }
+        @Bean UrlAccessDeniedHandler deniedHandler() { return new UrlAccessDeniedHandler(); }
+        @Bean UnauthorizedHandler unauthorizedHandler() { return new UnauthorizedHandler(); }
+        @Bean TestEndpoints endpoints() { return new TestEndpoints(); }
+        @Bean UserSessionFilter userSessionFilter() {
+            return new UserSessionFilter(testConfig, sessions(), new org.pkaq.core.auth.session.SessionTransport(testConfig), authUserService(),
+                    new ResourceAuthorizationService(testConfig, mock(IResourcePermissionQuery.class)),
+                    tenantLoginResolver(), tenantAuthRoutingService(),
+                    new AuthPermissionContextService(testConfig, mock(IPermissionSnapshotQuery.class),
+                            tenantAuthRoutingService(), mock(IAccountProfileQuery.class)));
+        }
+    }
+
+    @RestController
+    static class TestEndpoints {
+        @GetMapping({"/public/ping", "/sys/user/list", "/auth/getAlpha"})
+        String ping() { return "ok"; }
+    }
+}

@@ -4,6 +4,8 @@ logging:
   file:
     name: build/test-logs/eva-test.log
 spring:
+  config:
+    import: classpath:config/eva/auth.yaml
   profiles:
     active: dev,test
   servlet:
@@ -75,35 +77,17 @@ eva:
   mode: standalone
   client-info:
     trusted-proxies: []
-    activity-update-interval-seconds: 60
   i18n: true
   norepeat-check: false
   norepeat-ttl: 1s
-  # 该配置必须在jwt配置前 30天有效
   cookie:
-    maxAge: &maxAge 2592000
     secure: false
     same-site: Lax
-  # JWT配置
-  jwt:
-    # 是否持久化token
-    persistence: false
-    header: Authorization
-    token-head: Bearer
-    sign: PKAQ
-    secert: 6MNSobBRCHGIO0fS6MNSobBRCHGIO0fS
-    ttl: 2592000000
-    # 30 分钟
-    alphaTtl: 1800000
-    # 30 天
-    bravoTtl: 2592000000
-    # 过期阈值 默认5分钟
-    threshold: 300000
   # 访问权限
   security:
     webstatic:
     # 无需鉴权路径(无条件访问)
-    anonymous: /auth/login,/auth/logout,/auth/getAlpha,/wx/**,/doc/**,/actuator/**,/swagger-resources/**,v3/api-docs/swagger-config
+    anonymous: /auth/login,/auth/native/login,/wx/**,/doc/**,/actuator/**,/swagger-resources/**,v3/api-docs/swagger-config
     # 无需资源鉴权的路径
     permit: /auth/**,/wx/**,/doc/**,/actuator/**,/license/**
   # 资源权限

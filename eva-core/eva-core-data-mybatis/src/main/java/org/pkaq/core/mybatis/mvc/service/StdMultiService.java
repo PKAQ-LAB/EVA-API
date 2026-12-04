@@ -194,7 +194,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
         lineWrapper.in(S::getMainId, param);
         this.lineMapper.delete(lineWrapper);
 
-        this.mapper.deleteBatchIds(param);
+        this.mapper.deleteByIds(param);
     }
 
 

@@ -26,51 +26,6 @@
       "description": "Cookie 最大存活时间（单位秒）"
     },
     {
-      "name": "eva.jwt.persistence",
-      "type": "java.lang.Boolean",
-      "description": "是否持久化 Token"
-    },
-    {
-      "name": "eva.jwt.header",
-      "type": "java.lang.String",
-      "description": "JWT 请求头名称"
-    },
-    {
-      "name": "eva.jwt.token-head",
-      "type": "java.lang.String",
-      "description": "JWT Token 前缀"
-    },
-    {
-      "name": "eva.jwt.sign",
-      "type": "java.lang.String",
-      "description": "JWT 签名名称"
-    },
-    {
-      "name": "eva.jwt.secret",
-      "type": "java.lang.String",
-      "description": "JWT 签名密钥"
-    },
-    {
-      "name": "eva.jwt.ttl",
-      "type": "java.lang.Integer",
-      "description": "JWT Token 有效期（秒）"
-    },
-    {
-      "name": "eva.jwt.alpha-ttl",
-      "type": "java.lang.Long",
-      "description": "Alpha 级别 Token TTL（毫秒）"
-    },
-    {
-      "name": "eva.jwt.bravo-ttl",
-      "type": "java.lang.Long",
-      "description": "Bravo 级别 Token TTL（毫秒）"
-    },
-    {
-      "name": "eva.jwt.threshold",
-      "type": "java.lang.Long",
-      "description": "Token 刷新过期阈值（毫秒）"
-    },
-    {
       "name": "eva.auth.webstatic",
       "type": "java.lang.String",
       "description": "Web 静态资源路径（保留字段）"
@@ -169,11 +124,6 @@
       "name": "eva.tenant.prefix",
       "type": "java.lang.String",
       "description": "租户 schema 名称前缀"
-    },
-    {
-      "name": "eva.auth.jwt.enabled",
-      "type": "java.lang.Boolean",
-      "description": "是否启用 JWT 认证"
     },
     {
       "name": "eva.auth.open-api.enabled",

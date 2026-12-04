@@ -58,7 +58,7 @@ MD5 是保留现有协议的兼容步骤，不是新增安全保障；原始密�
 ```powershell
 $env:GRADLE_USER_HOME = 'C:\home\DevApp\cache\gradle'
 gradle.bat :eva-core:eva-core-common:test :eva-core:eva-core-contract:test :eva-core:eva-core-cache:test :eva-core:eva-core-data-mybatis:test :eva-core:eva-core-log:test :eva-web:eva-web-auth:test :eva-web:eva-web-sys:eva-web-sys-service:test --no-daemon
-gradle.bat :web-booter:test --tests org.pkaq.sys.user.AccountProfileSplitMigrationPostgresTest --tests org.pkaq.sys.user.UserAccountProfileMapperPostgresTest --tests org.pkaq.sys.tenant.service.TenantPrivateAccountSchemaPostgresTest --tests org.pkaq.core.mybatis.tenant.TenantSchemaModePostgresTest --tests org.pkaq.sys.user.RegistrationAccountPostgresTest --no-daemon
+gradle.bat :web-booter:test --tests org.pkaq.sys.user.AccountProfileSplitMigrationPostgresTest --tests org.pkaq.sys.user.UserAccountProfileMapperPostgresTest --tests org.pkaq.sys.tenant.service.TenantPrivateAccountSchemaPostgresTest --tests org.pkaq.core.mybatis.tenant.TenantSchemaModePostgresTest --tests "*RegistrationAccountPostgresTest" --no-daemon
 gradle.bat build -x test --no-daemon
 ```
 

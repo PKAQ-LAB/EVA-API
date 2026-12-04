@@ -13,7 +13,16 @@ import org.pkaq.sys.user.ctrl.UserCtrl;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import org.mockito.Mockito;
+import org.pkaq.sys.dict.service.DictService;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 import java.lang.reflect.Method;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,7 +70,21 @@ class ManagementContractAnnotationTest {
         assertBizLog(DictCtrl.class.getMethod("editDict", org.pkaq.sys.dict.bo.DictAoeBo.class), BizLogCodes.EDIT);
         assertBizLog(DictCtrl.class.getMethod("switchFrozen", org.pkaq.core.mvc.bo.SingleArray.class),
                 BizLogCodes.UPDATE);
-        assertTrue(DictCtrl.class.getMethod("delDict", Long.class).isAnnotationPresent(Deprecated.class));
+    }
+
+    @Test
+    void onlyPostCanDispatchDictionaryDeletion() throws Exception {
+        var service = Mockito.mock(DictService.class);
+        var mvc = MockMvcBuilders.standaloneSetup(new DictCtrl(service)).build();
+        String route = "/sys/dictionary/del/7";
+        mvc.perform(get(route))
+                .andExpect(status().isMethodNotAllowed());
+        mvc.perform(head(route))
+                .andExpect(status().isMethodNotAllowed());
+        Mockito.verifyNoInteractions(service);
+        mvc.perform(post(route))
+                .andExpect(status().isOk());
+        Mockito.verify(service).delDict(7L);
     }
 
     @Test

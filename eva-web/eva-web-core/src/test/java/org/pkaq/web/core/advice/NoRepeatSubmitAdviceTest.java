@@ -11,7 +11,6 @@ import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.threaduser.ThreadUser;
 import org.pkaq.core.threaduser.ThreadUserHelper;
 import org.pkaq.core.util.SecureUtils;
-import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -33,10 +32,9 @@ import static org.mockito.Mockito.when;
  */
 class NoRepeatSubmitAdviceTest {
     private final IIdempotencyStore store = mock(IIdempotencyStore.class);
-    private final TokenUtils tokens = mock(TokenUtils.class);
     private final EvaConfig config = new EvaConfig();
     private final ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
-    private final NoRepeatSubmitAdvice advice = new NoRepeatSubmitAdvice(store, tokens, config);
+    private final NoRepeatSubmitAdvice advice = new NoRepeatSubmitAdvice(store, config);
 
     /** 绑定模拟请求，固定方法、Token 与路由以核对原有键算法。 */
     @BeforeEach
@@ -44,7 +42,7 @@ class NoRepeatSubmitAdviceTest {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/sys/user");
         request.setServletPath("/sys/user");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
-        when(tokens.getToken(request)).thenReturn("test-token");
+        request.setAttribute("eva.auth.sessionId", "device-session");
     }
 
     /** 释放请求上下文，不影响后续测试。 */
@@ -61,7 +59,7 @@ class NoRepeatSubmitAdviceTest {
 
         assertEquals("completed", advice.arround(joinPoint));
 
-        verify(store).acquire(SecureUtils.md5("0:POST:test-token-/sys/user"), config.getNorepeatTtl());
+        verify(store).acquire(SecureUtils.md5("0:POST:device-session-/sys/user"), config.getNorepeatTtl());
     }
 
     /** 同一时间窗内重复请求仍拒绝且不调用业务方法。 */
@@ -93,6 +91,6 @@ class NoRepeatSubmitAdviceTest {
 
         ThreadUserHelper.runWithUser(user, () -> advice.arround(joinPoint));
 
-        verify(store).acquire(SecureUtils.md5("17:POST:test-token-/sys/user"), config.getNorepeatTtl());
+        verify(store).acquire(SecureUtils.md5("17:POST:device-session-/sys/user"), config.getNorepeatTtl());
     }
 }

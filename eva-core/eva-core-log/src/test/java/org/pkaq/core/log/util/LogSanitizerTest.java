@@ -13,6 +13,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class LogSanitizerTest {
 
     @Test
+    void masksRawCookieHeadersAndCredentialQueryValues() {
+        String text = "Cookie: data=one; eva_session=synthetic-first\r\n"
+                + "Set-Cookie: session_token=synthetic-second; HttpOnly\r\n"
+                + "GET /?session_token=synthetic-third&safe=ok";
+        String logged = LogSanitizer.sanitize(text, 1000);
+        assertFalse(logged.contains("synthetic"));
+        assertTrue(logged.contains("safe=ok"));
+    }
+
+    @Test
     void recognizesCredentialLabelsAroundLineTerminators() {
         for (String separator : List.of("\n", "\r", "\r\n", "\u0085", "\u2028", "\u2029", "\u000B", "\f")) {
             for (String label : List.of("password", "passwd", "pwd", "token", "authorization",

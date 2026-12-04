@@ -1,0 +1,18 @@
+eva:
+  auth:
+    session:
+      # 用户活动时通过 Spring Session 更换会话 ID。
+      rotation-interval: 10m
+      # 空闲期限使用整秒；首次登录起的绝对期限独立计算。
+      idle-timeout: 7d
+      absolute-timeout: 30d
+      enabled: true
+
+---
+spring.config.activate.on-profile: dev
+eva:
+  auth:
+    session:
+      trusted-origins:
+        - http://localhost:8000
+        - http://127.0.0.1:8000

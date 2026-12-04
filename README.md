@@ -57,9 +57,20 @@ yarn start
  - 日志: Logback
  - ORM: Mybatis, Mybatis-plus
 
-JWT:
-1.双token
-2.加入设备id防止跨设备使用
+## 选择用户认证模块
+
+`web-booter` 在构建时选用一种认证协议。业务项目也可以直接依赖下表中的一个模块。
+
+| 模式 | 模块 | 在仓库根目录打包 |
+| --- | --- | --- |
+| Session（默认） | `org.pkaq:eva-web-auth-session` | `gradle :web-booter:bootJar` |
+| JWT | `org.pkaq:eva-web-auth-jwt` | `gradle -PevaAuth=jwt :web-booter:bootJar` |
+
+默认启动包位于 `web-booter/build/libs/`，JWT 启动包位于 `web-booter/build/jwt/libs/`，文件名带 `-jwt.jar` 后缀。JWT 生产环境通过 `EVA_JWT_SECRET` 提供至少 32 字节的签名密钥。
+
+Session 模式使用 Spring Session Redis，多台后端共享会话。网页通过 HttpOnly Cookie 保持登录，原生端使用 Bearer。默认在活动满 10 分钟时更换会话 ID，空闲 7 天或首次登录满 30 天时需要重新登录。旧 ID 返回 HTTP 401，客户端可用当前凭据查询 `GET /auth/session` 确认身份。期限配置在 `eva.auth.session`。
+
+JWT 模式使用 AT 和 RT，刷新端点为 `POST /auth/getAlpha`。部署时使用对应协议的 PC 和移动客户端。两个模块各自包含完整实现；Gradle 使用模块元数据解析时会拒绝同时引入两者。使用 Maven POM 的项目须自行保证只依赖一个。
 
 请求:
 1.请求头加入版本号/设备类型

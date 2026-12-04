@@ -64,7 +64,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
             String name = CollUtils.join(list, ",");
             response = new Response().failure(CommonCodes.CHILD_EXIST, name);
         } else {
-            this.mapper.deleteBatchIds(ids);
+            this.mapper.deleteByIds(ids);
             response = new Response().success();
         }
 

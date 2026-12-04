@@ -24,7 +24,9 @@ public final class LogSanitizer {
             "(?i)(?:password|passwd|pwd|token|authorization|cookie|secret|api[-_]?key)"
     );
     private static final Pattern QUERY_SECRET_PATTERN = Pattern.compile(
-            "(?i)([?&;](?:password|passwd|pwd|token|authorization|cookie|secret|api[-_]?key)=)[^&#;\\s]*");
+            "(?i)([?&;](?:password|passwd|pwd|(?:session_|access_|refresh_)?token|authorization|cookie|secret|api[-_]?key)=)[^&#;\\s]*");
+    private static final Pattern COOKIE_HEADER_PATTERN = Pattern.compile(
+            "(?im)(\\b(?:set-)?cookie\\s*:\\s*)[^\\r\\n]*");
     private static final Pattern AUTHORIZATION_HEADER_PATTERN = Pattern.compile(
             "(?i)(\\bauthorization\\s*:\\s*)(?:bearer\\s+)?[^\\s,;]+");
 
@@ -73,6 +75,7 @@ public final class LogSanitizer {
             return MASK;
         }
         String sanitized = QUERY_SECRET_PATTERN.matcher(value).replaceAll("$1" + MASK);
+        sanitized = COOKIE_HEADER_PATTERN.matcher(sanitized).replaceAll("$1" + MASK);
         return AUTHORIZATION_HEADER_PATTERN.matcher(sanitized).replaceAll("$1" + MASK);
     }
 

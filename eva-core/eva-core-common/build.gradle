@@ -12,8 +12,9 @@ dependencies {
     api project(":eva-core:eva-core-contract")
 
     api libs.aop,
-        libs.jwt,
         libs.json,
+        // JsonUtil 的公共签名和日期序列化仍使用 Jackson 2，由 Spring Boot BOM 管理版本。
+        libs.jackson2.jsr310,
         libs.springdoc,
         libs.validation
 }

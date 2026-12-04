@@ -8,7 +8,6 @@ import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.util.SecureUtils;
 import org.pkaq.web.core.advice.NoRepeatSubmitAdvice;
-import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -41,6 +40,7 @@ class IdempotencyWiringTest {
     @Test
     void proxyRejectsDuplicateRequestThroughRedisAdapter() {
         new ApplicationContextRunner()
+                .withInitializer(context -> context.getEnvironment().addActiveProfile("idempotency-wiring-test"))
                 .withUserConfiguration(StoreConfiguration.class)
                 .withPropertyValues("eva.norepeat-check=true")
                 .run(context -> {
@@ -70,6 +70,7 @@ class IdempotencyWiringTest {
     @Test
     void wiresRedisAdapterWithoutConnectingInfrastructure() {
         new ApplicationContextRunner()
+                .withInitializer(context -> context.getEnvironment().addActiveProfile("idempotency-wiring-test"))
                 .withUserConfiguration(StoreConfiguration.class)
                 .withPropertyValues("eva.norepeat-check=true")
                 .run(context -> {
@@ -82,8 +83,9 @@ class IdempotencyWiringTest {
 
     /** 隔离装配真实切面与适配器，仅替换底层 Redis 客户端。 */
     @Configuration(proxyBeanMethods = false)
+    @org.springframework.context.annotation.Profile("idempotency-wiring-test")
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @Import({RedisIdempotencyStore.class, NoRepeatSubmitAdvice.class, TokenUtils.class})
+    @Import({RedisIdempotencyStore.class, NoRepeatSubmitAdvice.class})
     static class StoreConfiguration {
         /** 提供可由切面拦截的隔离业务入口。 */
         @Bean

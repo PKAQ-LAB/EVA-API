@@ -123,6 +123,6 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<String> param) {
-        this.mapper.deleteBatchIds(param);
+        this.mapper.deleteByIds(param);
     }
 }

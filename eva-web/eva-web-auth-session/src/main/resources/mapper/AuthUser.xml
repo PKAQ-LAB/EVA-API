@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.pkaq.core.auth.adapter.mybatis.user.mapper.AuthUserMapper">
+    <select id="getUserAccount" resultType="authUser">
+        SELECT su.ID, su.ACCOUNT, su.PASSWORD, su.NICK_NAME, su.FROZEN, su.PERM_VER, 0 AS TENANT_ID
+        FROM SYS_ACCOUNT su
+        WHERE COALESCE(su.DELETED, 0) = 0
+          AND (su.ACCOUNT = #{account,jdbcType=VARCHAR}
+            OR su.TEL = #{account,jdbcType=VARCHAR}
+            OR su.EMAIL = #{account,jdbcType=VARCHAR})
+    </select>
+
+    <select id="getTenantUserAccount" resultType="authUser">
+        SELECT su.*
+        FROM SYS_ACCOUNT su
+        WHERE COALESCE(su.DELETED, 0) = 0
+          AND (su.ACCOUNT = #{account,jdbcType=VARCHAR}
+            OR su.TEL = #{account,jdbcType=VARCHAR}
+            OR su.EMAIL = #{account,jdbcType=VARCHAR})
+    </select>
+</mapper>
