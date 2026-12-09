@@ -11,11 +11,16 @@ import org.pkaq.core.threaduser.ThreadUserHelper;
  * @date 2026-10-23
  */
 public final class LogQueryAccess {
+    /**
+     * 初始化日志查询访问。
+     * 限制外部实例化，调用方通过静态入口使用这些能力。
+     */
     private LogQueryAccess() {
     }
 
     /**
      * 保留原调用方式，默认检查全部数据范围。
+     * 检查查询者是否具备访问全部目标记录的资格。
      */
     public static void requireAll() {
         requireAll(true);
@@ -23,6 +28,7 @@ public final class LogQueryAccess {
 
     /**
      * 关闭数据权限时只检查身份，租户范围仍由查询条件限制。
+     * 检查查询者是否具备访问全部目标记录的资格。
      */
     public static void requireAll(boolean dataPermissionEnabled) {
         ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();

@@ -13,6 +13,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.prefs.Preferences;
 
+/**
+ * 根据许可主体、授权范围与设备限制生成签名许可证。
+ */
 @Slf4j
 @Component
 public class LicenseGenerator {
@@ -21,11 +24,14 @@ public class LicenseGenerator {
      * X500Princal 是一个证书文件的固有格式，详见API
      */
     private final static X500Principal DEFAULT_HOLDERAND_ISSUER = new X500Principal("CN=Eva, OU=Nerv, O=Nerv, L=Nerv, ST=Unknown, C=CN");
+
+    // 许可证签发与验证配置
     @Autowired
     private LicenseConfig licenseConfig;
 
     /**
      * 生成证书，在证书发布者端执行
+     * 组装授权内容后由许可管理器生成许可证文件。
      *
      * @throws Exception
      */
@@ -37,6 +43,7 @@ public class LicenseGenerator {
 
     /**
      * 初始化证书的相关参数
+     * 根据证书存储位置和密钥配置准备许可参数。
      *
      * @return
      */
@@ -59,6 +66,7 @@ public class LicenseGenerator {
 
     /**
      * 通过外部配置文件构建证书的的相关信息
+     * 将授权范围和有效期等约束写入待签发的许可内容。
      *
      * @return
      * @throws ParseException

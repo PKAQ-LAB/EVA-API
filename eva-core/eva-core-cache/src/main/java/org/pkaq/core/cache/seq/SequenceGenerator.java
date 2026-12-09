@@ -8,14 +8,17 @@ import org.springframework.expression.spel.support.StandardEvaluationContext;
 import org.springframework.stereotype.Component;
 
 /**
+ * 按业务编码规则生成带有周期序号的流水号。
  * @author PKAQ
  */
 @Component
 @RequiredArgsConstructor
 public class SequenceGenerator {
 
+    // 流水号序列存储
     private final SequenceRepository sequenceRepository;
 
+    // 流水号规则表达式解析器
     private final ExpressionParser parser = new SpelExpressionParser();
 
     /**
@@ -41,6 +44,10 @@ public class SequenceGenerator {
      * 规则示例3：#seq(1,6,'DAILY')
      */
 
+    /**
+     * 生成业务流水号。
+     * 根据编号规则拼接日期、前缀或递增序号。
+     */
     public String generateSeqNum(String tenantId, String rule) {
         EvaluationContext context = new StandardEvaluationContext();
         context.setVariable("s", new RuleFunction(tenantId, sequenceRepository));

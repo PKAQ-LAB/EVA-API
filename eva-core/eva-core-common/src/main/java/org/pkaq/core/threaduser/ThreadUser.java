@@ -53,12 +53,17 @@ public class ThreadUser implements Serializable {
     // 当前用户的平台能力
     private Set<String> capabilities;
 
+    /**
+     * 保存已授予用户的角色标识和角色资料。
+     */
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
     public static class GrantedRoles {
+        // 角色名称
         private String name;
 
+        // 角色编码
         private String code;
     }
 
@@ -69,11 +74,22 @@ public class ThreadUser implements Serializable {
     @AllArgsConstructor
     @NoArgsConstructor
     public static class DataScope implements Serializable {
+        // 角色授予的数据可见范围编码
         private String code;
+
+        // 授权组织 ID 集合
         private List<Long> orgIds;
+
+        // 授权岗位 ID 集合
         private List<Long> postIds;
+
+        // 当前用户是否满足指定岗位准入条件
         private boolean postEligible;
 
+        /**
+         * 初始化数据范围。
+         * 通过构造参数设置code、orgIds，供实例后续使用。
+         */
         public DataScope(String code, List<Long> orgIds) {
             this.code = code;
             this.orgIds = orgIds;

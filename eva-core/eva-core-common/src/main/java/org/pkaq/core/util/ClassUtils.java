@@ -23,6 +23,7 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
 
     /**
      * 获取方法参数信息
+     * 根据反射声明定位方法参数，供调用方处理入参。
      *
      * @param constructor    构造器
      * @param parameterIndex 参数序号
@@ -36,6 +37,7 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
 
     /**
      * 获取方法参数信息
+     * 根据反射声明定位方法参数，供调用方处理入参。
      *
      * @param method         方法
      * @param parameterIndex 参数序号
@@ -49,6 +51,7 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
 
     /**
      * 获取Annotation
+     * 沿实际方法或所属类型定位注解定义。
      *
      * @param method         Method
      * @param annotationType 注解类
@@ -65,6 +68,8 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
         // 先找方法，再找方法上的类
         A annotation = AnnotatedElementUtils.findMergedAnnotation(specificMethod, annotationType);
         ;
+
+        // 优先使用已定位到的注解
         if (null != annotation) {
             return annotation;
         }
@@ -74,6 +79,7 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
 
     /**
      * 获取Annotation
+     * 沿实际方法或所属类型定位注解定义。
      *
      * @param handlerMethod  HandlerMethod
      * @param annotationType 注解类
@@ -83,6 +89,8 @@ public class ClassUtils extends org.springframework.util.ClassUtils {
     public static <A extends Annotation> A getAnnotation(HandlerMethod handlerMethod, Class<A> annotationType) {
         // 先找方法，再找方法上的类
         A annotation = handlerMethod.getMethodAnnotation(annotationType);
+
+        // 找到适用的声明即停止向上查找
         if (null != annotation) {
             return annotation;
         }

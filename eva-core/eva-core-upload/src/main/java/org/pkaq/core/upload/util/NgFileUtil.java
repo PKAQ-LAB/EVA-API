@@ -34,14 +34,20 @@ public class NgFileUtil implements FileProvider {
     private static final String THUMBNAIL_NAME = "thumbnail_";
     private static final long SNOW = 16;
     private static final long FLAKE = 18;
+
+    // 分布式主键生成器
     private final Snowflake snowflake = new Snowflake(SNOW, FLAKE);
+
+    // 应用缓存管理器
     private final CacheManager cacheManager;
 
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
 
     /**
      * 文件上传 默认上传到配置的tmp目录
+     * 接收上传文件并返回后续存储使用的标识。
      *
      * @param file
      * @return
@@ -55,6 +61,7 @@ public class NgFileUtil implements FileProvider {
         // 新图片名
         String newFileName = "";
 
+        // 根据原始文件名识别待上传的文件类型
         if (StrUtils.isNotBlank(fileName)) {
             suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
             newFileName = snowflake.nextId() + "." + suffixName;
@@ -65,6 +72,8 @@ public class NgFileUtil implements FileProvider {
         // 判断上传文件是否符合格式
         if (evaConfig.getUpload().getAllowSuffixName().toLowerCase().contains(suffixName)) {
             String destPath = evaConfig.getUpload().getTempPath();
+
+            // 统一目录末尾的分隔符，避免路径拼接错误
             if (StrUtils.isNotBlank(destPath) && !destPath.endsWith("/")) {
                 destPath += "/";
             }
@@ -72,6 +81,7 @@ public class NgFileUtil implements FileProvider {
             // 创建临时文件夹
             File tempFile = new File(destPath + newFileName);
 
+            // 首次上传时按需创建父目录
             if (!tempFile.getParentFile().exists()) {
                 tempFile.getParentFile().mkdir();
             }
@@ -96,6 +106,7 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 将图片从缓存目录移动到storage目录
+     * 将临时上传内容转入正式存储。
      *
      * @param filenames
      * @return
@@ -104,8 +115,11 @@ public class NgFileUtil implements FileProvider {
     public List<String> storage(String... filenames) throws IOException {
         String tempPath = evaConfig.getUpload().getTempPath();
 
+        // 逐个把临时文件转入目标位置
         for (String filename : filenames) {
             File sourceFile = new File(tempPath, filename);
+
+            // 跳过已被清理或转移的临时源文件
             if (!sourceFile.exists()) {
                 continue;
             }
@@ -119,6 +133,7 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 将图片从缓存目录移动到storage目录并生成缩略图
+     * 在保存原文件的同时处理缩略图。
      *
      * @param filenames
      */
@@ -126,8 +141,11 @@ public class NgFileUtil implements FileProvider {
     public void storageWithThumbnail(float scale, String... filenames) throws IOException {
         String tempPath = evaConfig.getUpload().getTempPath();
 
+        // 对每个原文件分别处理正式存储与缩略图
         for (String filename : filenames) {
             File sourceFile = new File(tempPath, filename);
+
+            // 原图不存在时不尝试生成缩略图
             if (!sourceFile.exists()) continue;
             File distFile = new File(evaConfig.getUpload().getStoragePath(), filename);
 
@@ -141,6 +159,7 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param scale
@@ -154,6 +173,7 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param dest
@@ -166,6 +186,7 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 从持久目录删除图片以及缩略图
+     * 按存储路径定位需要移除的文件。
      *
      * @param fileName
      */
@@ -174,6 +195,7 @@ public class NgFileUtil implements FileProvider {
         String sotragePath = evaConfig.getUpload().getStoragePath();
         File sourceFile = new File(sotragePath, fileName);
         File sourceThumbnailFile = new File(sotragePath, THUMBNAIL_NAME + fileName);
+
         // 删除原图
         if (sourceFile.exists()) {
             sourceFile.delete();
@@ -186,9 +208,11 @@ public class NgFileUtil implements FileProvider {
 
     /**
      * 清除当前时间-2小时前的缓存图片
+     * 按临时文件的保留策略清理过期内容。
      */
     @Override
     public void tempClean() {
+        // 上传目录配置缺失时不启动文件清理
         if (null == evaConfig.getUpload() || null == evaConfig.getUpload().getTempPath()) {
             return;
         }
@@ -200,15 +224,20 @@ public class NgFileUtil implements FileProvider {
         List<String> tmpFileList = new ArrayList<>();
 
         Cache.ValueWrapper valueWrapper = cache.get(k);
+
+        // 命中缓存时取回本轮临时文件清单
         if (null != valueWrapper) {
             tmpFileList = (List<String>) valueWrapper.get();
         }
 
+        // 清单为空时避免无效的磁盘访问
         if (CollUtils.isEmpty(tmpFileList)) {
             return;
         }
 
+        // 逐个定位缓存登记的临时文件
         for (String item : tmpFileList) {
+            // 临时目录仍有内容时继续清理残留文件
             if (!FileUtils.isDirEmpty(tempFileFolder)) {
                 FileUtils.del(new File(tempFileFolder, item));
             }
@@ -218,6 +247,10 @@ public class NgFileUtil implements FileProvider {
         cache.evict(k);
     }
 
+    /**
+     * 下载已保存的文件。
+     * 当前适配器未向目标输出流写入文件内容。
+     */
     @Override
     public void downLoad(String fileName, OutputStream out) {
 
@@ -239,12 +272,14 @@ public class NgFileUtil implements FileProvider {
 
         List<String> tmpFileList = null;
 
+        // 首次登记临时文件时建立缓存清单
         if (null == valueWrapper) {
             tmpFileList = new ArrayList<>();
         } else {
             tmpFileList = (List<String>) valueWrapper.get();
         }
 
+        // 缓存未携带可用列表时重新初始化容器
         if (null == tmpFileList) {
             tmpFileList = new ArrayList<>();
             cache.put(k, tmpFileList);

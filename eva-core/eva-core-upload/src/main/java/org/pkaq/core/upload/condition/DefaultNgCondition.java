@@ -12,6 +12,10 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
  */
 public class DefaultNgCondition implements Condition {
 
+    /**
+     * 检查是否匹配默认Ng条件。
+     * 根据当前上传配置判断是否启用对应存储实现。
+     */
     @Override
     public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
         String fileType = context.getEnvironment().getProperty("eva.file.type");

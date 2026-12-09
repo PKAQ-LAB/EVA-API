@@ -11,6 +11,7 @@ import lombok.Data;
  */
 @Data
 public abstract class StdBo implements Bo {
+    // 记录主键
     private Long id;
 
     @Schema(description = "编码")

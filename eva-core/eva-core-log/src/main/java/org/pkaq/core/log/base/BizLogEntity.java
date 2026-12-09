@@ -94,6 +94,10 @@ public class BizLogEntity {
     @Schema(description = "搴旂敤鐗堟湰")
     private String version;
 
+    /**
+     * 生成业务日志的文本表示。
+     * 将当前操作记录整理为便于输出的文本。
+     */
     @Override
     public String toString() {
         return "用户操作了系统：[" +

@@ -30,10 +30,12 @@ public class ErrorIncidentEventHandler {
     private static final Logger FILE_LOG = LoggerFactory.getLogger("eva.audit.error");
     private static final String OPEN_STATUS = "OPEN";
 
+    // 错误事件聚合仓库
     private final ErrorIncidentRepository errorIncidentRepository;
 
     /**
      * 将异常元数据转为脱敏后的错误事件摘要。
+     * 从异常事件提取错误详情并交给错误日志存储。
      *
      * @param info 异常元数据
      */

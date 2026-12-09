@@ -25,14 +25,20 @@ import java.util.Objects;
 @ConditionalOnProperty(prefix = "eva.license", name = "enable", havingValue = "true")
 public class LicenseCheckInterceptor implements AsyncHandlerInterceptor {
 
+    // 许可证验证器
     private final LicenseVerify licenseVerify;
 
+    /**
+     * 检查请求所需的许可证。
+     * 在业务处理前验证当前许可证是否满足访问条件。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
 
         //校验证书是否有效
         boolean verifyResult = licenseVerify.vertify();
 
+        // 许可证核验通过才允许继续处理请求
         if (verifyResult) {
             return true;
         } else {

@@ -4,6 +4,7 @@ package org.pkaq.core.mvc.convert;
 import org.mapstruct.*;
 
 /**
+ * 统一配置业务对象与持久化对象的映射规则。
  * @author PKAQ
  */
 @MapperConfig(componentModel = "spring",

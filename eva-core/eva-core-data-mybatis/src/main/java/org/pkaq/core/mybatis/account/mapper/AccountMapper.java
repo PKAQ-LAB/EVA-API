@@ -15,7 +15,10 @@ import org.pkaq.core.mybatis.account.entity.AccountEntity;
  */
 @Mapper
 public interface AccountMapper extends BaseMapper<AccountEntity> {
-    /** 唯一性覆盖当前租户全部有效账号，不受管理端数据可见范围缩小。 */
+    /**
+     * 唯一性覆盖当前租户全部有效账号，不受管理端数据可见范围缩小。
+     * 统计仍有效的同名账号，用于检查重复注册。
+     */
     @Ignore
     @Select("SELECT COUNT(*) FROM SYS_ACCOUNT WHERE ACCOUNT = #{account} AND COALESCE(DELETED, 0) = 0")
     Long countActiveAccount(@Param("account") String account);

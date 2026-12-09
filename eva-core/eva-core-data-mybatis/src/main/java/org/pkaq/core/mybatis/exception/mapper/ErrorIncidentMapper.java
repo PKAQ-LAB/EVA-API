@@ -7,6 +7,7 @@ import org.pkaq.core.mybatis.exception.entity.ErrorIncidentEntity;
 import org.springframework.stereotype.Repository;
 
 /**
+ * 负责聚合和读取同类异常的发生记录。
  * @author PKAQ
  */
 @Mapper
@@ -15,6 +16,7 @@ public interface ErrorIncidentMapper extends BaseMapper<ErrorIncidentEntity> {
 
     /**
      * 按租户和指纹新增或聚合错误事件。
+     * 按 ErrorIncidentMapper.upsert 对应的映射语句绑定参数并访问数据库。
      *
      * @param incident 错误事件
      * @return 影响行数

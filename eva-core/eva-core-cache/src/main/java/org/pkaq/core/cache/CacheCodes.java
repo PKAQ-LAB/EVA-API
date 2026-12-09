@@ -16,14 +16,12 @@ public enum CacheCodes implements BizAssert {
     //    Unsupported reset period
     SERVER_ERROR_CACHE_PERIOD("服务器发生错误,请联系管理员", "0x000-07000");
 
-    /**
-     * 名称
-     */
+    // 名称
     private final String msg;
-    /**
-     * 索引
-     */
+
+    // 索引
     private final String code;
 
+    // 国际化消息编码前缀
     private final String prefix = "common";
 }

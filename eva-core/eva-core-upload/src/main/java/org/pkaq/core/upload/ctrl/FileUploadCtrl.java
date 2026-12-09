@@ -25,10 +25,12 @@ import java.util.Map;
 @Conditional(DefaultNgCondition.class)
 public class FileUploadCtrl {
 
+    // 文件上传实现
     private final FileProvider fileUploadProvider;
 
     /**
      * 文件上传
+     * 接收上传文件并返回后续存储使用的标识。
      *
      * @param file
      * @param path

@@ -42,14 +42,12 @@ public enum BizLogCodes implements BizCode {
      */
     EXPORT("导出", "E");
 
-    /**
-     * 名称
-     */
+    // 名称
     private final String msg;
-    /**
-     * 索引
-     */
+
+    // 索引
     private final String code;
 
+    // 国际化消息编码前缀
     private final String prefix = "log";
 }

@@ -14,14 +14,20 @@ public final class TenantLogContext {
     /** 日志专用的可信租户标识。 */
     public static final String KEY = "evaLogTenantId";
 
+    /**
+     * 初始化租户日志上下文。
+     * 限制外部实例化，调用方通过静态入口使用这些能力。
+     */
     private TenantLogContext() {
     }
 
     /**
      * 获取事件所属租户，优先保留日志显式身份，避免核心库路由改变归属。
+     * 优先使用显式日志上下文，缺失时再检查业务上下文。
      */
     public static String getTenantId() {
         String explicit = MDC.get(KEY);
+
         // 显式日志身份优先于临时数据库路由。
         if (explicit != null) {
             return explicit;
@@ -33,6 +39,7 @@ public final class TenantLogContext {
 
     /**
      * 在可信租户归属下输出日志，退出时恢复调用者原上下文。
+     * 在指定租户的日志上下文中运行回调，结束后恢复原值。
      */
     public static void runWithTenant(Long tenantId, Runnable action) {
         String previous = MDC.get(KEY);

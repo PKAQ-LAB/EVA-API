@@ -53,15 +53,30 @@ public class BizLogAdvice {
     private static final int MAX_RESPONSE_LENGTH = 32_000;
     private static final int MAX_DESCRIPTION_LENGTH = 4_000;
 
+    // 应用事件发布器
     private final ApplicationEventPublisher eventPublisher;
+
+    // 多语言消息解析器
     private final I18NHelper i18NHelper;
+
+    // 格式化后的请求参数
     private final String formatArg = "param:";
+
+    // 格式化后的响应内容
     private final String formatResult = "this";
 
+    /**
+     * 业务日志。
+     * 匹配带有业务日志注解的调用，实际记录由环绕通知执行。
+     */
     @Pointcut("@annotation(org.pkaq.core.log.annotation.BizLog)")
     private void bizLog() {
     }
 
+    /**
+     * 记录一次业务方法调用。
+     * 结合注解、入参和执行结果构造操作日志，区分事务提交与回滚。
+     */
     @Around("bizLog()")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
         // 记录开始时间
@@ -77,10 +92,12 @@ public class BizLogAdvice {
         var description = bizlog.description();
         // 如果是以{}包裹的字符串就使用i18n获取国际化文案
 
+        // 按资源键解析日志描述的本地化文本
         if (StrUtils.isNotBlank(description) && description.startsWith("{") && description.endsWith("}")) {
             description = i18NHelper.getMessage(description.replace("{", "").replace("}", ""), description);
         }
 
+        // 已标注接口说明时使用对应的业务名称
         if (Objects.nonNull(schema)) {
             description = i18NHelper.getMessage("sys.operate.description", "操作描述：") + description;
         }
@@ -90,6 +107,8 @@ public class BizLogAdvice {
         var args = LogSanitizer.sanitize(JsonUtil.toJson(joinPoint.getArgs()), MAX_PARAMS_LENGTH);
         // 根据方法入参设置操作描述的格式化参数 并返回需要的响应参数名
         var descriptionArgs = bizlog.args();
+
+        // 需要记录业务主键时为描述参数保留位置
         if (StrUtils.isNotBlank(bizlog.bizId())) {
             descriptionArgs = ArrayUtils.add(descriptionArgs, bizlog.bizId());
         }
@@ -97,6 +116,8 @@ public class BizLogAdvice {
         var rMap = processArgs(joinPoint.getArgs(), descriptionArgs, formatArgs);
         // 根据参数的某个属性是否为空来判断是新增还是修改
         var operatorType = bizlog.operateType();
+
+        // 统一保存入口需识别实际发生的是新增还是更新
         if (BizLogCodes.EDIT.equals(operatorType)) {
             operatorType = processOperatorType(bizlog.distinguishParam(), joinPoint.getArgs());
         }
@@ -136,9 +157,13 @@ public class BizLogAdvice {
                 processArgs(joinPoint.getArgs(), descriptionArgs, formatArgs);
             }
             Object[] safeFormatArgs = new Object[formatArgs.length];
+
+            // 在格式化描述前逐项处理可能包含敏感内容的参数
             for (int index = 0; index < formatArgs.length; index++) {
                 safeFormatArgs[index] = safeDescriptionArgument(descriptionArgs[index], formatArgs[index]);
             }
+
+            // 只有配置了主键且成功提取参数时才记录业务标识
             if (StrUtils.isNotBlank(bizlog.bizId()) && safeFormatArgs[safeFormatArgs.length - 1] != null) {
                 bizLogEntity.setBId(String.valueOf(safeFormatArgs[safeFormatArgs.length - 1]));
             }
@@ -151,27 +176,42 @@ public class BizLogAdvice {
         return result;
     }
 
+    /**
+     * 安全读取描述参数。
+     * 规范化日志描述中的参数，避免敏感内容直接写入。
+     */
     private Object safeDescriptionArgument(String source, Object value) {
+        // 凭据类字段不允许以原文进入日志
         if (LogSanitizer.isSecretField(source)) {
             return "******";
         }
+
+        // 空值和允许的简单类型无需展开
         if (value == null || value instanceof Number || value instanceof Boolean) {
             return value;
         }
+
+        // 文本先脱敏再写入日志描述
         if (value instanceof CharSequence) {
             String sanitized = LogSanitizer.sanitize(value.toString(), MAX_DESCRIPTION_LENGTH);
             // 结构化参数不重新嵌入描述，避免整个模板退化为无法完整解析的JSON文本。
             return sanitized.startsWith("{") || sanitized.startsWith("[") || sanitized.startsWith("\"")
                     ? "******" : sanitized;
         }
+
+        // 可直接展示的集合按安全格式序列化
         if (value instanceof Collection<?> values && values.stream().allMatch(Number.class::isInstance)) {
             return JsonUtil.toJson(values);
         }
         // 整个业务对象仅投影数字标识，避免调用未知对象的toString或携带凭据字段。
         Map<String, Object> identifiers = new LinkedHashMap<>();
+
+        // 只从约定的标识字段中抽取业务对象摘要
         for (String field : List.of("id", "userId", "roleId", "tenantId", "mainId", "param")) {
             Object identifier = value instanceof Map<?, ?> values
                     ? values.get(field) : ReflectUtils.getFieldValue(value, field);
+
+            // 仅保留允许展示的标量标识，避免展开整个对象
             if (identifier instanceof Number || identifier instanceof Collection<?> values
                     && values.stream().allMatch(Number.class::isInstance)) {
                 identifiers.put(field, identifier);
@@ -184,6 +224,7 @@ public class BizLogAdvice {
 
     /**
      * 根据方法入参设置操作描述的格式化参数 并返回需要的响应参数名
+     * 从调用参数中提取业务日志允许记录的内容。
      *
      * @param args       方法的实参
      * @param bizArgs    BizLog注解的args属性
@@ -192,6 +233,7 @@ public class BizLogAdvice {
      * @return 返回值的属性和它们在formatArgs的下标
      */
     private Map<String, List<Integer>> processArgs(Object[] args, String[] bizArgs, Object[] formatArgs) {
+        // 没有声明日志参数时跳过参数提取
         if (bizArgs.length == 0) {
             return Collections.emptyMap();
         }
@@ -203,6 +245,7 @@ public class BizLogAdvice {
         Map<Integer, List<String>> pArgsMap = HashMap.newHashMap(bizArgs.length);
         int i = 0;
         try {
+            // 逐个解析业务注解指定的参数来源
             for (String param : bizArgs) {
                 // 操作描述的format值来自于方法入参
                 if (param.startsWith(formatArg)) {
@@ -232,7 +275,10 @@ public class BizLogAdvice {
             pArgsMap.forEach((k, v) -> {
                 String key = k.toString();
                 Object val = args[k];
+
+                // 仅处理已指定的字段列表
                 if (v != null) {
+                    // 依次提取日志模板请求的属性
                     for (String n : v) {
                         // 复杂对象
                         key = "%s.%s".formatted(k, n);
@@ -259,18 +305,22 @@ public class BizLogAdvice {
 
     /**
      * 根据返回对象构造格式化参数
+     * 整理业务方法的返回结果供日志记录。
      *
      * @param formatArgs 格式化参数数组
      * @param rMap       format需要的方法返回值的属性名和顺序
      * @param result     方法的返回对象
      */
     private void processResult(Object result, Map<String, List<Integer>> rMap, Object[] formatArgs) {
+        // 未定义结果映射时无需解析返回对象
         if (CollUtils.isEmpty(rMap)) {
             return;
         }
         try {
             rMap.forEach((k, v) -> {
                 Object value = result;
+
+                // 字段占位符从结果对象取值，完整结果标记单独处理
                 if (!formatResult.equalsIgnoreCase(k)) {
                     try {
                         value = getFieldValue(result, k);
@@ -290,6 +340,7 @@ public class BizLogAdvice {
 
     /**
      * service方法根据参数判断是新增还是修改时  操作类型也根据同样的参数来判断
+     * 根据调用信息确定本次日志的业务操作类型。
      *
      * @param distinguishParam 区分新增或修改的参数 0.id表示取第一个入参的id属性 id有值为修改 无则新增
      * @param args             方法入参
@@ -299,6 +350,8 @@ public class BizLogAdvice {
             var index = Integer.parseInt(distinguishParam.substring(0, 1));
             var param = distinguishParam.substring(2);
             var value = getFieldValue(args[index], param);
+
+            // 区分字段已有值时将本次保存归为更新
             if (!Objects.isNull(value)) {
                 return BizLogCodes.UPDATE;
             }
@@ -310,6 +363,7 @@ public class BizLogAdvice {
 
     /**
      * 得到对象的属性值 属性可能继承于超类
+     * 将 ReflectUtils.getFieldValue 的结果作为本次调用的返回值。
      *
      * @param object 对象
      * @param param  属性名

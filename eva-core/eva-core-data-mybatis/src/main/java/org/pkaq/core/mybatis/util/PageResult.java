@@ -16,10 +16,18 @@ import java.util.stream.Collectors;
 @Setter
 @Getter
 public class PageResult<T> extends Page<T> {
+    /**
+     * 组装分页结果。
+     * 把本页数据与分页元信息放入同一个返回对象。
+     */
     public PageResult(long current, long size) {
         super(current, size, 0L);
     }
 
+    /**
+     * 映射分页结果。
+     * 逐项转换mapper中的记录，汇总后返回。
+     */
     public <R> PageVo<R> map(Function<? super T, ? extends R> mapper) {
         PageVo<R> result = new PageVo<>();
         result.setRecords(this.getRecords().stream().map(mapper).collect(Collectors.toList()));

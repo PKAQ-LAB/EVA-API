@@ -24,9 +24,14 @@ import org.springframework.web.bind.annotation.RequestBody;
  */
 @Getter
 public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMultiEntity> extends Ctrl {
+    // 当前模块业务服务
     @Autowired
     protected T service;
 
+    /**
+     * 删除记录。
+     * 核对目标编号集合后批量删除记录。
+     */
     @PostMapping("/del")
     @Operation(summary = "删除记录", description = "根据ID删除/批量删除记录")
     @NoRepeatSubmit
@@ -39,6 +44,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return success(null, ResponseCodes.DELETE_SUCCESS);
     }
 
+    /**
+     * 新增记录。
+     * 合并提交的实体并在成功响应中返回保存结果。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增记录", description = "新增/编辑记录")
     @NoRepeatSubmit
@@ -48,6 +57,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return success(entity, ResponseCodes.SAVE_SUCCESS);
     }
 
+    /**
+     * 分页查询。
+     * 将过滤条件、页码和每页条数交给分页查询入口。
+     */
     @GetMapping("/list")
     @Operation(summary = "分页查询", description = "列表查询")
     @NoRepeatSubmit
@@ -56,6 +69,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return this.success(this.service.listPage(entity, pageNo, pageSize));
     }
 
+    /**
+     * 查询全部。
+     * 读取满足给定条件的全部记录。
+     */
     @GetMapping("/listAll")
     @Operation(summary = "查询全部", description = "列表查询 无分页")
     @NoRepeatSubmit
@@ -64,6 +81,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return this.success(this.service.list(entity));
     }
 
+    /**
+     * 查询主表明细。
+     * 以主记录编号读取主表数据。
+     */
     @GetMapping("/getMain/{id}")
     @Operation(summary = "查询主表明细", description = "根据ID获取记录信息")
     @NoRepeatSubmit
@@ -72,6 +93,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return this.success(this.service.getMain(id));
     }
 
+    /**
+     * 查询子表明细。
+     * 按主记录标识取回所属明细行。
+     */
     @GetMapping("/getLine/{mainId}")
     @Operation(summary = "查询子表明细", description = "列表查询 无分页")
     @NoRepeatSubmit
@@ -80,6 +105,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return this.success(this.service.getLine(mainId));
     }
 
+    /**
+     * 根据ID查询。
+     * 根据请求条件定位记录，并将查询结果封装为详情响应。
+     */
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID查询", description = "根据ID获取记录信息")
     @NoRepeatSubmit
@@ -88,6 +117,10 @@ public abstract class StdMultiCtrl<T extends StdMultiService, E extends StdMulti
         return this.success(this.service.getById(id));
     }
 
+    /**
+     * 根据条件查询一条。
+     * 根据请求条件定位记录，并将查询结果封装为详情响应。
+     */
     @GetMapping("/get")
     @Operation(summary = "根据条件查询一条", description = "根据条件获取记录信息")
     @NoRepeatSubmit

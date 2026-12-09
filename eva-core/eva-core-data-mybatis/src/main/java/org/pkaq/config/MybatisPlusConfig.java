@@ -26,15 +26,18 @@ import java.util.Properties;
 @EnableTransactionManagement(order = TenantRoutingOrder.TRANSACTION)
 @RequiredArgsConstructor
 public class MybatisPlusConfig {
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
     /**
      * 分页插件
+     * 将分页、权限等查询拦截能力组装进 MyBatis 执行链。
      */
     @Bean
     public MybatisPlusInterceptor mybatisPlusInterceptor() {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         CompositeEnumTypeHandler.setDefaultEnumTypeHandler(UniversalEnumTypeHandler.class);
+
         // 数据权限必须位于分页插件之前，保证总数查询和数据查询采用相同条件。
         if (evaConfig.getDataPermission().isEnable()) {
             interceptor.addInnerInterceptor(new PostScopeDataPermissionInterceptor(
@@ -52,6 +55,7 @@ public class MybatisPlusConfig {
 
     /**
      * 数据库配置
+     * 根据连接的数据库产品选择对应的 SQL 方言标识。
      *
      * @return 配置
      */

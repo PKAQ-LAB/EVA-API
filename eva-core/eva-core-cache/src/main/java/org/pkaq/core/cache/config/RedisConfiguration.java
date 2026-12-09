@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
+ * 组装 Redis 数据访问模板与应用缓存策略。
  * @author PKAQ
  */
 @Slf4j
@@ -30,11 +31,16 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class RedisConfiguration {
 
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
     /**
+     * Redis模板。
+     * 配置同步读写使用的连接工厂和键值序列化方式。
+     *
      * @return 返回类型
-     *  防止redis入库序列化乱码的问题
+     * 防止redis入库序列化乱码的问题
+     *
      */
     @Bean
     @ConditionalOnMissingBean(RedisTemplate.class)
@@ -51,6 +57,10 @@ public class RedisConfiguration {
         return redisTemplate;
     }
 
+    /**
+     * 创建响应式 Redis 操作模板。
+     * 将响应式连接与键值序列化上下文绑定。
+     */
     @Bean
     @ConditionalOnMissingBean(ReactiveRedisTemplate.class)
     public ReactiveRedisTemplate<String, Object> reactiveRedisTemplate(
@@ -71,12 +81,17 @@ public class RedisConfiguration {
         return new ReactiveRedisTemplate<>(factory, serializationContext);
     }
 
+    /**
+     * 注册缓存管理器。
+     * 统一管理按缓存名称访问的 Redis 条目。
+     */
     @Bean
     @ConditionalOnMissingBean(CacheManager.class)
     public CacheManager cacheManager(RedisConnectionFactory redisConnectionFactory) {
         log.debug("初始化 redis 緩存 --- --- --- -->");
         RedisCacheConfiguration defaultCache = buildCache(Duration.ofMinutes(30));
 
+        // 只为有独立策略的缓存覆盖默认配置
         if (null != evaConfig.getCache() && null != evaConfig.getCache().getConfig()) {
             Map<String, RedisCacheConfiguration> cacheMap = HashMap.newHashMap(evaConfig.getCache().getConfig().size());
 

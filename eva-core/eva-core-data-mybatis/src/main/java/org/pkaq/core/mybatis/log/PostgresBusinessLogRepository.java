@@ -30,11 +30,19 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PostgresBusinessLogRepository implements BusinessLogRepository {
 
+    // 业务日志数据访问接口
     private final BusinessLogMapper businessLogMapper;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
+    /**
+     * 保存PostgreSQL业务日志。
+     * 将事件数据交给日志存储实现持久化。
+     */
     @Override
     public void save(BizLogEntity bizLogEntity) {
+        // 没有业务事件时不写日志
         if (bizLogEntity == null) {
             return;
         }
@@ -49,6 +57,10 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         }
     }
 
+    /**
+     * 获取PostgreSQL业务日志。
+     * 根据记录编号读取一条可访问的日志。
+     */
     @Override
     public String get(String id) {
         LogQueryAccess.requireAll(evaConfig.getDataPermission().isEnable());
@@ -61,6 +73,10 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         }
     }
 
+    /**
+     * 列出PostgreSQL业务日志。
+     * 按检索范围筛选日志并返回当前页。
+     */
     @Override
     public Object list(LogQueryBo queryBo) {
         LogQueryAccess.requireAll(evaConfig.getDataPermission().isEnable());
@@ -68,9 +84,13 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         Date begin = safeQuery.getBegin();
         Date end = safeQuery.getEnd();
         boolean endExclusive = end != null;
+
+        // 未提供起始时间时采用业务日志默认查询窗口
         if (null == begin) {
             begin = DateUtils.addDay(new Date(), -7);
         }
+
+        // 没有截止时间时以当前时刻为上界
         if (null == end) {
             end = new Date();
         } else {
@@ -101,12 +121,20 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         return page;
     }
 
+    /**
+     * 确定业务日志查询的目标租户。
+     * 单体使用固定归属，平台身份按授权决定能否指定目标租户。
+     */
     private Long currentTenantId(Long targetTenantId) {
+        // 单体日志固定归属租户零
         if (evaConfig.isStandaloneMode()) {
             return 0L;
         }
         ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+
+        // 仅允许符合平台身份条件的请求选择目标租户
         if (evaConfig.isPlatformMode() && currentUser != null && ThreadUserHelper.isAdmin()) {
+            // 拒绝使用负数作为日志租户编号
             if (targetTenantId != null && targetTenantId < 0L) {
                 throw new IllegalArgumentException("目标租户ID不能为负数");
             }

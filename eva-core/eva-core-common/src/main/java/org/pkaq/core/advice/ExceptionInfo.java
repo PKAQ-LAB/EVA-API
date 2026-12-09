@@ -12,24 +12,33 @@ import lombok.experimental.Accessors;
 @Data
 @Accessors(chain = true)
 public class ExceptionInfo {
-    /** 请求时间 */
+    // 请求时间
     private String requestTime;
-    /** 请求IP（由 web 层补充） */
+
+    // 请求IP（由 web 层补充）
     private String ip;
-    /** 异常类名 */
+
+    // 异常类名
     private String className;
-    /** 异常方法 */
+
+    // 异常方法
     private String method;
-    /** 请求参数（由 web 层补充） */
+
+    // 请求参数（由 web 层补充）
     private String params;
-    /** 异常类型 */
+
+    // 异常类型
     private String exceptionType;
-    /** 异常摘要 */
+
+    // 异常摘要
     private String summary;
-    /** 追踪标识 */
+
+    // 追踪标识
     private String traceId;
-    /** 登录用户 */
+
+    // 登录用户
     private String loginUser;
-    /** 租户ID */
+
+    // 租户ID
     private long tenantId;
 }

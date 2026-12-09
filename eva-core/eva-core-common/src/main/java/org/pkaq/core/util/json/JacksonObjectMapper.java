@@ -18,11 +18,16 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
+ * 统一配置业务对象的 JSON 序列化和反序列化。
  * @author PKAQ
  */
 public class JacksonObjectMapper extends ObjectMapper implements Serializable {
     private static final Locale CHINA = Locale.CHINA;
 
+    /**
+     * 初始化 JSON 对象映射器。
+     * 将应用使用的序列化规则应用到映射器实例。
+     */
     public JacksonObjectMapper() {
         super();
         //设置地点为中国
@@ -61,6 +66,10 @@ public class JacksonObjectMapper extends ObjectMapper implements Serializable {
         super.findAndRegisterModules();
     }
 
+    /**
+     * 复制 JSON 映射器。
+     * 沿用父类的复制机制保留已有映射配置。
+     */
     @Override
     public ObjectMapper copy() {
         return super.copy();

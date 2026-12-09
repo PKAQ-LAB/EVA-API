@@ -14,6 +14,7 @@ import java.util.List;
 public interface FileProvider {
     /**
      * 上传
+     * 接收上传文件并返回后续存储使用的标识。
      *
      * @param file
      * @return
@@ -22,6 +23,7 @@ public interface FileProvider {
 
     /**
      * 存储
+     * 将临时上传内容转入正式存储。
      *
      * @param filenames
      * @return
@@ -30,6 +32,7 @@ public interface FileProvider {
 
     /**
      * 存储图片并且生成缩略图
+     * 在保存原文件的同时处理缩略图。
      *
      * @param scale
      * @param filenames
@@ -38,6 +41,7 @@ public interface FileProvider {
 
     /**
      * 生成缩略图
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param scale
@@ -46,6 +50,7 @@ public interface FileProvider {
 
     /**
      * 生成缩略图,可指定缩放
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param dest
@@ -55,6 +60,7 @@ public interface FileProvider {
 
     /**
      * 删除文件
+     * 按存储路径定位需要移除的文件。
      *
      * @param fileName
      */
@@ -62,8 +68,13 @@ public interface FileProvider {
 
     /**
      * 缓存清除
+     * 按临时文件的保留策略清理过期内容。
      */
     void tempClean();
 
+    /**
+     * 下载已保存的文件。
+     * 按文件标识定位存储内容，提供给下载请求。
+     */
     void downLoad(String fileName, OutputStream out);
 }

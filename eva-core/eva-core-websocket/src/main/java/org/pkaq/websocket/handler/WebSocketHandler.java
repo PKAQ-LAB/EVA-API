@@ -11,6 +11,7 @@ import org.springframework.web.socket.handler.AbstractWebSocketHandler;
 import java.nio.ByteBuffer;
 
 /**
+ * 维护连接生命周期并接收客户端消息。
  * @author PKAQ
  */
 @Component
@@ -19,6 +20,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
     /**
      * socket连接成功后触发
+     * 连接建立后将当前会话纳入连接管理。
      *
      * @param session
      */
@@ -33,6 +35,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
     /**
      * 获得客户端传来的消息
+     * 读取会话传来的文本负载并记录接收信息。
      *
      * @param session
      * @param message
@@ -46,6 +49,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
     /**
      * 客户端发送二进信息是触发
+     * 读取消息缓冲区并记录收到的负载信息。
      *
      * @param session
      * @param message
@@ -58,6 +62,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
     /**
      * 异常时触发
+     * 记录异常并移除、关闭失效的会话。
      *
      * @param session
      * @param exception
@@ -73,6 +78,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
     /**
      * socket连接关闭后触发
+     * 连接关闭后清理对应的会话登记。
      *
      * @param session
      * @param status

@@ -12,6 +12,7 @@ public interface ErrorIncidentRepository {
 
     /**
      * 保存错误日志
+     * 将事件数据交给日志存储实现持久化。
      *
      * @param entity 错误日志实体
      */
@@ -19,6 +20,7 @@ public interface ErrorIncidentRepository {
 
     /**
      * 根据ID获取错误日志详情
+     * 根据记录编号读取一条可访问的日志。
      *
      * @param id 日志ID
      * @return 错误日志实体
@@ -27,6 +29,7 @@ public interface ErrorIncidentRepository {
 
     /**
      * 分页查询错误日志列表
+     * 按检索范围筛选日志并返回当前页。
      *
      * @param dateRangeBo 日期范围
      * @param pageNo      页码

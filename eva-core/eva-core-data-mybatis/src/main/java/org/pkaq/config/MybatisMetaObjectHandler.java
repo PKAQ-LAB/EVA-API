@@ -25,6 +25,10 @@ import java.util.function.Supplier;
 public class MybatisMetaObjectHandler implements MetaObjectHandler {
     private static final String ANONYMOUS = "Anonymous";
 
+    /**
+     * 插入填充。
+     * 在新增记录写入前填充创建相关的公共字段。
+     */
     @Override
     public void insertFill(MetaObject metaObject) {
         log.debug("#EVA-DEBUG....自动填充Insert字段");
@@ -40,6 +44,10 @@ public class MybatisMetaObjectHandler implements MetaObjectHandler {
 
     }
 
+    /**
+     * 更新填充。
+     * 在更新记录时补齐修改人及修改时间等公共字段。
+     */
     @Override
     public void updateFill(MetaObject metaObject) {
         log.debug("#EVA-DEBUG....自动填充Update字段");
@@ -53,10 +61,13 @@ public class MybatisMetaObjectHandler implements MetaObjectHandler {
 
     /**
      * 不管是否有值 都填充
+     * 取得有效填充值后再写入目标属性。
      */
     @Override
     public MetaObjectHandler strictFillStrategy(MetaObject metaObject, String fieldName, Supplier<?> fieldVal) {
         Object obj = fieldVal.get();
+
+        // 仅在能取得实际填充值时写入审计字段
         if (Objects.nonNull(obj)) {
             metaObject.setValue(fieldName, obj);
         }

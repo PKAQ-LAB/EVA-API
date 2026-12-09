@@ -21,6 +21,10 @@ import java.time.LocalTime;
  */
 public class JavaTimeModule extends SimpleModule {
 
+    /**
+     * 配置 Java 日期与时间的转换规则。
+     * 向 JSON 模块注册对应类型的读写方式。
+     */
     public JavaTimeModule() {
         super(PackageVersion.VERSION);
         this.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(DatePatterns.NORM_DATETIME_FORMATTER));

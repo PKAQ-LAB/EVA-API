@@ -21,11 +21,14 @@ public class TreeHelper {
      * :注意: 这里如果子路径本身就是以与父路径相同开头的路径那么不会拼接父路径
      */
     public static String assemblePath(String parentPath, String currentPath, String oldParentPath) {
+        // 节点移动时替换原有父路径
         if (StrUtils.isNotBlank(oldParentPath)) {
             //把子路径里原来的父路径替换成现在的父路径
             currentPath = currentPath.replace(oldParentPath, parentPath);
         } else {
             parentPath = (null != parentPath && parentPath.startsWith("/")) ? parentPath : "/" + parentPath;
+
+            // 统一节点路径的起始格式
             if (null != currentPath && !currentPath.startsWith(parentPath)) {
                 currentPath = currentPath.startsWith("/") ? currentPath : "/" + currentPath;
                 return parentPath + currentPath;
@@ -43,6 +46,7 @@ public class TreeHelper {
      * @return 构建好的树形结构根节点列表
      */
     public static <T extends StdTreeVo> Collection<T> buildTree(Collection<T> flatList) {
+        // 空的平铺结果直接对应空树
         if (flatList == null || flatList.isEmpty()) {
             return Collections.emptyList();
         }
@@ -52,12 +56,17 @@ public class TreeHelper {
 
         List<T> roots = new ArrayList<>();
 
+        // 利用编号索引为每个节点定位父级
         for (T node : flatList) {
             Long pid = node.getPid();
+
+            // 无父级或父级不在当前结果中的节点作为展示根
             if (pid == null || pid == 0 || !idMap.containsKey(pid)) {
                 roots.add(node);
             } else {
                 T parent = idMap.get(pid);
+
+                // 首次挂载子节点时初始化下级集合
                 if (parent.getOriginChildren() == null) {
                     parent.setChildren(new ArrayList<>());
                 }

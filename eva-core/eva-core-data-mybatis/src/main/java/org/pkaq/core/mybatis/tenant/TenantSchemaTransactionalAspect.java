@@ -18,8 +18,13 @@ import org.pkaq.core.tenant.TenantContext;
 @Order(TenantRoutingOrder.SCHEMA_ROUTING)
 @RequiredArgsConstructor
 public class TenantSchemaTransactionalAspect {
+    // 租户数据库模式路由器
     private final TenantSchemaRouter router;
 
+    /**
+     * 路由。
+     * 在业务方法执行期间应用经确认的租户路由。
+     */
     @Around("@annotation(tenantSchema)")
     public Object route(ProceedingJoinPoint joinPoint, TenantSchema tenantSchema) throws Throwable {
         Long previousTenantId = TenantContext.tenantId();
@@ -33,7 +38,12 @@ public class TenantSchemaTransactionalAspect {
         }
     }
 
+    /**
+     * 恢复租户上下文。
+     * 恢复进入本次调用前绑定的租户编号和数据库模式。
+     */
     private void restoreTenantContext(Long tenantId, String schemaName) {
+        // 外层身份或库名不完整时清除本次租户上下文
         if (tenantId == null || schemaName == null) {
             TenantContext.clear();
             return;

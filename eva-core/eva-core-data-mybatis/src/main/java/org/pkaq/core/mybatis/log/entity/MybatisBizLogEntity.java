@@ -19,10 +19,11 @@ import org.pkaq.core.log.base.BizLogEntity;
 @TableName("log_biz")
 @EqualsAndHashCode(callSuper = true)
 public class MybatisBizLogEntity extends BizLogEntity {
+    // 记录主键
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
-    /** 是否来自归档表 */
+    // 是否来自归档表
     @TableField(exist = false)
     private Boolean archived;
 }

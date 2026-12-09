@@ -1,24 +1,16 @@
 package org.pkaq.core.util;
 
 /**
+ * 集中维护文本处理使用的空串和括号常量。
  * @author PKAQ
  */
 public interface StringPool {
-    /**
-     * 字符常量：空格符 {@code ' '}
-     */
-
-    /**
-     * 字符串常量：中括号（左） {@code "["}
-     */
+    // 数组或列表文本的左边界
     String BRACKET_START = "[";
 
-    /**
-     * 字符串常量：中括号（右） {@code "]"}
-     */
+    // 数组或列表文本的右边界
     String BRACKET_END = "]";
-    /**
-     * 空字符串
-     */
+
+    // 空字符串
     String EMPTY = "";
 }

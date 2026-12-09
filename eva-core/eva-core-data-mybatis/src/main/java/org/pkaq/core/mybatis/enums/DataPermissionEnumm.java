@@ -6,6 +6,7 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
+ * 将数据范围配置编码映射到相应的访问规则。
  * @author PKAQ
  */
 @Getter
@@ -23,16 +24,17 @@ public enum DataPermissionEnumm {
     POST_LIMIT("指定岗位", "0006"),
     CREATOR_LIMIT("本人创建或修改", "0007");
 
-    /**
-     * 名称
-     */
+    // 名称
     private final String msg;
-    /**
-     * 索引
-     */
+
+    // 索引
     private final String code;
 
 
+    /**
+     * 解析角色数据范围编码。
+     * 将配置中的范围编码映射为数据权限枚举。
+     */
     public static DataPermissionEnumm getByCode(String code) {
         return Arrays.stream(DataPermissionEnumm.values()).filter(o -> o.getCode().equals(code)).findFirst().orElse(null);
     }

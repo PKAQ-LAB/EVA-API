@@ -24,6 +24,7 @@ public class LogAsyncConfig {
 
     /**
      * 日志异步保存线程池
+     * 为日志事件分配独立执行器，隔离请求与日志处理。
      */
     @Bean("log_task")
     public Executor logTaskExecutor() {
@@ -37,6 +38,7 @@ public class LogAsyncConfig {
             Map<String, String> captured = MDC.getCopyOfContextMap();
             Map<String, String> snapshot = captured == null ? new HashMap<>() : new HashMap<>(captured);
             String tenantId = TenantLogContext.getTenantId();
+
             // 提交时固定日志归属，不跨线程传播认证身份或数据库路由。
             if (tenantId != null) {
                 snapshot.put(TenantLogContext.KEY, tenantId);

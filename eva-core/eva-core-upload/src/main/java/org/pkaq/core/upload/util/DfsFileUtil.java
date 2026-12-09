@@ -40,13 +40,22 @@ public class DfsFileUtil implements FileProvider {
     private static final String UPLOAD_API = "/upload";
     private static final long SNOW = 16;
     private static final long FLAKE = 18;
+
+    // 远程 HTTP 调用客户端
     private final RestTemplate restTemplate;
+
+    // 分布式主键生成器
     private final Snowflake snowflake = new Snowflake(SNOW, FLAKE);
+
+    // 应用缓存管理器
     private final CacheManager cacheManager;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
     /**
      * 文件上传 默认上传到配置的tmp目录
+     * 接收上传文件并返回后续存储使用的标识。
      *
      * @param file
      * @return
@@ -62,6 +71,7 @@ public class DfsFileUtil implements FileProvider {
 
         String file_path = "";
 
+        // 有原始文件名时才提取扩展名
         if (StrUtils.isNotEmpty(fileName)) {
             suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
             newFileName = snowflake.nextId() + "." + suffixName;
@@ -84,6 +94,7 @@ public class DfsFileUtil implements FileProvider {
             paramMap.put("file", isr);
             //输出
             paramMap.put("output", "json");
+
             //自定义路径
 //            String curDate = DateUtils.format(new Date(), DatePattern.PURE_DATE_FORMAT);
             if (StrUtils.isNotBlank(path)) {
@@ -94,6 +105,7 @@ public class DfsFileUtil implements FileProvider {
 
             Map<String, String> jsonObject = JsonUtil.parse(this.transfer(paramMap), Map.class);
 
+            // 从有效的上传响应中取回存储位置
             if (jsonObject != null) {
                 file_path = jsonObject.get("path");
             }
@@ -111,6 +123,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 将文件从缓存目录移动到storage目录
+     * 当前实现固定返回 null，不执行额外查询。
      *
      * @param filenames
      * @return
@@ -122,6 +135,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 将文件从缓存目录移动到storage目录并生成缩略图
+     * 当前存储适配器尚未实现原图与缩略图的联合转存。
      *
      * @param filenames
      */
@@ -131,6 +145,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 当前存储适配器尚未实现缩略图生成。
      *
      * @param file
      * @param scale
@@ -141,6 +156,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 当前存储适配器尚未实现缩略图生成。
      *
      * @param file
      * @param dest
@@ -152,6 +168,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 从持久目录删除文件以及缩略图
+     * 按存储路径定位需要移除的文件。
      *
      * @param path
      */
@@ -162,6 +179,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 传输到go-fastdfs
+     * 构造上传参数并从远端响应提取存储路径。
      *
      * @return
      */
@@ -171,6 +189,7 @@ public class DfsFileUtil implements FileProvider {
 
     /**
      * 清除当前时间-2小时前的缓存图片
+     * 按临时文件的保留策略清理过期内容。
      */
     @Override
     public void tempClean() {
@@ -181,10 +200,12 @@ public class DfsFileUtil implements FileProvider {
 
         List<String> tmpFileList = null == cacheWrapper ? null : (List<String>) cacheWrapper.get();
 
+        // 没有缓存的待清理文件时结束本次任务
         if (null == cacheWrapper || CollUtils.isEmpty(tmpFileList)) {
             return;
         }
 
+        // 按缓存中的临时文件清单逐项执行清理
         for (String item : tmpFileList) {
             restTemplate.postForObject(evaConfig.getUpload().getServerUrl() + UPLOAD_API, item, String.class);
         }
@@ -193,6 +214,10 @@ public class DfsFileUtil implements FileProvider {
         cache.evict(k);
     }
 
+    /**
+     * 下载已保存的文件。
+     * 当前适配器未向目标输出流写入文件内容。
+     */
     @Override
     public void downLoad(String fileName, OutputStream out) {
 
@@ -212,6 +237,8 @@ public class DfsFileUtil implements FileProvider {
         Cache.ValueWrapper valueWrapper = cache.get(k);
 
         List<String> tmpFileList = new ArrayList<>();
+
+        // 缓存未命中时写入第一批临时文件标识
         if (null == valueWrapper) {
             cache.put(k, tmpFileList);
         } else {

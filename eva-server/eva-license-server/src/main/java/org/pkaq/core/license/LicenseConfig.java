@@ -5,6 +5,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * 汇总签发与校验许可证所需的主体、有效期、设备限制及密钥库配置。
+ */
 @Data
 @Configuration
 @ConfigurationProperties(prefix = "eva.license")
@@ -31,11 +34,16 @@ public class LicenseConfig {
     //生成证书的地址
     private String licPath;
 
+    // 签发私钥配置
     private Priv priv;
 
+    // 验签公钥配置
     private Pub pub;
 
     // 私钥配置
+    /**
+     * 保存签发许可证所需的私钥别名、访问口令和密钥库路径。
+     */
     @Data
     public static class Priv {
         // 私钥的别名
@@ -49,6 +57,9 @@ public class LicenseConfig {
     }
 
     // 公钥配置
+    /**
+     * 保存校验许可证所需的证书别名、公钥库及许可证文件位置。
+     */
     @Data
     public static class Pub {
         // 公钥别名

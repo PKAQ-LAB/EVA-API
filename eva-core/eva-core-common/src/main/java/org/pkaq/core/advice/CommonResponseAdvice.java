@@ -26,8 +26,10 @@ import java.util.Objects;
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class CommonResponseAdvice implements ResponseBodyAdvice {
+    // 多语言消息解析器
     private final I18NHelper i18NHelper;
 
+    // 当前服务版本号
     @Value("${project.version}")
     private String version;
 
@@ -42,6 +44,10 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
                 !returnType.getDeclaringClass().getName().contains("swagger");
     }
 
+    /**
+     * 前置正文写入。
+     * 在消息转换器写出正文前处理响应内容。
+     */
     @Override
     public Object beforeBodyWrite(Object body, MethodParameter returnType, MediaType selectedContentType,
                                   Class selectedConverterType, ServerHttpRequest request, ServerHttpResponse response) {
@@ -67,12 +73,15 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
             String code = StrUtils.defaultIfBlank(res.getCode(), "");
             String message = StrUtils.defaultIfBlank(res.getMessage(), "");
 
+            // 从业务码类型提取消息索引
             if (mtype instanceof BizCode biz) {
                 // 非国际化类型提示
                 code = biz.getCode();
                 message = biz.getMsg();
 
-            } else if (message.startsWith("{") && message.endsWith("}")) {
+            }
+            // 去掉资源键外围的大括号
+            else if (message.startsWith("{") && message.endsWith("}")) {
                 // 花括号包裹的
                 code = message.substring(1, message.length() - 1);
                 message = code;

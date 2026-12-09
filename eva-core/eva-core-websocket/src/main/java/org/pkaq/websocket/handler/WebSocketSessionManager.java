@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 /**
+ * 按连接标识登记、查找及清理在线会话。
  * Websocket Session Manager
  *
  * @author
@@ -25,6 +26,7 @@ public class WebSocketSessionManager {
 
     /**
      * 添加 session
+     * 以会话键保存连接，供后续定向发送时查找。
      *
      * @param key
      */
@@ -35,6 +37,7 @@ public class WebSocketSessionManager {
 
     /**
      * 删除 session,会返回删除的 session
+     * 将 SESSION_POOL.remove 的结果作为本次调用的返回值。
      *
      * @param key
      * @return
@@ -46,11 +49,14 @@ public class WebSocketSessionManager {
 
     /**
      * 删除并同步关闭连接
+     * 先从会话池移除登记，再关闭仍存在的连接。
      *
      * @param key
      */
     public static void removeAndClose(String key) {
         WebSocketSession session = remove(key);
+
+        // 只关闭已登记的连接
         if (session != null) {
             try {
                 // 关闭连接
@@ -63,6 +69,7 @@ public class WebSocketSessionManager {
 
     /**
      * 获得 session
+     * 按会话键从当前连接池读取对应的 WebSocket 会话。
      *
      * @param key
      * @return
@@ -72,6 +79,10 @@ public class WebSocketSessionManager {
         return SESSION_POOL.get(key);
     }
 
+    /**
+     * 列出网页连接会话管理器。
+     * 将 SESSION_POOL.values 的结果作为本次调用的返回值。
+     */
     public static Collection<WebSocketSession> list() {
         // 获得 session
         return SESSION_POOL.values();
