@@ -26,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -52,8 +55,10 @@ class AuthLoginCapabilityTest {
                 0L, 0L, "synthetic-session")).thenReturn("synthetic-access");
         when(jwt.buildRefreshToken(properties.getBravoTtl(), 9L, user.getAccount(), List.of(), 0L,
                 0L, 0L, "synthetic-session")).thenReturn("synthetic-refresh");
+        user.setProfileName("档案姓名");
+        ILoginAudit audit = mock(ILoginAudit.class);
         UrlAuthenticationSuccessHandler handler = new UrlAuthenticationSuccessHandler(jwt, config,
-                mock(ILoginAudit.class), mock(CacheTokenUtil.class), resolver);
+                audit, mock(CacheTokenUtil.class), resolver);
         when(jwt.getExpirationDateFromToken("synthetic-refresh")).thenReturn(new java.util.Date(System.currentTimeMillis() + 60000));
         Authentication authentication = mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(user);
@@ -63,7 +68,10 @@ class AuthLoginCapabilityTest {
                 config.getResourcePermission().setEnable(enabled);
                 config.getResourcePermission().setStrict(!enabled);
                 MockHttpServletResponse response = new MockHttpServletResponse();
-                handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, authentication);
+                var request = new MockHttpServletRequest();
+                handler.onAuthenticationSuccess(request, response, authentication);
+                verify(audit).saveSuccess(eq(request), eq(0L), eq(9L), eq("synthetic-login"),
+                        anyString(), eq("档案姓名"));
                 JsonNode json = new ObjectMapper().readTree(response.getContentAsString());
                 assertTrue(json.path("success").booleanValue());
                 assertTrue(json.path("resourcePermissionEnabled").isBoolean());

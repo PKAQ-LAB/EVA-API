@@ -18,6 +18,7 @@ import org.pkaq.core.properties.EvaConfig;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -46,6 +47,7 @@ class JwtUserDetailsServiceTest {
         assertEquals(2L, detail.getPermVer());
         assertTrue(detail.getAuthorities().isEmpty());
         assertEquals("demo", detail.getName());
+        assertNull(detail.getProfileName());
         verifyNoInteractions(permissions, profiles);
     }
 
@@ -90,6 +92,7 @@ class JwtUserDetailsServiceTest {
 
         assertEquals(7L, detail.getId());
         assertEquals("管理姓名", detail.getName());
+        assertEquals("管理姓名", detail.getProfileName());
         assertEquals(11L, detail.getDeptId());
         assertEquals("hash", detail.getPassword());
     }

@@ -23,6 +23,11 @@ public interface LoginLogMapper extends BaseMapper<LoginLogEntity> {
     @SelectProvider(type = LoginLogSqlProvider.class, method = "page")
     IPage<LoginLogEntity> selectHistoryPage(IPage<LoginLogEntity> page, @Param("query") LoginLogQueryBo query);
 
+    /** 在日志写入窗口内，按租户、账号 ID 和会话标识读取登录时的姓名。 */
+    @SelectProvider(type = LoginLogSqlProvider.class, method = "sessionUserName")
+    String getSessionUserName(@Param("tenantId") Long tenantId, @Param("userId") Long userId,
+                              @Param("sessionId") String sessionId);
+
     /** 系统风险识别的设备计数。 */
     @SelectProvider(type = LoginLogSqlProvider.class, method = "riskCount")
     Long selectRiskDeviceCount(@Param("tenantId") Long tenantId, @Param("userId") Long userId,

@@ -23,6 +23,9 @@ public class LoginLogQueryBo extends PageBo {
     @Schema(description = "登录账号")
     private String account;
 
+    @Schema(description = "登录时的用户姓名，按子串匹配")
+    private String userName;
+
     @Schema(description = "是否登录成功")
     private Boolean success;
 

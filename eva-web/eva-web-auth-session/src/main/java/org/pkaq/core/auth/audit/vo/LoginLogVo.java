@@ -27,7 +27,7 @@ public class LoginLogVo implements Vo {
     @Schema(description = "登录账号")
     private String account;
 
-    @Schema(description = "当前可读的用户姓名，无法关联时为空")
+    @Schema(description = "登录时的用户姓名，无快照时为空")
     private String userName;
 
     @Schema(description = "登录类型")

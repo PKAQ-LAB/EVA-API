@@ -56,6 +56,18 @@ class LoginLogMapperSqlTest {
     }
 
     @Test
+    void logoutNameRequiresStorageAndExactIdentity() {
+        var statement = configuration.getMappedStatement(MAPPER + "getSessionUserName");
+        var parameters = Map.of("tenantId", 23L, "userId", 7L, "sessionId", "web");
+        assertThrows(RuntimeException.class, () -> statement.getBoundSql(parameters));
+        LoginLogQueryScope.write(() -> {
+            var bound = statement.getBoundSql(parameters);
+            assertTrue(bound.getSql().contains("TENANT_ID = ? AND USER_ID = ? AND SESSION_ID = ?"));
+            assertTrue(bound.getSql().contains("LOGIN_TYPE = 'PASSWORD' AND SUCCESS = TRUE"));
+        });
+    }
+
+    @Test
     void everyBoundSqlInvocationRechecksScopeEvenWithNoDataPlugin() {
         MappedStatement detail = configuration.getMappedStatement(MAPPER + "selectHistoryDetail");
         assertEquals(LoginLogEntity.class, detail.getResultMaps().getFirst().getType());
@@ -73,6 +85,7 @@ class LoginLogMapperSqlTest {
         MappedStatement statement = configuration.getMappedStatement(MAPPER + "selectHistoryPage");
         LoginLogQueryBo query = new LoginLogQueryBo();
         query.setTargetTenantId(999L);
+        query.setUserName(" 张_% ");
         query.setAccount("synthetic");
         Page<LoginLogEntity> page = new Page<>(1, 10);
         Map<String, Object> parameters = new HashMap<>(Map.of("page", page, "query", query));
@@ -87,6 +100,8 @@ class LoginLogMapperSqlTest {
                             BoundSql count = invocation.getArgument(5);
                             assertTrue(count.getSql().toUpperCase().contains("COUNT"));
                             assertTrue(count.getSql().contains("TENANT_ID = 23"));
+                            assertTrue(count.getSql().toUpperCase().contains("USER_NAME"));
+                            assertFalse(count.getSql().contains("张"));
                             assertFalse(count.getSql().contains("999"));
                             return List.of(2L);
                         });

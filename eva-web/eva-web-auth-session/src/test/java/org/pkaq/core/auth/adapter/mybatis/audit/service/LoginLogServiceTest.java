@@ -14,10 +14,12 @@ import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.mock.web.MockHttpServletRequest;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -40,7 +42,7 @@ class LoginLogServiceTest {
     private final LoginLogStorage storage = mock(LoginLogStorage.class);
     private final LoginLogReadAccess access = mock(LoginLogReadAccess.class);
     private final LoginLogService service = new LoginLogService(mapper,
-            new ClientInfoResolver(new EvaConfig()), storage, access, mock(LoginLogNames.class));
+            new ClientInfoResolver(new EvaConfig()), storage, access);
 
     @BeforeEach
     void initialize() {
@@ -63,6 +65,7 @@ class LoginLogServiceTest {
             assertEquals(45L, entity.getTenantId());
             assertEquals(67L, entity.getUserId());
             assertEquals("web-1", entity.getSessionId());
+            assertEquals("真实姓名", entity.getUserName());
             assertEquals("203.0.113.10", entity.getIp());
             assertEquals("Windows", entity.getOsName());
             assertEquals("Edge", entity.getBrowserName());
@@ -73,7 +76,7 @@ class LoginLogServiceTest {
         request.setRemoteAddr("203.0.113.10");
         request.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 + "AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0");
-        service.saveSuccess(request, 45L, 67L, "synthetic", "web-1");
+        service.saveSuccess(request, 45L, 67L, "synthetic", "web-1", " 真实姓名 ");
         verify(storage).write(any());
         var order = inOrder(mapper);
         order.verify(mapper).selectRiskDeviceCount(eq(45L), eq(67L), any());
@@ -83,6 +86,12 @@ class LoginLogServiceTest {
 
     @Test
     void logoutCloseAndInsertUseOneStorageAction() {
+        when(mapper.getSessionUserName(45L, 67L, "web-1")).thenReturn("登录时姓名");
+        doAnswer(invocation -> {
+            LoginLogEntity entity = invocation.getArgument(0);
+            assertEquals("登录时姓名", entity.getUserName());
+            return 1;
+        }).when(mapper).insert(any(LoginLogEntity.class));
         service.saveLogout(new MockHttpServletRequest(), 45L, 67L, "synthetic", "web-1", "USER_LOGOUT");
         verify(storage).write(any());
         var order = inOrder(mapper);
@@ -128,12 +137,34 @@ class LoginLogServiceTest {
     }
 
     @Test
+    void unverifiedNamesNeverBecomeSnapshots() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("userName", "冒用姓名");
+        doAnswer(invocation -> {
+            LoginLogEntity entity = invocation.getArgument(0);
+            assertNull(entity.getUserName());
+            return 1;
+        }).when(mapper).insert(any(LoginLogEntity.class));
+        service.saveFailure(request, "failed");
+        service.saveSuccess(request, 45L, 67L, "synthetic", "web-1", "  ");
+        service.saveLogout(request, 45L, 67L, "synthetic", "unknown", "USER_LOGOUT");
+        verify(mapper, times(3)).insert(any(LoginLogEntity.class));
+    }
+
+    @Test
     void detailAndPageDelegateToGuardWithActualPaths() {
         doAnswer(invocation -> ((Supplier<?>) invocation.getArgument(2)).get())
                 .when(access).read(anyString(), any(), any());
-        when(mapper.selectHistoryPage(any(), any())).thenReturn(new Page<>());
-        service.get(3L);
-        service.list(new LoginLogQueryBo());
+        LoginLogEntity record = new LoginLogEntity();
+        record.setUserName("登录时姓名");
+        LoginLogEntity legacy = new LoginLogEntity();
+        when(mapper.selectHistoryDetail(3L)).thenReturn(record);
+        when(mapper.selectHistoryPage(any(), any()))
+                .thenReturn(new Page<LoginLogEntity>().setRecords(List.of(record, legacy)));
+        assertEquals("登录时姓名", service.get(3L).getUserName());
+        var rows = service.list(new LoginLogQueryBo()).getRecords();
+        assertEquals("登录时姓名", rows.getFirst().getUserName());
+        assertNull(rows.getLast().getUserName());
         verify(access).read(eq("/monitor/log/login/get/3"), eq(null), any());
         verify(access).read(eq("/monitor/log/login/list"), eq(null), any());
         verify(mapper).selectHistoryDetail(3L);

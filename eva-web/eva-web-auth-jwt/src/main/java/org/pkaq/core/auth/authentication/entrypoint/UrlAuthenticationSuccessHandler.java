@@ -87,7 +87,8 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
                     jwtUtil.getExpirationDateFromToken(refresh_token));
         }
 
-        loginLogService.saveSuccess(request, user.getTenantId(), user.getId(), user.getAccount(), sessionId);
+        loginLogService.saveSuccess(request, user.getTenantId(), user.getId(), user.getAccount(),
+                sessionId, user.getProfileName());
 
         ResponseUtil.write(httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
                 .success(loginSuccessVo, CommonCodes.LOGIN_SUCCESS_WELCOME, user.getName()),

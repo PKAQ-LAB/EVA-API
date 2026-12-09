@@ -55,6 +55,12 @@ public class JwtUserDetail implements UserDetails {
      * 用户姓名
      */
     private String name;
+
+    // 登录审计只取档案姓名，不能使用昵称或账号补位。
+    @JsonIgnore
+    @ToString.Exclude
+    private String profileName;
+
     /**
      * 用户昵称
      */

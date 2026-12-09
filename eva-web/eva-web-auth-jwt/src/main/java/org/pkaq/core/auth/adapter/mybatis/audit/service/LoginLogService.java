@@ -64,8 +64,6 @@ public class LoginLogService implements ILoginAudit {
 
     private final LoginLogReadAccess readAccess;
 
-    private final LoginLogNames names;
-
     /**
      * 根据ID获取登录日志详情
      *
@@ -73,13 +71,8 @@ public class LoginLogService implements ILoginAudit {
      * @return 登录日志详情
      */
     public LoginLogVo get(Long id) {
-        return readAccess.read("/monitor/log/login/get/" + id, null, () -> {
-            LoginLogVo record = toVo(loginLogMapper.selectHistoryDetail(id));
-            if (record != null) {
-                names.fill(List.of(record));
-            }
-            return record;
-        });
+        return readAccess.read("/monitor/log/login/get/" + id, null,
+                () -> toVo(loginLogMapper.selectHistoryDetail(id)));
     }
 
     /**
@@ -91,10 +84,8 @@ public class LoginLogService implements ILoginAudit {
     public IPage<LoginLogVo> list(LoginLogQueryBo queryBo) {
         LoginLogQueryBo safeQueryBo = queryBo == null ? new LoginLogQueryBo() : queryBo;
         return readAccess.read("/monitor/log/login/list", safeQueryBo.getTargetTenantId(), () -> {
-            IPage<LoginLogVo> page = loginLogMapper.selectHistoryPage(
+            return loginLogMapper.selectHistoryPage(
                     new Page<>(safeQueryBo.getPageNo(), safeQueryBo.getPageSize()), safeQueryBo).convert(this::toVo);
-            names.fill(page.getRecords());
-            return page;
         });
     }
 
@@ -109,7 +100,15 @@ public class LoginLogService implements ILoginAudit {
      */
     @Override
     public void saveSuccess(HttpServletRequest request, Long tenantId, Long userId, String account, String sessionId) {
+        saveSuccess(request, tenantId, userId, account, sessionId, null);
+    }
+
+    /** 登录时记录服务端认证档案的真实姓名，不使用展示名的昵称或账号回退值。 */
+    @Override
+    public void saveSuccess(HttpServletRequest request, Long tenantId, Long userId, String account,
+                            String sessionId, String userName) {
         LoginLogEntity entity = buildBaseLog(request);
+        entity.setUserName(userName == null || userName.isBlank() ? null : userName.strip());
         entity.setTenantId(tenantId);
         entity.setUserId(userId);
         entity.setAccount(limit(account, MAX_ACCOUNT_LENGTH));
@@ -178,6 +177,9 @@ public class LoginLogService implements ILoginAudit {
         TenantLogContext.runWithTenant(tenantId,
                 () -> FILE_LOG.info("logout tenantId={} userId={}", tenantId, userId));
         write(() -> {
+            if (StrUtils.isNotBlank(sessionId)) {
+                entity.setUserName(loginLogMapper.getSessionUserName(tenantId, userId, sessionId));
+            }
             doCloseSession(tenantId, userId, sessionId, logoutReason);
             save(entity);
         });
@@ -320,6 +322,7 @@ public class LoginLogService implements ILoginAudit {
         vo.setTenantId(entity.getTenantId());
         vo.setUserId(entity.getUserId());
         vo.setAccount(entity.getAccount());
+        vo.setUserName(entity.getUserName());
         vo.setLoginType(entity.getLoginType());
         vo.setSuccess(entity.getSuccess());
         vo.setFailReason(entity.getFailReason());

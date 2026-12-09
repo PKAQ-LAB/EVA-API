@@ -64,7 +64,8 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         }
         // 审计失败的登录不能把可用凭据交给客户端。
         try {
-            loginLogService.saveSuccess(request, user.getTenantId(), user.getId(), user.getAccount(), decision.session().id());
+            loginLogService.saveSuccess(request, user.getTenantId(), user.getId(), user.getAccount(),
+                    decision.session().id(), user.getProfileName());
         } catch (RuntimeException failure) {
             sessions.revoke(decision.issued(), channel);
             throw failure;

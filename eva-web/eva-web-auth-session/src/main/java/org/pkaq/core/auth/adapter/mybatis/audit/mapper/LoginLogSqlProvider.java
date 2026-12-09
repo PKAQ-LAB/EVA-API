@@ -24,6 +24,9 @@ public final class LoginLogSqlProvider {
                 <if test="query.account != null and query.account.trim() != ''">
                     AND ACCOUNT LIKE CONCAT('%', #{query.account}, '%')
                 </if>
+                <if test="query.userName != null and query.userName.trim() != ''">
+                    AND STRPOS(LOWER(USER_NAME), LOWER(TRIM(#{query.userName}))) > 0
+                </if>
                 <if test="query.success != null">AND SUCCESS = #{query.success}</if>
                 <if test="query.sessionId != null and query.sessionId.trim() != ''">
                     AND SESSION_ID = #{query.sessionId}
@@ -54,6 +57,17 @@ public final class LoginLogSqlProvider {
                 SELECT * FROM SYS_LOGIN_LOG WHERE TENANT_ID = #{tenantId}
                 AND USER_ID = #{userId} AND SUCCESS = TRUE AND LOGIN_TYPE = 'PASSWORD'
                 ORDER BY UTC_CREATE DESC LIMIT 1
+                """;
+    }
+
+    /** 退出事件只复用本次登录的快照，不依赖退出时的档案或请求参数。 */
+    public static String sessionUserName() {
+        LoginLogQueryScope.requireStorage(MAPPER + "getSessionUserName");
+        return """
+                SELECT USER_NAME FROM SYS_LOGIN_LOG
+                WHERE TENANT_ID = #{tenantId} AND USER_ID = #{userId} AND SESSION_ID = #{sessionId}
+                    AND LOGIN_TYPE = 'PASSWORD' AND SUCCESS = TRUE
+                ORDER BY UTC_CREATE DESC, ID DESC LIMIT 1
                 """;
     }
 

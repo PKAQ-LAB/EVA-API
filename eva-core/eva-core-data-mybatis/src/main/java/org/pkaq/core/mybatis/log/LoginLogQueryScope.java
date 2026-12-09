@@ -16,7 +16,8 @@ public final class LoginLogQueryScope {
     private static final String MAPPER = "org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper.";
     private static final Set<String> HISTORY = Set.of("selectHistoryDetail", "selectHistoryPage",
             "selectHistoryPage_mpCount");
-    private static final Set<String> SYSTEM = Set.of("selectRiskDeviceCount", "selectRiskLastLogin", "update");
+    private static final Set<String> SYSTEM = Set.of(
+            "selectRiskDeviceCount", "selectRiskLastLogin", "getSessionUserName", "update");
     private static final ThreadLocal<ReadScope> READ = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> STORAGE = new ThreadLocal<>();
 

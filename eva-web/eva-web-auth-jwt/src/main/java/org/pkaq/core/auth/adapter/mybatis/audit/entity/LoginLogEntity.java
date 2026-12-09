@@ -27,6 +27,9 @@ public class LoginLogEntity {
 
     private String account;
 
+    /** 已认证的档案姓名快照，旧日志或无档案时为空。 */
+    private String userName;
+
     private String loginType;
 
     private Boolean success;

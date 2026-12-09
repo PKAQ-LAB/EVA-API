@@ -11,6 +11,15 @@ import jakarta.servlet.http.HttpServletRequest;
 public interface ILoginAudit {
     /** 记录成功登录。 */
     void saveSuccess(HttpServletRequest request, Long tenantId, Long userId, String account, String sessionId);
+
+    /**
+     * 登录成功时保存真实档案姓名，兼容仅实现原签名的审计服务。
+     */
+    default void saveSuccess(HttpServletRequest request, Long tenantId, Long userId, String account,
+                             String sessionId, String userName) {
+        saveSuccess(request, tenantId, userId, account, sessionId);
+    }
+
     /** 记录失败登录。 */
     void saveFailure(HttpServletRequest request, String failReason);
     /** 记录当前用户退出。 */

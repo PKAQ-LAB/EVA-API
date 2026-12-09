@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.pkaq.core.auth.adapter.mybatis.user.mapper.AuthAccountProfileMapper;
 import org.pkaq.core.auth.spi.IAccountProfileQuery;
 import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
+import org.pkaq.core.tenant.TenantContext;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +25,9 @@ public class MybatisAccountProfileQuery implements IAccountProfileQuery {
      */
     @Override
     public AccountProfileSnapshot findProfile(Long accountId) {
-        return null == accountId || accountId <= 0L ? null : profileMapper.findProfile(accountId);
+        if (null == accountId || accountId <= 0L) {
+            return null;
+        }
+        return profileMapper.findProfile(accountId, TenantContext.schemaName());
     }
 }

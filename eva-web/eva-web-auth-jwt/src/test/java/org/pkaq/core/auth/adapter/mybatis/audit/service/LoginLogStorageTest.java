@@ -137,7 +137,7 @@ class LoginLogStorageTest {
         transactions.failCommit = true;
         LoginLogMapper mapper = mock(LoginLogMapper.class);
         LoginLogService service = new LoginLogService(mapper, new ClientInfoResolver(config), storage,
-                mock(LoginLogReadAccess.class), mock(LoginLogNames.class));
+                mock(LoginLogReadAccess.class));
         assertDoesNotThrow(() -> service.saveFailure(new MockHttpServletRequest(), "synthetic"));
         verify(mapper).insert(any(org.pkaq.core.auth.adapter.mybatis.audit.entity.LoginLogEntity.class));
         assertEquals(1, transactions.commits);

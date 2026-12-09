@@ -31,13 +31,14 @@ public final class JwtUserFactory {
      * @return 登录身份
      */
     public static JwtUserDetail create(AccountSnapshot user, List<RoleSnapshot> roles, AccountProfileSnapshot profile) {
+        String profileName = null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName() : null;
         var detail = new JwtUserDetail(
                 user.getId(),
                 user.getAccount(),
                 user.getTenantId(),
                 user.getPassword(),
                 null == profile ? null : profile.getDeptId(),
-                null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName()
+                null != profileName ? profileName
                         : StrUtils.isNotBlank(user.getNickName()) ? user.getNickName() : user.getAccount(),
                 user.getNickName(),
                 FrozenEnumm.FROZEN == user.getFrozen(),
@@ -47,6 +48,7 @@ public final class JwtUserFactory {
         if (CollUtils.isNotEmpty(roles)) {
             detail.setRoleIds(roles.stream().map(RoleSnapshot::getId).toList());
         }
+        detail.setProfileName(profileName);
         detail.setPermVer(user.getPermVer() != null ? user.getPermVer() : 0L);
 
         return detail;

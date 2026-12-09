@@ -65,7 +65,7 @@ class SingleInitializationPostgresTest {
                     + "WHERE table_schema='eva' AND table_name IN ('log_biz','log_error','sys_login_log') "
                     + "AND column_name='tenant_id' AND is_nullable='NO' AND column_default IS NOT NULL",
                     Integer.class));
-            assertEquals(12, columns(database, "eva", "sys_login_log", List.of("session_id", "device_type",
+            assertEquals(13, columns(database, "eva", "sys_login_log", List.of("user_name", "session_id", "device_type",
                     "device_model", "os_name", "os_version", "browser_name", "browser_version",
                     "device_fingerprint", "risk_flags", "last_active_at", "logout_at", "logout_reason")));
             for (String table : List.of("log_biz_archive", "sys_notice", "sys_tenant_package_grant")) {
