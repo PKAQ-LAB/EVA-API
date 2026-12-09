@@ -173,7 +173,7 @@ public class DictSchemaIsolationPostgresTest {
         DictBusinessAccess access = new DictBusinessAccess(config, jdbc, core, resolver);
         DictItemSnapshot snapshot = new DictItemSnapshot(mainMapper, jdbc, config, core, resolver);
         DictService target = new DictService(helper, itemMapper, Mappers.getMapper(DictConvert.class),
-                config, snapshot, access);
+                config, snapshot, access, event -> { });
         ReflectionTestUtils.setField(target, "mapper", mainMapper);
         AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         context.register(Advisors.class);

@@ -8,16 +8,21 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.threaduser.ThreadUserHelper;
 import org.pkaq.sys.module.service.AuthorizedMenuService;
+import org.pkaq.sys.version.ClientVersionAdvice;
+import org.pkaq.sys.version.ClientVersionStore;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockServletContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -34,6 +39,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @date 2026-11-01
  */
 public abstract class DictSyncHttpTest {
+    /** 验证普通业务响应与快照响应走不同的版本读取路径。 */
+    @RestController
+    static class BusinessProbe {
+        @GetMapping("/auth/version-probe")
+        Map<String, Boolean> read() {
+            return Map.of("ready", true);
+        }
+    }
+
+    private void registerVersions(AnnotationConfigWebApplicationContext context) {
+        ClientVersionStore versions = mock(ClientVersionStore.class);
+        when(versions.getVersion(0L)).thenReturn("12.35.8");
+        context.addBeanFactoryPostProcessor(factory -> factory.registerSingleton("versions", versions));
+        context.register(beanConfiguration(), ClientVersionAdvice.class, BusinessProbe.class);
+    }
+
     protected abstract Class<?> beanConfiguration();
 
     protected abstract void authenticate(AnnotationConfigWebApplicationContext context);
@@ -45,12 +66,16 @@ public abstract class DictSyncHttpTest {
             context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
                     "toggle-test", Map.of("project.version", "toggle-test")));
             context.getEnvironment().addActiveProfile("dict-sync-test");
-            context.register(beanConfiguration());
+            registerVersions(context);
             context.refresh();
             authenticate(context);
             MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
             EvaConfig config = context.getBean(EvaConfig.class);
             AuthorizedMenuService menus = context.getBean(AuthorizedMenuService.class);
+            mvc.perform(get("/auth/version-probe"))
+                    .andExpect(header().string("X-EVA-Version", "12.35.8"))
+                    .andExpect(header().string("version", "toggle-test"))
+                    .andExpect(jsonPath("ready").value(true));
             when(menus.fetchCurrentMenus()).thenReturn(java.util.List.of());
             for (boolean resourceEnabled : new boolean[]{true, false}) {
                 for (boolean dataEnabled : new boolean[]{true, false}) {
@@ -58,6 +83,7 @@ public abstract class DictSyncHttpTest {
                     config.getDataPermission().setEnable(dataEnabled);
                     mvc.perform(get("/auth/fetchMenus"))
                             .andExpect(status().isOk()).andExpect(jsonPath("success").value(true))
+                            .andExpect(header().string("X-EVA-Version", "12.35.8"))
                             .andExpect(jsonPath("resourcePermissionEnabled").value(resourceEnabled))
                             .andExpect(jsonPath("dataPermissionEnabled").value(dataEnabled));
                 }
@@ -76,14 +102,14 @@ public abstract class DictSyncHttpTest {
             context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
                     "sync-test", Map.of("project.version", "sync-test")));
             context.getEnvironment().addActiveProfile("dict-sync-test");
-            context.register(beanConfiguration());
+            registerVersions(context);
             context.refresh();
             MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
             DictService service = context.getBean(DictService.class);
             String etag = "W/\"dict-v1-abc\"";
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.IF_NONE_MATCH, etag))
                     .andExpect(jsonPath("success").value(false)).andExpect(header().doesNotExist(HttpHeaders.ETAG));
-            verifyNoInteractions(service);
+            verifyNoInteractions(service, context.getBean(ClientVersionStore.class));
             authenticate(context);
             when(service.snapshot()).thenAnswer(call -> {
                 assertTrue(ThreadUserHelper.getCurrentUserOrNull().getUserId() == 7L);
@@ -92,10 +118,13 @@ public abstract class DictSyncHttpTest {
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.ORIGIN, "https://example.test"))
                     .andExpect(status().isOk()).andExpect(jsonPath("success").value(true))
                     .andExpect(jsonPath("data.DATA_SCOPE.0006").value("指定岗位"))
+                    .andExpect(header().string("X-EVA-Version", "12.35.8"))
                     .andExpect(header().string(HttpHeaders.ETAG, etag))
                     .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, no-store"))
                     .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
                             org.hamcrest.Matchers.containsString("ETag")))
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+                            org.hamcrest.Matchers.containsString("X-EVA-Version")))
                     .andExpect(result -> {
                         String vary = String.join(",", result.getResponse().getHeaders(HttpHeaders.VARY));
                         assertTrue(vary.contains("Origin") && vary.contains("Authorization")
@@ -103,6 +132,7 @@ public abstract class DictSyncHttpTest {
                     });
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.IF_NONE_MATCH, etag))
                     .andExpect(status().isNotModified()).andExpect(content().string(""))
+                    .andExpect(header().string("X-EVA-Version", "12.35.8"))
                     .andExpect(header().string(HttpHeaders.ETAG, etag))
                     .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "private, no-store"));
             doThrow(new DictSourceException()).when(service).snapshot();

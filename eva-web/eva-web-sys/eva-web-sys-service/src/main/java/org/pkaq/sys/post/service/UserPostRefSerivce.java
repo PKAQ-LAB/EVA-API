@@ -15,6 +15,8 @@ import org.pkaq.sys.post.mapper.PostUserMapper;
 import org.pkaq.sys.user.bo.UserPostBo;
 import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.mapper.UserMapper;
+import org.pkaq.sys.version.ClientVersionChanges;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ public class UserPostRefSerivce {
     private final PostUserMapper postUserMapper;
     private final PostMapper postMapper;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 保存用户岗位关系。
@@ -89,6 +92,7 @@ public class UserPostRefSerivce {
 
         if (!toInsert.isEmpty() || !toDelete.isEmpty()) {
             this.userMapper.incrementPermVer(userId);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         }
     }
 

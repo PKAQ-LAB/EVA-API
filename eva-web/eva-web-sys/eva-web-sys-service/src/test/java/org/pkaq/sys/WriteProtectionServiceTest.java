@@ -79,7 +79,7 @@ class WriteProtectionServiceTest {
         this.organizationService = new OrganizationService(this.organizationConvert, this.userMapper);
         ReflectionTestUtils.setField(this.organizationService, "mapper", this.organizationMapper);
         this.postService = new PostService(this.postConvert, this.postUserMapper,
-                org.mockito.Mockito.mock(org.pkaq.sys.user.mapper.UserMapper.class));
+                org.mockito.Mockito.mock(org.pkaq.sys.user.mapper.UserMapper.class), event -> { });
         ReflectionTestUtils.setField(this.postService, "mapper", this.postMapper);
         this.tenantPackageService = new TenantPackageService(this.tenantPackageMapper,
                 this.tenantPackageResourceMapper, this.roleResourceMapper,

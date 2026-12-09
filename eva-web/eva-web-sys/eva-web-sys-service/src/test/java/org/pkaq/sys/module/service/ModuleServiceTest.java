@@ -15,6 +15,8 @@ import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mybatis.mvc.service.StdService;
+import org.pkaq.sys.module.bo.ModuleFrozenBo;
+import org.pkaq.sys.module.bo.ModuleSortBo;
 import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.entity.ModuleEntity;
 import org.pkaq.sys.module.entity.ModuleResources;
@@ -24,10 +26,12 @@ import org.pkaq.sys.module.vo.ModuleDetailVo;
 import org.pkaq.sys.module.vo.ModuleResourcesVo;
 import org.pkaq.sys.role.convert.RoleConvert;
 import org.pkaq.sys.role.mapper.RoleResourceMapper;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -120,6 +124,39 @@ class ModuleServiceTest {
         service = new ModuleService(resourceMapper, roleResourceMapper, moduleConvert, eventPublisher);
         ReflectionTestUtils.setField(service, "mapper", moduleMapper);
         ReflectionTestUtils.setField(service, StdService.class, "convert", genericConvert, null);
+    }
+
+    @Test
+    void publishSharedMenuOnlyForChangedSort() {
+        ModuleEntity module = new ModuleEntity();
+        module.setPid(2L);
+        when(moduleMapper.selectById(7L)).thenReturn(module);
+        ModuleSortBo sort = new ModuleSortBo();
+        sort.setId(7L);
+        sort.setOldSort(1);
+        sort.setNewSort(1);
+        service.sortModule(sort);
+        verifyNoInteractions(eventPublisher);
+
+        sort.setNewSort(2);
+        service.sortModule(sort);
+        verify(moduleMapper).updateSort(7L, 2L, 1, 2);
+        verify(eventPublisher).publishEvent(ClientVersionChanges.globalMenu());
+    }
+
+    @Test
+    void publishSharedPermissionsOnceForFrozenBatch() {
+        ModuleEntity module = new ModuleEntity();
+        module.setFrozen(FrozenEnumm.UN_FROZEN);
+        when(moduleMapper.selectById(7L)).thenReturn(module);
+        when(moduleMapper.selectById(8L)).thenReturn(module);
+        ModuleFrozenBo change = new ModuleFrozenBo();
+        change.setParam(Set.of(7L, 8L));
+        change.setFrozen(FrozenEnumm.FROZEN.getCode());
+        service.switchFrozen(change);
+
+        verify(eventPublisher).publishEvent(ClientVersionChanges.globalMenu());
+        verify(eventPublisher).publishEvent(ClientVersionChanges.globalPermissions());
     }
 
     /**

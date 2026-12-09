@@ -23,6 +23,8 @@ import org.pkaq.sys.dict.entity.DictItemEntity;
 import org.pkaq.sys.dict.mapper.DictItemMapper;
 import org.pkaq.sys.dict.mapper.DictMapper;
 import org.pkaq.sys.dict.vo.DictViewVo;
+import org.pkaq.sys.version.ClientVersionChanges;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -56,6 +58,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     private final EvaConfig evaConfig;
     private final DictItemSnapshot itemSnapshot;
     private final DictBusinessAccess businessAccess;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 初始化字典缓存。
@@ -601,6 +604,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
                 safeTypes.forEach(code -> dictCacheHelper.remove(owner, code));
             }
         });
+        this.eventPublisher.publishEvent(ClientVersionChanges.dictionary());
     }
 
 

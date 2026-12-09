@@ -51,6 +51,7 @@ import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.vo.UserDetailVo;
 import org.pkaq.sys.user.vo.UserListVo;
 import org.pkaq.sys.user.vo.UserResourceVo;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -155,6 +156,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         this.mapper.deleteByIds(userIds);
         this.roleUserMapper.delete(new LambdaQueryWrapper<RoleUserEntity>().in(RoleUserEntity::getUserId, userIds));
         this.postUserMapper.delete(new LambdaQueryWrapper<PostUserEntity>().in(PostUserEntity::getUserId, userIds));
+        this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         this.eventPublisher.publishEvent(new UserOfflineEvent(
                 this, ThreadUserHelper.getTenantId(), userIds, OfflineReason.USER_DELETED));
     }
@@ -233,6 +235,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
             this.mapper.incrementPermVer(userId);
         }
 
+        this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         if (!willBeFrozen.isEmpty()) {
             this.eventPublisher.publishEvent(new UserOfflineEvent(
                     this, ThreadUserHelper.getTenantId(), willBeFrozen, OfflineReason.USER_FROZEN));
@@ -308,6 +311,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
                 throw new IllegalStateException("账号更新失败，请刷新后重试");
             }
             this.mapper.incrementPermVer(userId);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         }
         saveProfile(entity);
 

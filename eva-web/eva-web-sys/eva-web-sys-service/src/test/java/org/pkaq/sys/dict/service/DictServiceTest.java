@@ -28,6 +28,8 @@ import org.pkaq.sys.dict.entity.DictEntity;
 import org.pkaq.sys.dict.entity.DictItemEntity;
 import org.pkaq.sys.dict.mapper.DictItemMapper;
 import org.pkaq.sys.dict.mapper.DictMapper;
+import org.pkaq.sys.version.ClientVersionChanges;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -207,6 +209,9 @@ class DictServiceTest {
     @Mock
     private DictCacheHelper dictCacheHelper;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private DictService service;
 
     @Mock
@@ -224,7 +229,7 @@ class DictServiceTest {
                 DictEntity.class);
         DictConvert convert = Mappers.getMapper(DictConvert.class);
         this.service = new DictService(this.dictCacheHelper, this.dictItemMapper, convert, new EvaConfig(),
-                itemSnapshot, businessAccess);
+                itemSnapshot, businessAccess, eventPublisher);
         org.mockito.Mockito.lenient().when(itemSnapshot.load(any(Long.class))).thenAnswer(invocation -> {
             Long id = invocation.getArgument(0);
             DictEntity main = dictMapper.selectById(id);
@@ -324,6 +329,7 @@ class DictServiceTest {
             assertTrue(insertedItem.getValue().getId() > 0L);
             assertNotEquals(11L, insertedItem.getValue().getId());
             assertNotEquals(12L, insertedItem.getValue().getId());
+            verify(eventPublisher).publishEvent(ClientVersionChanges.dictionary());
             assertEquals(1, TransactionSynchronizationManager.getSynchronizations().size());
 
         });

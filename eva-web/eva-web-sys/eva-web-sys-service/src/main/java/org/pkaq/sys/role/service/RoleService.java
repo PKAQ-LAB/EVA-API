@@ -53,6 +53,7 @@ import org.pkaq.sys.user.convert.UserConvert;
 import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.bo.UserQueryBo;
 import org.pkaq.sys.user.mapper.UserMapper;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -856,6 +857,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         for (Long userId : userIds) {
             this.userMapper.incrementPermVer(userId);
         }
+        this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
     }
 
     private static final class CoreGrantOptions {

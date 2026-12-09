@@ -68,7 +68,7 @@ class DictBusinessAccessTest {
     private final DictItemMapper items = mock(DictItemMapper.class);
     private final DictItemSnapshot snapshot = mock(DictItemSnapshot.class);
     private final DictService service = new DictService(mock(DictCacheHelper.class), items,
-            Mappers.getMapper(DictConvert.class), config, snapshot, access);
+            Mappers.getMapper(DictConvert.class), config, snapshot, access, event -> { });
     private final ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(0L);
     private boolean administrator = true;
     private boolean version = true;

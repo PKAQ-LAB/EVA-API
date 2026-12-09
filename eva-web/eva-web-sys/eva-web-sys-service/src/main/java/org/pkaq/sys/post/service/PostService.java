@@ -24,6 +24,8 @@ import org.pkaq.sys.post.mapper.PostUserMapper;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.post.vo.PostDetailVo;
 import org.pkaq.sys.post.vo.PostListVo;
+import org.pkaq.sys.version.ClientVersionChanges;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +52,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
     private final PostConvert postConvert;
     private final PostUserMapper postUserMapper;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 校验同级岗位 code 或名称是否重复。
@@ -193,7 +196,10 @@ public class PostService extends StdService<PostMapper, PostEntity> {
         this.mapper.delete(new LambdaQueryWrapper<PostEntity>().in(PostEntity::getId, ids));
         this.postUserMapper.delete(new LambdaQueryWrapper<PostUserEntity>().in(PostUserEntity::getPostId, ids));
         refreshParentLeaf(originPids);
-        affectedUsers.forEach(this.userMapper::incrementPermVer);
+        if (!affectedUsers.isEmpty()) {
+            affectedUsers.forEach(this.userMapper::incrementPermVer);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
+        }
     }
 
     /**
@@ -244,9 +250,10 @@ public class PostService extends StdService<PostMapper, PostEntity> {
             }
             List<Long> affectedUsers = this.postUserMapper.selectCascadeUserIds(id, self.getPath(), target.getCode());
             this.mapper.cascadeFrozen(id, self.getPath(), target.getCode());
-            if (affectedUsers != null) {
+            if (CollUtils.isNotEmpty(affectedUsers)) {
                 affectedUsers.stream().filter(Objects::nonNull).distinct()
                         .forEach(this.userMapper::incrementPermVer);
+                this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
             }
         }
     }

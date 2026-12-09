@@ -39,6 +39,7 @@ import org.pkaq.sys.post.entity.PostUserEntity;
 import org.pkaq.sys.user.mapper.AccountProfileMapper;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.service.UserService;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -205,6 +206,7 @@ class UserMapperConsumerTest {
             verify(harness.roleRefs).delete(any());
             verify(harness.postRefs).delete(any());
             verify(harness.users, org.mockito.Mockito.times(3)).incrementPermVer(fixture.target);
+            verify(harness.events, org.mockito.Mockito.times(3)).publishEvent(ClientVersionChanges.permissions());
             verify(harness.creation, never()).create(any(AccountCreationCommand.class));
             assertEquals(0, fixture.writes);
         }
@@ -275,8 +277,8 @@ class UserMapperConsumerTest {
             JdbcTemplate jdbc = mock(JdbcTemplate.class);
             CoreSchemaExecutor core = mock(CoreSchemaExecutor.class);
             roles = new UserRoleRefSerivce(roleRefs, roleMapper, users, jdbc, config,
-                    mock(TenantSchemaResolver.class), core);
-            posts = new UserPostRefSerivce(postRefs, postMapper, users);
+                    mock(TenantSchemaResolver.class), core, events);
+            posts = new UserPostRefSerivce(postRefs, postMapper, users, events);
             service = new UserService(roles, posts, mock(FileProvider.class), roleRefs, postRefs,
                     mock(OrganizationMapper.class), mock(ModuleService.class), mock(ModuleConvert.class),
                     Mappers.getMapper(UserConvert.class), config, events, core,

@@ -71,7 +71,7 @@ public class WebSecurityConfig {
         configuration.setAllowedMethods(Arrays.asList("PUT", "DELETE", "GET", "POST", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setMaxAge(1800L);
-        configuration.setExposedHeaders(List.of("ETag"));
+        configuration.setExposedHeaders(List.of("ETag", "X-EVA-Version"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

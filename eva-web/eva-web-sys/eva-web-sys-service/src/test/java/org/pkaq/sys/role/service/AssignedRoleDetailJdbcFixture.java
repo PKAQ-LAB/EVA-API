@@ -223,8 +223,9 @@ final class AssignedRoleDetailJdbcFixture implements AutoCloseable {
                 new org.springframework.jdbc.UncategorizedSQLException(task, query, failure));
         CoreSchemaExecutor core = new CoreSchemaExecutor(jdbc, config);
         roleReads = new UserRoleRefSerivce(refs, session.getMapper(RoleMapper.class), users, jdbc, config,
-                new TrustedTenantSchemaResolver(jdbc, config), core);
-        UserPostRefSerivce postService = new UserPostRefSerivce(postRefs, mock(PostMapper.class), users);
+                new TrustedTenantSchemaResolver(jdbc, config), core, mock(ApplicationEventPublisher.class));
+        UserPostRefSerivce postService = new UserPostRefSerivce(postRefs, mock(PostMapper.class), users,
+                mock(ApplicationEventPublisher.class));
         AspectJProxyFactory postProxy = new AspectJProxyFactory(postService);
         postProxy.setProxyTargetClass(true);
         postProxy.addAspect(new TenantSchemaTransactionalAspect(new TenantSchemaRouter(dataSource, config,

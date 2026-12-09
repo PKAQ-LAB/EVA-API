@@ -21,6 +21,8 @@ import org.pkaq.sys.user.bo.UserGrantBo;
 import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.vo.AssignedRoleSummaryVo;
+import org.pkaq.sys.version.ClientVersionChanges;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.ConnectionHolder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -57,6 +59,7 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
     private final EvaConfig evaConfig;
     private final TenantSchemaResolver tenantSchemaResolver;
     private final CoreSchemaExecutor coreSchemaExecutor;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 在调用方详情事务中读取可见账号及同一次已授关系快照。
@@ -144,6 +147,7 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
 
         if (!toInsert.isEmpty() || !toDelete.isEmpty()) {
             this.userMapper.incrementPermVer(userId);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         }
     }
 

@@ -30,6 +30,7 @@ import org.pkaq.sys.tenant.mapper.TenantAuthorizationMapper;
 import org.pkaq.sys.tenant.util.TenantCodeRules;
 import org.pkaq.sys.tenant.vo.TenantDetailVo;
 import org.pkaq.sys.tenant.vo.TenantListVo;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -86,6 +87,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
 
             // schema 模式仅使旧令牌失效，避免解冻租户时误解冻人工冻结的用户。
             Set<Long> affectedUsers = tenantPrivateAccountService.incrementAllPermVersions(id);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions(id));
             if (target == FrozenEnumm.FROZEN) {
                 eventPublisher.publishEvent(new UserOfflineEvent(
                         this, id, affectedUsers, OfflineReason.TENANT_FROZEN));
@@ -109,6 +111,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
             // 必须在 core 租户记录删除前解析并进入目标 schema。
             Set<Long> affectedUsers = tenantPrivateAccountService.softDeleteTenantAccounts(tenantId);
             this.mapper.deleteById(tenantId);
+            this.eventPublisher.publishEvent(ClientVersionChanges.permissions(tenantId));
             eventPublisher.publishEvent(new UserOfflineEvent(
                     this, tenantId, affectedUsers, OfflineReason.TENANT_DELETED));
         }
@@ -402,6 +405,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
                     this, tenantId, roleIds, ChangeReason.ROLE_RESOURCE_CHANGED));
         }
         tenantPrivateAccountService.incrementAllPermVersions(tenantId);
+        this.eventPublisher.publishEvent(ClientVersionChanges.permissions(tenantId));
     }
 
     private Set<Long> sanitizeIds(List<Long> ids) {

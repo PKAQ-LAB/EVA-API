@@ -73,7 +73,7 @@ class DictItemSnapshotTest {
             .setDataScopes(List.of(new ThreadUser.DataScope("0007", List.of())));
     private final DictBusinessAccess access = mock(DictBusinessAccess.class);
     private final DictService service = new DictService(mock(DictCacheHelper.class), items,
-            Mappers.getMapper(DictConvert.class), config, snapshot, access);
+            Mappers.getMapper(DictConvert.class), config, snapshot, access, event -> { });
 
     @BeforeEach
     @SuppressWarnings("unchecked")

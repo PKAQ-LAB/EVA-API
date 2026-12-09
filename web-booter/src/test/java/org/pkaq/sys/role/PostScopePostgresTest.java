@@ -205,13 +205,15 @@ public class PostScopePostgresTest {
             }
             return count;
         });
+        var events = org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class);
         var service = new org.pkaq.sys.post.service.PostService(
-                org.mockito.Mockito.mock(org.pkaq.sys.post.convert.PostConvert.class), refs, users);
+                org.mockito.Mockito.mock(org.pkaq.sys.post.convert.PostConvert.class), refs, users, events);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "mapper", postMapper);
         var ids = new org.pkaq.core.mvc.bo.SingleArray<Long>();
         ids.setParam(java.util.Set.of(101L));
         TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(data));
         transaction.executeWithoutResult(status -> service.switchFrozen(ids));
+        org.mockito.Mockito.verify(events).publishEvent(org.pkaq.sys.version.ClientVersionChanges.permissions());
         assertEquals(1L, db.queryForObject("SELECT perm_ver FROM sys_account WHERE id=7", Long.class));
         assertEquals(2, db.queryForObject(
                 "SELECT count(*) FROM sys_post WHERE id IN(101,102) AND frozen=1", Integer.class));
@@ -246,9 +248,8 @@ public class PostScopePostgresTest {
 
     /** 只在本合成PG执行获批的两份初始化，现库迁移不在本用例内。 */
     private void verifyInitialization(DataSource data) throws Exception {
-        var resources = java.nio.file.Path.of("web-booter/src/main/resources").toAbsolutePath();
         var flyway = org.flywaydb.core.Flyway.configure().dataSource(data).schemas("eva").defaultSchema("eva")
-                .locations("filesystem:" + resources.resolve("db/migration"))
+                .locations("classpath:db/migration")
                 .baselineOnMigrate(false).cleanDisabled(true).load();
         assertEquals(1, flyway.migrate().migrationsExecuted);
         flyway.validate();
@@ -265,8 +266,7 @@ public class PostScopePostgresTest {
         try (Connection connection = data.getConnection()) {
             connection.setSchema("init_private");
             org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
-                    new org.springframework.core.io.FileSystemResource(resources.resolve(
-                            "db/tenant-migration/V1__TENANT_SCHEMA_BASE.sql")));
+                    new org.springframework.core.io.ClassPathResource("db/tenant-migration/V1__TENANT_SCHEMA_BASE.sql"));
         }
         assertEquals("text", db.queryForObject("SELECT data_type FROM information_schema.columns"
                 + " WHERE table_schema='init_private' AND table_name='sys_role' AND column_name='data_post_ids'",

@@ -25,6 +25,7 @@ import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.mapper.AccountProfileMapper;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.vo.UserDetailVo;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -54,6 +55,7 @@ class UserAccountProfileServiceTest {
     @Mock private UserRoleRefSerivce userRoleRefSerivce;
     @Mock private UserPostRefSerivce userPostRefSerivce;
     @Mock private PostUserMapper postUserMapper;
+    @Mock private ApplicationEventPublisher eventPublisher;
     @InjectMocks private UserService service;
 
     @BeforeEach

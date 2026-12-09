@@ -28,6 +28,7 @@ import org.pkaq.sys.module.vo.ModuleDetailVo;
 import org.pkaq.sys.module.vo.ModuleMenuVo;
 import org.pkaq.sys.module.vo.ModuleResourcesVo;
 import org.pkaq.sys.role.mapper.RoleResourceMapper;
+import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -119,6 +120,8 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
 
         refreshParentLeaf(originPids);
         publishModuleResourceChanged(affectedRoleIds, ChangeReason.MODULE_DELETED);
+        this.eventPublisher.publishEvent(ClientVersionChanges.globalMenu());
+        this.eventPublisher.publishEvent(ClientVersionChanges.globalPermissions());
     }
 
     /**
@@ -181,6 +184,11 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
                 this.roleResourceMapper.deleteByResourceIds(diffResult.deletedIds());
             }
             publishModuleResourceChanged(affectedRoleIds, ChangeReason.MODULE_RESOURCE_CHANGED);
+        }
+        // 新增资源尚无角色引用，也必须刷新共享资源定义。
+        this.eventPublisher.publishEvent(ClientVersionChanges.globalMenu());
+        if (CollUtils.isNotEmpty(bo.getResources()) || !diffResult.changedIds().isEmpty()) {
+            this.eventPublisher.publishEvent(ClientVersionChanges.globalPermissions());
         }
     }
 
@@ -278,6 +286,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
             return;
         }
         this.mapper.updateSort(bo.getId(), self.getPid(), bo.getOldSort(), bo.getNewSort());
+        this.eventPublisher.publishEvent(ClientVersionChanges.globalMenu());
     }
 
     /**
@@ -319,6 +328,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
             CommonCodes.PARAM_ERROR.newException();
             return;
         }
+        boolean changed = false;
         for (Long id : bo.getParam()) {
             ModuleEntity self = this.mapper.selectById(id);
             if (self == null || self.getFrozen() == FrozenEnumm.READ_ONLY) {
@@ -336,6 +346,11 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
                 }
             }
             this.mapper.cascadeFrozen(id, self.getPath(), target.getCode());
+            changed = true;
+        }
+        if (changed) {
+            this.eventPublisher.publishEvent(ClientVersionChanges.globalMenu());
+            this.eventPublisher.publishEvent(ClientVersionChanges.globalPermissions());
         }
     }
 

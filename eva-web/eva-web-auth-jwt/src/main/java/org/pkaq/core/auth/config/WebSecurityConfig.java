@@ -94,7 +94,7 @@ public class WebSecurityConfig {
                 "content-type",
                 "X-Frame-Options",
                 "Authorization",
-                "ETag"));
+                "ETag", "X-EVA-Version"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
