@@ -32,10 +32,16 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @RequiredArgsConstructor
 public class NoRepeatSubmitAdvice {
 
+    // 重复提交判定存储
     private final IIdempotencyStore idempotencyStore;
 
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
+    /**
+     * 拦截重复业务提交。
+     * 依据请求和防重策略登记提交标识，同一有效期内拒绝重复操作。
+     */
     @Around("@annotation(org.pkaq.core.annotation.NoRepeatSubmit)")
     public Object arround(ProceedingJoinPoint pjp) {
         try {

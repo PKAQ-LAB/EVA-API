@@ -20,6 +20,7 @@ public class ModuleMenuResourceVo {
     @Schema(description = "资源编码")
     private String code;
 
+    // 菜单内的按钮权限键
     private String actionKey;
 
     @Schema(description = "资源描述")

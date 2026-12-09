@@ -13,30 +13,25 @@ import java.util.List;
 @Data
 @ConfigurationProperties("eva.jwt")
 public class Jwt {
-    /**
-     * 签发人
-     **/
+    // 签发人
     private String sign = "PKAQ";
-    /**
-     * 密匙
-     **/
+
+    // 密匙
     @lombok.ToString.Exclude
     private String secret;
-    /**
-     * access token有效时间，默认 30 分钟
-     **/
+
+    // access token有效时间，默认 30 分钟
     private long alphaTtl = 30 * 60 * 1000;
-    /**
-     * refresh token有效时间, 30 天
-     **/
+
+    // refresh token有效时间, 30 天
     private long bravoTtl = java.time.Duration.ofDays(30).toMillis();
-    /**
-     * 可信任域
-     **/
+
+    // 可信任域
     private List<String> creditUrl;
 
     /**
      * 获取旧版拼写对应的密钥。
+     * 返回实际密钥字段，兼容既有配置绑定。
      *
      * @return JWT 密钥
      * @deprecated 请使用 {@link #getSecret()}
@@ -49,6 +44,7 @@ public class Jwt {
 
     /**
      * 设置旧版拼写对应的密钥。
+     * 将传入配置保存到统一的密钥字段。
      *
      * @param secret JWT 密钥
      * @deprecated 请使用 {@link #setSecret(String)}

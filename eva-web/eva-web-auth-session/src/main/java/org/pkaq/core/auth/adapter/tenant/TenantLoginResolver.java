@@ -20,14 +20,26 @@ import java.util.HexFormat;
 @Component
 @RequiredArgsConstructor
 public class TenantLoginResolver implements org.pkaq.core.auth.spi.ITenantIdentityResolver {
+    // 数据库查询模板
     private final JdbcTemplate jdbcTemplate;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 可信租户与数据库模式映射解析器
     private final TenantSchemaResolver tenantSchemaResolver;
 
+    /**
+     * 按租户编码确定登录范围。
+     * 解析有效租户标识和模式代次，单体使用固定身份。
+     */
     public TenantLoginIdentity resolveCode(String tenantCode) {
+        // 单体登录直接使用默认身份范围
         if (!evaConfig.getTenant().isSchemaMode()) {
             return new TenantLoginIdentity(0L, 0L);
         }
+
+        // 租户登录必须提供可解析的租户编码
         if (tenantCode == null || tenantCode.isBlank()) {
             throw new IllegalArgumentException("schema模式登录必须提供tenantCode");
         }
@@ -40,10 +52,17 @@ public class TenantLoginResolver implements org.pkaq.core.auth.spi.ITenantIdenti
         return resolveId(tenantId);
     }
 
+    /**
+     * 校验凭据中的租户归属。
+     * 根据租户编号获取当前映射，供后续校验模式是否仍然一致。
+     */
     public TenantLoginIdentity resolveId(Long tenantId) {
+        // 单体登录直接使用默认身份范围
         if (!evaConfig.getTenant().isSchemaMode()) {
             return new TenantLoginIdentity(0L, 0L);
         }
+
+        // 仅允许按有效业务租户编号恢复身份
         if (tenantId == null || tenantId <= 0L) {
             throw new IllegalArgumentException("缺少可信租户ID");
         }
@@ -53,6 +72,8 @@ public class TenantLoginResolver implements org.pkaq.core.auth.spi.ITenantIdenti
                   AND COALESCE(FROZEN, 0) <> 1
                   AND (EXPIRATION_DATE IS NULL OR EXPIRATION_DATE > CURRENT_TIMESTAMP)
                 """, Integer.class, tenantId);
+
+        // 租户不存在或未启用时拒绝登录
         if (available == null || available != 1) {
             throw new IllegalStateException("租户不可用");
         }
@@ -60,6 +81,10 @@ public class TenantLoginResolver implements org.pkaq.core.auth.spi.ITenantIdenti
         return new TenantLoginIdentity(tenantId, generation(schema));
     }
 
+    /**
+     * 生成数据库模式代次。
+     * 对模式名称计算摘要，用于识别旧凭据所指向的映射。
+     */
     private long generation(String schema) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

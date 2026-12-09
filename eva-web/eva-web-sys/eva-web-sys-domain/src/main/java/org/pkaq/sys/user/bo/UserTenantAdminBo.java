@@ -10,8 +10,15 @@ import org.pkaq.core.mvc.bo.Bo;
  */
 @Data
 public class UserTenantAdminBo implements Bo {
+    // 租户管理员账号 ID
     private Long id;
+
+    // 登录账号
     private String account;
+
+    // 账号认证口令
     private String password;
+
+    // 数据所属租户 ID
     private Long tenantId;
 }

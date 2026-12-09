@@ -14,6 +14,7 @@ public class RequestUtil {
 
     /**
      * 获取请求设备类型
+     * 提取约定的设备请求头并处理缺失值。
      *
      * @param request
      * @return
@@ -26,6 +27,7 @@ public class RequestUtil {
 
     /**
      * 获取请求版本号
+     * 提取版本请求头并统一缺省值。
      *
      * @param request
      * @return
@@ -38,6 +40,7 @@ public class RequestUtil {
 
     /**
      * 根据给定的字符串格式化返回设备类型和版本号
+     * 按指定格式组合设备类型与应用版本。
      *
      * @param request
      * @param format
@@ -49,6 +52,7 @@ public class RequestUtil {
 
     /**
      * 获取请求模块id
+     * 从模块标识请求头提取编号。
      *
      * @param request
      * @return
@@ -60,6 +64,7 @@ public class RequestUtil {
 
     /**
      * 获取请求模块code
+     * 从模块编码请求头识别业务入口。
      *
      * @param request
      * @return

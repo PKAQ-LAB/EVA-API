@@ -24,8 +24,13 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class UrlAuthenticationFailureHandler implements AuthenticationFailureHandler {
 
+    // 登录审计日志服务
     private final ILoginAudit loginLogService;
 
+    /**
+     * 处理登录失败。
+     * 记录失败审计并向调用方返回相应认证错误。
+     */
     @Override
     public void onAuthenticationFailure(HttpServletRequest httpServletRequest,
                                         HttpServletResponse httpServletResponse,
@@ -33,6 +38,7 @@ public class UrlAuthenticationFailureHandler implements AuthenticationFailureHan
 
         BizCode bizcode = AuthCodes.LOGIN_FAILED;
 
+        // 凭据不匹配时统一返回账号或密码错误
         if (e instanceof BadCredentialsException) {
             bizcode = AuthCodes.ACCOUNT_OR_PWD_ERROR;
         }

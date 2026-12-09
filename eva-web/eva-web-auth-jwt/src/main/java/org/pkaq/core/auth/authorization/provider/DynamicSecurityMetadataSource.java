@@ -34,25 +34,34 @@ import java.util.function.Supplier;
 @ConditionalOnProperty(prefix = "eva.resource-permission", name = "enable", havingValue = "true")
 public class DynamicSecurityMetadataSource implements AuthorizationManager<RequestAuthorizationContext> {
 
+    // 角色权限查询服务
     private final IRoleResourceQuery rolePermissionService;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
-    /** 角色 -> 可访问URL集合(严格模式) */
+    // 角色 -> 可访问URL集合(严格模式)
     private final Map<String, Set<String>> rolePermMap = new ConcurrentHashMap<>();
 
-    /** 可访问URL集合(简化模式) */
+    // 可访问URL集合(简化模式)
     private final Set<String> pathPermSet = ConcurrentHashMap.newKeySet();
 
+    // 请求路径解析工具
     private final UrlPathHelper urlPathHelper = new UrlPathHelper();
 
-    /** 初始化资源权限 */
+    /**
+     * 初始化资源权限。
+     * 资源权限开启时读取角色路径对应关系。
+     */
     public void loadResources() {
+        // 资源权限关闭时无需加载动态授权规则
         if (!evaConfig.getResourcePermission().isEnable()) {
             return;
         }
 
         List<Map<String, String>> menusUrl = rolePermissionService.listRoleNamesWithPath();
 
+        // 严格模式下按菜单路径建立授权映射
         if (evaConfig.getResourcePermission().isStrict()) {
             menusUrl.forEach(item -> {
                 String roleCode = item.get("code");
@@ -67,10 +76,15 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
         }
     }
 
+    /**
+     * 还原授权接口地址。
+     * 结合模块路径与资源地址确定匹配路径。
+     */
     private String buildFullPath(Map<String, String> item) {
         String path = item.get("path");
         String resourcePath = item.get("resource_url");
 
+        // 拼接模块路径前规范化非空资源路径
         if (resourcePath != null && !resourcePath.isBlank()) {
             resourcePath = resourcePath.startsWith("/") ? resourcePath.substring(1) : resourcePath;
         }
@@ -79,6 +93,10 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
         return path;
     }
 
+    /**
+     * 判定当前请求是否允许访问。
+     * 核对认证主体所具权限和目标资源要求。
+     */
     @Override
     public AuthorizationDecision authorize(Supplier<? extends Authentication> authenticationSupplier,
                                            RequestAuthorizationContext requestContext) {
@@ -100,6 +118,8 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
             // 严格模式：根据用户角色匹配URL
             if (evaConfig.getResourcePermission().isStrict()) {
                 String[] userRoles = ThreadUserHelper.getUserRoles();
+
+                // 严格模式拒绝没有角色的身份
                 if (userRoles == null || userRoles.length == 0) {
                     return new AuthorizationDecision(false);
                 }
@@ -113,6 +133,7 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
                 return new AuthorizationDecision(granted);
 
             } else { // 简化模式：判断URL是否在pathPermSet
+                // 严格模式拒绝没有匹配授权的路径
                 if (pathPermSet.isEmpty()) {
                     return new AuthorizationDecision(false);
                 }
@@ -126,7 +147,10 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
         }
     }
 
-    /** 启动时加载资源 */
+    /**
+     * 启动时加载资源。
+     * 依赖就绪后装载接口授权规则。
+     */
     public void afterPropertiesSet() {
         loadResources();
     }

@@ -27,20 +27,31 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 @RequiredArgsConstructor
 public class ClientVersionAdvice implements WebMvcConfigurer, HandlerInterceptor, ResponseBodyAdvice<Object> {
     static final String HEADER = "X-EVA-Version";
+
+    // 客户端版本号存储服务
     private final ClientVersionStore store;
 
-    /** 快照请求包含可能没有响应体的 304。 */
+    /**
+     * 快照请求包含可能没有响应体的 304。
+     * 将菜单和字典请求纳入业务代码执行前的版本读取。
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/auth/fetchMenus", "/auth/fetchDicts");
     }
 
-    /** 在控制器加载数据前固定快照的版本下界。 */
+    /**
+     * 在控制器加载数据前固定快照的版本下界。
+     * 提前取得当前身份的版本，避免把并发变更误记为已同步。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // 快照接口在读取业务数据前记录客户端版本
         if (handler instanceof HandlerMethod method && snapshot(method.getMethod().getDeclaringClass(),
                 method.getMethod().getName())) {
             String version = currentVersion();
+
+            // 取得有效快照版本后通过响应头返回
             if (null != version) {
                 response.setHeader(HEADER, version);
             }
@@ -48,28 +59,44 @@ public class ClientVersionAdvice implements WebMvcConfigurer, HandlerInterceptor
         return true;
     }
 
-    /** 快照读取前若未能获取版本，不得在响应时补用较新的版本。 */
+    /**
+     * 快照读取前若未能获取版本，不得在响应时补用较新的版本。
+     * 排除已经在请求入口标记过版本的菜单和字典快照。
+     */
     @Override
     public boolean supports(MethodParameter type, Class<? extends HttpMessageConverter<?>> converter) {
         return null != type.getMethod() && !snapshot(type.getDeclaringClass(), type.getMethod().getName());
     }
 
-    /** 不改变业务响应体和原有项目版本头。 */
+    /**
+     * 不改变业务响应体和原有项目版本头。
+     * 取得有效版本时写入响应头，不改变业务正文。
+     */
     @Override
     public Object beforeBodyWrite(Object body, MethodParameter type, MediaType mediaType,
                                   Class<? extends HttpMessageConverter<?>> converter,
                                   ServerHttpRequest request, ServerHttpResponse response) {
         String version = currentVersion();
+
+        // 仅在版本可用时向响应补充刷新标记
         if (null != version) {
             response.getHeaders().set(HEADER, version);
         }
         return body;
     }
 
+    /**
+     * 识别菜单及字典初始化请求。
+     * 同时核对控制器和方法，防止同名业务方法被误排除。
+     */
     private boolean snapshot(Class<?> controller, String method) {
         return AuthCtrl.class == controller && ("fetchDicts".equals(method) || "fetchMenus".equals(method));
     }
 
+    /**
+     * 获取当前身份的同步版本。
+     * 只为已认证用户读取其所属租户的版本信息。
+     */
     private String currentVersion() {
         var user = ThreadUserHelper.getCurrentUserOrNull();
         return null == user || user.getUserId() <= 0L ? null : store.getVersion(user.getTenantId());

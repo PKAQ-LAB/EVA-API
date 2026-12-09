@@ -19,6 +19,10 @@ import org.springframework.core.env.Environment;
 @ComponentScan(basePackages = {"org.pkaq.*"})
 public class WebBooter implements CommandLineRunner {
 
+    /**
+     * 启动应用。
+     * 将命令行参数传入 Spring Boot 启动流程。
+     */
     static void main(String[] args) {
 
         var application = SpringApplication.run(WebBooter.class, args);
@@ -36,6 +40,10 @@ public class WebBooter implements CommandLineRunner {
 
     }
 
+    /**
+     * 标记应用启动完成。
+     * 在启动回调中写入 Web 应用就绪日志。
+     */
     @Override
     public void run(String... args) {
         log.info(" ------------------ WEB BOOTER STARTED ------------------ ");

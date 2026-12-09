@@ -23,6 +23,7 @@ public class UnauthorizedHandler implements AuthenticationEntryPoint, Serializab
 
     /**
      * 当访问的资源没有权限，会调用这里
+     * 向客户端返回登录失效结果，区分身份缺失和资源拒绝。
      *
      * @param request       that resulted in an <code>AuthenticationException</code>
      * @param response      so that the user agent can begin authentication

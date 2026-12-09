@@ -15,15 +15,24 @@ import java.nio.charset.StandardCharsets;
  */
 @Slf4j
 public class ResponseUtil {
+    /**
+     * 直接输出接口响应。
+     * 检查响应是否已提交，再按指定状态写入统一结果。
+     */
     public static void write(HttpServletResponse response,
                              Response<?> body) throws IOException {
         write(response, HttpStatus.OK, body);
     }
 
+    /**
+     * 直接输出接口响应。
+     * 检查响应是否已提交，再按指定状态写入统一结果。
+     */
     public static void write(HttpServletResponse response,
                              HttpStatus status,
                              Response<?> body) throws IOException {
 
+        // 响应已经提交时避免二次写入
         if (response.isCommitted()) {
             log.warn("响应已提交，无法再次写入");
             return;

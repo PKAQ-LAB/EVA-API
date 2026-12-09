@@ -17,6 +17,7 @@ import java.util.Map;
 public interface AuthRoleResourceMapper extends BaseMapper<Object> {
     /**
      * 根据URL返回匹配的权限名称
+     * 按资源授权关系整理每个接口所需的角色名称。
      *
      * @return 角色编码与路径列表
      */

@@ -22,6 +22,10 @@ import java.util.List;
 @Configuration
 @Profile({"!prod"})
 public class APIConfiguration {
+    /**
+     * 定制接口文档。
+     * 在文档生成阶段统一处理接口元数据。
+     */
     public OpenApiCustomizer openApiCustomiser() {
         var pi = new PathItem();
         pi.description("用户登录")
@@ -44,6 +48,10 @@ public class APIConfiguration {
         return openApi -> openApi.getPaths().addPathItem("/auth/login", pi);
     }
 
+    /**
+     * 认证接口分组。
+     * 将认证相关接口归入单独的文档分组。
+     */
     @Bean
     public GroupedOpenApi authApiGroup() {
         return GroupedOpenApi.builder()
@@ -53,6 +61,10 @@ public class APIConfiguration {
                 .build();
     }
 
+    /**
+     * 监控接口分组。
+     * 为运行监控端点建立独立的文档分组。
+     */
     @Bean
     public GroupedOpenApi actuatorApiGroup() {
         return GroupedOpenApi.builder()
@@ -61,6 +73,10 @@ public class APIConfiguration {
                 .build();
     }
 
+    /**
+     * 全部接口分组。
+     * 汇总接口文档可展示的全部端点。
+     */
     @Bean
     public GroupedOpenApi allApiGroup() {
         return GroupedOpenApi.builder()

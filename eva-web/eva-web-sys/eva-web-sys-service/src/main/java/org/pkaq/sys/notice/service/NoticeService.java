@@ -24,13 +24,19 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
-/** 通知服务。 @author PKAQ */
+/**
+ * 通知服务。 @author PKAQ。
+ */
 @Service
 @RequiredArgsConstructor
 public class NoticeService {
+    // 通知公告数据访问接口
     private final NoticeMapper noticeMapper;
 
-    /** 获取当前可用通知。 */
+    /**
+     * 获取当前可用通知。
+     * 按启用状态筛选通知并转换为展示资料。
+     */
     @TenantSchema
     @Transactional(readOnly = true)
     public List<NoticeVo> listAvailable() {
@@ -41,7 +47,10 @@ public class NoticeService {
                 .stream().map(this::toVo).toList();
     }
 
-    /** 分页查询通知。 */
+    /**
+     * 分页查询通知。
+     * 根据管理页面的筛选条件返回公告列表。
+     */
     @TenantSchema
     @Transactional(readOnly = true)
     public PageVo<NoticeVo> list(NoticeQueryBo queryBo) {
@@ -54,12 +63,17 @@ public class NoticeService {
         return this.noticeMapper.selectPage(page, wrapper).map(this::toVo);
     }
 
-    /** 根据ID查询通知。 */
+    /**
+     * 根据ID查询通知。
+     * 按编号读取标题、正文及发布状态。
+     */
     @TenantSchema
     @Transactional(readOnly = true)
     public NoticeVo get(Long id) {
         CommonCodes.NULL_ID.assertNotNull(id);
         NoticeEntity entity = this.noticeMapper.selectById(id);
+
+        // 通知不存在时终止详情查询
         if (entity == null) {
             CommonCodes.CAN_NOT_FIND_RECORD.newException(id);
             return null;
@@ -67,10 +81,14 @@ public class NoticeService {
         return toVo(entity);
     }
 
-    /** 新增或编辑通知。 */
+    /**
+     * 新增或编辑通知。
+     * 区分新建与编辑，检查原记录能否修改后保存。
+     */
     @TenantSchema
     @Transactional(rollbackFor = Exception.class)
     public void edit(NoticeAoeBo bo) {
+        // 保存通知前检查标题和类型等必填内容
         if (bo == null || StrUtils.isBlank(bo.getTitle()) || StrUtils.isBlank(bo.getType())) {
             CommonCodes.PARAM_ERROR.newException();
             return;
@@ -82,18 +100,26 @@ public class NoticeService {
         entity.setType(bo.getType().trim());
         entity.setAvatar(bo.getAvatar());
         entity.setDatetime(bo.getDatetime() == null ? LocalDateTime.now() : bo.getDatetime());
+
+        // 仅在请求提供状态时解析对应的冻结标记
         if (bo.getFrozen() != null) {
             entity.setFrozen(resolveFrozen(bo.getFrozen()));
-        } else if (entity.getId() == null) {
+        }
+        // 新建通知默认启用
+        else if (entity.getId() == null) {
             entity.setFrozen(FrozenEnumm.UN_FROZEN);
         }
         this.noticeMapper.insertOrUpdate(entity);
     }
 
-    /** 批量删除通知。 */
+    /**
+     * 批量删除通知。
+     * 核验目标公告的可编辑状态后执行删除。
+     */
     @TenantSchema
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Long> ids) {
+        // 删除通知必须选择目标记录
         if (CollUtils.isEmpty(ids)) {
             CommonCodes.NULL_ID.newException();
             return;
@@ -101,22 +127,32 @@ public class NoticeService {
         Long readOnlyCount = this.noticeMapper.selectCount(new LambdaQueryWrapper<NoticeEntity>()
                 .in(NoticeEntity::getId, ids)
                 .eq(NoticeEntity::getFrozen, FrozenEnumm.READ_ONLY));
+
+        // 批量操作前排除受只读保护的通知
         if (readOnlyCount != null && readOnlyCount > 0L) {
             SysCodes.READ_ONLY_RECORD.newException();
         }
         this.noticeMapper.deleteByIds(ids);
     }
 
-    /** 切换通知冻结状态。 */
+    /**
+     * 切换通知冻结状态。
+     * 排除受保护公告后写入指定锁定状态。
+     */
     @TenantSchema
     @Transactional(rollbackFor = Exception.class)
     public void switchFrozen(SingleArray<Long> ids) {
+        // 切换通知状态必须选择目标记录
         if (ids == null || CollUtils.isEmpty(ids.getParam())) {
             CommonCodes.NULL_ID.newException();
             return;
         }
+
+        // 逐条检查所选通知是否允许切换状态
         for (Long id : ids.getParam()) {
             NoticeEntity entity = this.noticeMapper.selectById(id);
+
+            // 跳过不存在或只读的通知
             if (entity == null || entity.getFrozen() == FrozenEnumm.READ_ONLY) {
                 continue;
             }
@@ -128,20 +164,34 @@ public class NoticeService {
         }
     }
 
+    /**
+     * 检查公告能否维护。
+     * 拒绝对不存在或内置只读的公告执行写操作。
+     */
     private NoticeEntity requireEditable(Long id) {
         NoticeEntity entity = this.noticeMapper.selectById(id);
+
+        // 通知不存在时禁止继续维护
         if (entity == null) {
             CommonCodes.CAN_NOT_FIND_RECORD.newException(id);
             return new NoticeEntity();
         }
+
+        // 禁止修改只读通知
         if (entity.getFrozen() == FrozenEnumm.READ_ONLY) {
             SysCodes.READ_ONLY_RECORD.newException();
         }
         return entity;
     }
 
+    /**
+     * 确定公告状态。
+     * 按保存场景补齐或保留锁定值。
+     */
     private FrozenEnumm resolveFrozen(Integer code) {
+        // 逐项匹配通知允许使用的状态编码
         for (FrozenEnumm value : FrozenEnumm.values()) {
+            // 命中状态编码时返回对应枚举
             if (value.getCode().equals(code)) {
                 return value;
             }
@@ -150,6 +200,10 @@ public class NoticeService {
         return FrozenEnumm.UN_FROZEN;
     }
 
+    /**
+     * 转换公告视图。
+     * 把公告内容及状态整理为前端展示字段。
+     */
     private NoticeVo toVo(NoticeEntity entity) {
         NoticeVo vo = new NoticeVo();
         vo.setId(entity.getId());

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
+ * 展示角色与用户的授权关系。
  * @author PKAQ
  */
 @Data

@@ -19,6 +19,7 @@ public interface SysRoleResourceMapper extends BaseMapper<SysRoleResource> {
 
     /**
      * 查询指定角色的所有资源权限
+     * 按角色编号取得关联的接口资源。
      *
      * @param roleId 角色ID
      * @return 资源列表
@@ -28,6 +29,7 @@ public interface SysRoleResourceMapper extends BaseMapper<SysRoleResource> {
 
     /**
      * 查询所有角色资源映射
+     * 批量取得授权记录，为构建角色权限缓存提供输入。
      *
      * @return 全部角色资源
      */
@@ -36,6 +38,7 @@ public interface SysRoleResourceMapper extends BaseMapper<SysRoleResource> {
 
     /**
      * 查询需要重建接口权限缓存的有效角色。
+     * 排除不可用角色，避免其历史授权进入权限快照。
      *
      * @return 有效角色 ID
      */
@@ -44,6 +47,7 @@ public interface SysRoleResourceMapper extends BaseMapper<SysRoleResource> {
 
     /**
      * 查询角色当前有效的模块资源授权。
+     * 结合角色授权和资源有效状态计算允许访问的接口集合。
      *
      * @param roleId 角色ID
      * @return 有效资源授权

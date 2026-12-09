@@ -22,26 +22,41 @@ import java.nio.charset.StandardCharsets;
 @Service
 @RequiredArgsConstructor
 public class AccountRegistrationService {
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 自助注册策略
     private final IAccountRegistration registration;
+
+    // JWT 保护路径配置
     private final JwtAccessProperties jwtAccess;
 
-    /** 校验原始输入并返回安全字符串账号ID，业务异常不附加原始凭据。 */
+    /**
+     * 校验原始输入并返回安全字符串账号ID，业务异常不附加原始凭据。
+     * 依据注册策略和账号规则创建普通身份，不自动赋予管理权限。
+     */
     public String register(RegistrationBo request) {
+        // 未开放自助注册时拒绝创建账号
         if (!RegistrationPolicy.isEnabled(evaConfig, jwtAccess)) {
             AuthCodes.REGISTRATION_DISABLED.newException();
         }
+
+        // 校验注册账号是否符合允许的格式
         if (null == request || null == request.getAccount()
                 || !request.getAccount().matches("[A-Za-z0-9][A-Za-z0-9_.-]{2,63}")) {
             AuthCodes.REGISTRATION_INVALID_ACCOUNT.newException();
         }
         String password = request.getPassword();
+
+        // 按字符数量和内容规则校验注册密码
         if (null == password || password.codePointCount(0, password.length()) < 8 || password.isBlank()
                 || password.getBytes(StandardCharsets.UTF_8).length > 72
                 || password.chars().anyMatch(Character::isISOControl)) {
             AuthCodes.REGISTRATION_INVALID_PASSWORD.newException();
         }
         String nickName = request.getNickName();
+
+        // 拒绝超长或包含控制字符的昵称
         if (null != nickName && (nickName.length() > 64 || nickName.chars().anyMatch(Character::isISOControl))) {
             AuthCodes.REGISTRATION_INVALID_NICKNAME.newException();
         }
@@ -49,11 +64,14 @@ public class AccountRegistrationService {
         String loginPassword = DigestUtils.md5DigestAsHex(password.getBytes(StandardCharsets.UTF_8));
         try {
             Long accountId = registration.create(request.getAccount(), loginPassword, nickName);
+
+            // 注册未取得有效账号编号时中止并回滚
             if (null == accountId || accountId <= 0L) {
                 throw new IllegalStateException("账号创建未返回有效编号");
             }
             return accountId.toString();
         } catch (AccountCreationException exception) {
+            // 按账号写入失败原因转换为注册错误
             switch (exception.getReason()) {
                 case INVALID_ACCOUNT -> AuthCodes.REGISTRATION_INVALID_ACCOUNT.newException();
                 case MISSING_PASSWORD -> AuthCodes.REGISTRATION_INVALID_PASSWORD.newException();

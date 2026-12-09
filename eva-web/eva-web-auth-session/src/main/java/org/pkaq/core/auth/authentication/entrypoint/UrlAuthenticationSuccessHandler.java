@@ -35,13 +35,28 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 登录审计日志服务
     private final ILoginAudit loginLogService;
+
+    // 设备会话存储服务
     private final IAuthSessionStore sessions;
+
+    // 登录租户身份解析器
     private final ITenantIdentityResolver tenantLoginResolver;
+
+    // 客户端设备信息解析器
     private final ClientInfoResolver clients;
+
+    // 会话凭据的读取与签发组件
     private final SessionTransport transport;
 
+    /**
+     * 处理网页登录成功。
+     * 建立浏览器身份并输出受保护的登录结果。
+     */
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse httpServletResponse,
                                         Authentication authentication) throws IOException {
@@ -59,6 +74,8 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
                     Response.failure(CommonCodes.SERVER_ERROR));
             return;
         }
+
+        // 服务端未成功建立会话时终止登录
         if (!decision.valid()) {
             throw new IllegalStateException("会话创建未确认");
         }
@@ -70,6 +87,8 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
             sessions.revoke(decision.issued(), channel);
             throw failure;
         }
+
+        // 仅网页登录通过浏览器凭据下发会话标识
         if (!nativeChannel) {
             transport.issue(httpServletResponse, decision);
         }
@@ -82,6 +101,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
 
     /**
      * 构造登录成功后返回的轻量用户信息。
+     * 提取账号、姓名、部门、角色及可用功能供页面初始化。
      */
     private LoginUserInfoVo buildLoginUserInfo(AccountDetails user) {
         LoginUserInfoVo userInfo = new LoginUserInfoVo();
@@ -97,6 +117,10 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         return userInfo;
     }
 
+    /**
+     * 确定用户可使用的功能。
+     * 结合用户身份与当前系统配置整理功能标记。
+     */
     private Set<String> resolveCapabilities(AccountDetails user) {
         boolean platformAdministrator = evaConfig.isPlatformMode()
                 && user.getTenantId() != null
@@ -107,8 +131,10 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
 
     /**
      * 提取角色编码列表。
+     * 将安全框架授权集合转换为客户端使用的角色列表。
      */
     private List<String> extractAuthorities(AccountDetails user) {
+        // 身份未携带授权时返回空权限集合
         if (user.getAuthorities() == null) {
             return List.of();
         }

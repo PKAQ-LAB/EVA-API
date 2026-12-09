@@ -15,6 +15,7 @@ import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
 public interface AuthAccountProfileMapper {
     /**
      * 获取有效账号对应的可选管理资料。
+     * 按账号标识取得可见的姓名、组织等资料，供构建登录身份。
      * @param accountId 账号编号
      * @param schema 可信路由绑定的库名，防止租户缺表时读取核心库同编号的档案
      * @return 可选资料

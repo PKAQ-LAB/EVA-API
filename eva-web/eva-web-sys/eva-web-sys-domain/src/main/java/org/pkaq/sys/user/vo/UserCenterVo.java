@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 展示当前登录用户的个人中心资料。
  * @author PKAQ
  */
 @Data

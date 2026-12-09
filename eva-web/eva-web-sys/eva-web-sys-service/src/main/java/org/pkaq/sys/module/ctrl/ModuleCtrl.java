@@ -28,8 +28,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/sys/module")
 @RequiredArgsConstructor
 public class ModuleCtrl extends Ctrl {
+    // 菜单模块管理服务
     private final ModuleService service;
 
+    /**
+     * 删除选定模块。
+     * 将目标编号交给模块服务检查子节点和资源依赖。
+     */
     @PostMapping("/del")
     @Operation(summary = "根据ID删除/批量删除记录")
     @BizLog(operateType = BizLogCodes.DELETE, description = "删除了模块[{0}]", args = {"param:0"})
@@ -41,6 +46,10 @@ public class ModuleCtrl extends Ctrl {
         return this.success();
     }
 
+    /**
+     * 保存模块设置。
+     * 将模块基本信息和资源明细交由业务服务统一维护。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增/编辑记录")
     @BizLog(operateType = BizLogCodes.EDIT, description = "编辑了模块信息[{0}]", args = {"param:0"})
@@ -50,12 +59,20 @@ public class ModuleCtrl extends Ctrl {
         return this.success();
     }
 
+    /**
+     * 检查模块标识是否重复。
+     * 根据当前模块及目标值排除自身后查重。
+     */
     @PostMapping("/checkUnique")
     @Operation(summary = "校验同级模块编码唯一性")
     public Response<Object> checkUnique(@RequestBody ModuleAoeBo bo) {
         return this.service.checkUnique(bo) ? this.failure() : this.success();
     }
 
+    /**
+     * 查看模块信息。
+     * 按编号返回模块详情及资源配置。
+     */
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID获得模块")
@@ -65,6 +82,10 @@ public class ModuleCtrl extends Ctrl {
         return this.success(this.service.getModule(id));
     }
 
+    /**
+     * 查询模块树。
+     * 按查询条件组织模块及其上下级关系。
+     */
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping({"/list"})
     @Operation(summary = "获取模块树 ")
@@ -73,6 +94,10 @@ public class ModuleCtrl extends Ctrl {
         return success(this.service.list(queryBo, false));
     }
 
+    /**
+     * 调整模块顺序。
+     * 将排序请求交给模块树维护逻辑。
+     */
     @PostMapping("/sort")
     @Operation(summary = "同级拖拽排序")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "调整了模块顺序[{0}]", args = {"param:0"})
@@ -82,6 +107,10 @@ public class ModuleCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 变更模块可用状态。
+     * 检查目标模块后调用锁定或解锁流程。
+     */
     @PostMapping("/frozen")
     @Operation(summary = "设置冻结状态（级联子节点）")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "设置了模块冻结状态[{0}]", args = {"param:0"})

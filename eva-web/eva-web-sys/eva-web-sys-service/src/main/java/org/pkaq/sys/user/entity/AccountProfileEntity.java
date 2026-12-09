@@ -19,16 +19,26 @@ import org.pkaq.core.mvc.entity.Entity;
 @Alias("accountProfile")
 @TableName("SYS_ACCOUNT_PROFILE")
 public class AccountProfileEntity implements Entity {
+    // 关联的账号 ID
     @TableId(value = "ACCOUNT_ID", type = IdType.INPUT)
     private Long accountId;
+
+    // 用户档案编码
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String code;
+
+    // 用户档案姓名
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private String name;
+
+    // 所属部门 ID
     @TableField(updateStrategy = FieldStrategy.ALWAYS)
     private Long deptId;
 
-    /** 档案与账号共享同一主键。 */
+    /**
+     * 档案与账号共享同一主键。
+     * 将关联账号编号作为档案的唯一标识。
+     */
     @Override
     public Long getId() {
         return accountId;

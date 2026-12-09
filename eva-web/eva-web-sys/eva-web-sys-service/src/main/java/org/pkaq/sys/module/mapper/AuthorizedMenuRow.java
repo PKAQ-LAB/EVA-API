@@ -11,6 +11,9 @@ import org.pkaq.sys.module.vo.ModuleMenuVo;
  */
 @Data
 public class AuthorizedMenuRow {
+    // 授权菜单节点
     private ModuleMenuVo module;
+
+    // 菜单关联的授权资源
     private ModuleMenuResourceVo resource;
 }

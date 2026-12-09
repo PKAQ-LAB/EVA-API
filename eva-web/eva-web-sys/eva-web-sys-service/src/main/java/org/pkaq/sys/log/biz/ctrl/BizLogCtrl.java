@@ -23,10 +23,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "业务日志")
 @RequiredArgsConstructor
 public class BizLogCtrl extends Ctrl {
+    // 业务日志读写仓库
     private final BusinessLogRepository businessLogRepository;
 
     /**
      * 根据id获取操作日志明细
+     * 按日志标识读取对应事件的完整信息。
      */
     @GetMapping({"/get/{id}"})
     @Operation(description = "根据id获取操作日志明细")
@@ -37,6 +39,7 @@ public class BizLogCtrl extends Ctrl {
 
     /**
      * 获取日志列表
+     * 把筛选和分页参数交给当前日志服务处理。
      */
     @GetMapping("/list")
     @Operation(description = "获取日志列表")

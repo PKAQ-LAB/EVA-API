@@ -30,12 +30,18 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class PostCtrl extends Ctrl {
 
+    // 岗位管理服务
     private final PostService postService;
 
+    /**
+     * 检查岗位标识冲突。
+     * 按输入条件查重，编辑时区分当前节点和其他节点。
+     */
     @PostMapping("/checkUnique")
     @Operation(summary = "校验 code / title 在同一 pid 下是否唯一")
     public Response<Object> checkUnique(@Parameter(name = "bo", required = true, description = "岗位唯一性校验请求参数")
                                         @RequestBody PostAoeBo bo) {
+        // 岗位判重至少需要编码或岗位名称
         if (StrUtils.isAllBlank(bo.getCode(), bo.getTitle())) {
             return failure(SysCodes.MISS_CODE_OR_NAME);
         }
@@ -43,6 +49,10 @@ public class PostCtrl extends Ctrl {
         return exists ? failure(SysCodes.DUPLICATE_CODE_OR_NAME) : success();
     }
 
+    /**
+     * 查询岗位树。
+     * 按筛选条件取得当前允许访问的岗位节点。
+     */
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping("/list")
     @Operation(summary = "获取岗位树")
@@ -51,6 +61,10 @@ public class PostCtrl extends Ctrl {
         return success(this.postService.list(query));
     }
 
+    /**
+     * 查看岗位详情。
+     * 按编号读取节点并转换为维护视图。
+     */
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping("/get/{id}")
     @Operation(summary = "根据 ID 获取岗位详情")
@@ -60,6 +74,10 @@ public class PostCtrl extends Ctrl {
         return success(this.postService.get(id));
     }
 
+    /**
+     * 保存岗位节点。
+     * 区分新增与编辑，处理上级、排序和层级路径。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增/编辑岗位")
     @BizLog(operateType = BizLogCodes.EDIT, description = "编辑了岗位信息[{0}]", args = {"param:0"})
@@ -69,6 +87,10 @@ public class PostCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 删除选中的岗位。
+     * 按编号集合进入树节点删除流程，避免误删其他层级。
+     */
     @PostMapping("/del")
     @Operation(summary = "根据 ID 批量删除")
     @BizLog(operateType = BizLogCodes.DELETE, description = "删除了岗位[{0}]", args = {"param:0"})
@@ -79,6 +101,10 @@ public class PostCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 调整岗位顺序。
+     * 按本次排序结果更新相关节点的位置。
+     */
     @PostMapping("/sort")
     @Operation(summary = "同级拖拽排序")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "调整了岗位顺序[{0}]", args = {"param:0"})
@@ -88,6 +114,10 @@ public class PostCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 切换岗位锁定状态。
+     * 校验节点是否允许维护，并处理相关下级的可用状态。
+     */
     @PostMapping("/switch")
     @Operation(summary = "切换冻结状态（级联子节点）")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "切换了岗位冻结状态[{0}]", args = {"param:0"})

@@ -14,9 +14,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class OpenApiAuditAdministratorQuery implements IOpenApiAuditAdministratorQuery {
+    // 数据库查询模板
     private final JdbcTemplate jdbcTemplate;
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}。
+     * 只认可当前授权范围内仍然有效的管理员身份。
+     */
     @Override
     public boolean isActiveAdministrator(long userId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""

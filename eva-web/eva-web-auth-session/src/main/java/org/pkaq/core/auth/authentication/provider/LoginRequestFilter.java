@@ -31,13 +31,28 @@ import java.util.stream.Collectors;
  */
 public class LoginRequestFilter extends UsernamePasswordAuthenticationFilter {
 
+    // 访问地址
     private final String url;
+
+    // 认证请求调度器
     private final AuthenticationManager authenticationManager;
+
+    // 认证成功处理器
     private final AuthenticationSuccessHandler successHandler;
+
+    // 认证失败处理器
     private final AuthenticationFailureHandler failureHandler;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 登录租户身份解析器
     private final ITenantIdentityResolver tenantLoginResolver;
 
+    /**
+     * 初始化登录请求处理器。
+     * 绑定认证管理器与登录处理所需的请求匹配规则。
+     */
     public LoginRequestFilter(String url,
                                                    AuthenticationManager authenticationManager,
                                                    AuthenticationSuccessHandler successHandler,
@@ -76,15 +91,20 @@ public class LoginRequestFilter extends UsernamePasswordAuthenticationFilter {
         }
         Map<String, String> param = JsonUtil.parse(params, new com.fasterxml.jackson.core.type.TypeReference<>() { });
 
+        // 无法解析登录参数时拒绝认证
         if (param == null) {
             throw new BadCredentialsException("登录请求格式错误");
         }
+
+        // 禁止客户端直接指定登录数据库命名空间
         if (param.containsKey("schemaName")) {
             throw new BadCredentialsException("禁止客户端指定schemaName");
         }
         String username = param.get("account");
         String password = param.get("password");
         TenantLoginIdentity tenantIdentity = new TenantLoginIdentity(0L, 0L);
+
+        // 分库登录按可信租户编码解析目标库
         if (evaConfig.getTenant().isSchemaMode()) {
             try {
                 tenantIdentity = tenantLoginResolver.resolveCode(param.get("tenantCode"));
@@ -103,6 +123,10 @@ public class LoginRequestFilter extends UsernamePasswordAuthenticationFilter {
     }
 
 
+    /**
+     * 识别登录请求。
+     * 依据请求方法和浏览器或原生登录路径决定是否受理。
+     */
     @Override
     protected boolean requiresAuthentication(HttpServletRequest request, HttpServletResponse response) {
         // 手动实现路径和方法匹配逻辑（等价于 AntPathRequestMatcher）
@@ -111,12 +135,20 @@ public class LoginRequestFilter extends UsernamePasswordAuthenticationFilter {
                 || request.getRequestURI().equals(request.getContextPath() + "/auth/native/login"));
     }
 
+    /**
+     * 分派登录成功处理。
+     * 依据终端通道交付认证结果，避免浏览器和原生凭据混用。
+     */
     @Override
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
                                             Authentication authResult) throws IOException, ServletException {
         successHandler.onAuthenticationSuccess(request, response, authResult);
     }
 
+    /**
+     * 分派登录失败处理。
+     * 将认证异常交给统一失败处理器记录并响应。
+     */
     @Override
     protected void unsuccessfulAuthentication(HttpServletRequest request, HttpServletResponse response,
                                               AuthenticationException failed) throws IOException, ServletException {

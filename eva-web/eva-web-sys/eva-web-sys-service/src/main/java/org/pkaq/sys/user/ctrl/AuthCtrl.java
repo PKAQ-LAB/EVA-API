@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 /**
+ * 提供认证后的菜单和字典等初始化数据。
  * @author PKAQ
  */
 @Slf4j
@@ -31,11 +32,22 @@ import org.springframework.http.ResponseEntity;
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthCtrl extends Ctrl {
+    // 字典查询与维护服务
     private final DictService dictService;
+
+    // 当前用户可见菜单查询服务
     private final AuthorizedMenuService authorizedMenuService;
+
+    // 用户管理服务
     private final UserService userService;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
+    /**
+     * 加载当前用户菜单与按钮权限。
+     * 从有效授权生成菜单树，并附加客户端所需的权限开关。
+     */
     @GetMapping("/fetchMenus")
     @Operation(summary = "获取当前登录用户的信息(菜单.权限.消息)")
     public Response<Object> fetchMenus() {
@@ -49,6 +61,10 @@ public class AuthCtrl extends Ctrl {
         }
     }
 
+    /**
+     * 同步当前用户的字典快照。
+     * 比较客户端版本与当前内容摘要，未变化时返回无正文的条件响应。
+     */
     @GetMapping("/fetchDicts")
     @Operation(summary = "获取字典信息")
     public ResponseEntity<Response<Object>> fetchDicts() {

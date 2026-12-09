@@ -19,6 +19,7 @@ import java.lang.annotation.*;
 public @interface Dict {
     /**
      * 该属性表示在字典中的code值，为空时则表示cede值与属性名一致。
+     * 提供序列化时查找编码含义所需的字典类型。
      */
     String value() default "";
 }

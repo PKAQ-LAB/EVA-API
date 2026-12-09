@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.entity.Entity;
 
 /**
+ * 返回模块下可供展示和授权的资源信息。
  * @author : PKAQ
  */
 @Data
@@ -13,6 +14,7 @@ import org.pkaq.core.mvc.entity.Entity;
 @EqualsAndHashCode(callSuper = false)
 public class ModuleResourcesVo implements Entity {
 
+    // 模块资源 ID
     private Long id;
 
     @Schema(description = "模块id")

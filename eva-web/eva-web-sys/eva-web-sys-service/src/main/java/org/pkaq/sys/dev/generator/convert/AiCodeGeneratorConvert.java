@@ -15,6 +15,7 @@ public interface AiCodeGeneratorConvert {
 
     /**
      * 将标题和提示词转换为视图对象。
+     * 把生成内容整理为前端可用的展示对象。
      *
      * @param title 提示词标题
      * @param prompt 完整提示词

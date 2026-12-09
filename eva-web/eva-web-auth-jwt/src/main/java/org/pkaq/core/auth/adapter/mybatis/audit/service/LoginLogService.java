@@ -56,16 +56,21 @@ public class LoginLogService implements ILoginAudit {
 
     private static final int MAX_RISK_FLAGS_LENGTH = 200;
 
+    // 登录日志数据访问接口
     private final LoginLogMapper loginLogMapper;
 
+    // 客户端设备与来源解析器
     private final ClientInfoResolver clientInfoResolver;
 
+    // 登录日志读写事务与数据源管理
     private final LoginLogStorage storage;
 
+    // 审计日志读取权限校验器
     private final LoginLogReadAccess readAccess;
 
     /**
      * 根据ID获取登录日志详情
+     * 先通过审计访问校验，再把历史记录转换成详情视图。
      *
      * @param id 登录日志ID
      * @return 登录日志详情
@@ -77,6 +82,7 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 分页查询登录日志
+     * 补齐查询参数并校验租户范围，返回当前页的事件快照。
      *
      * @param queryBo 查询参数
      * @return 登录日志分页列表
@@ -91,6 +97,7 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 保存登录成功日志
+     * 保存已认证身份、登录时姓名及设备信息，并关联本次会话。
      *
      * @param request 请求对象
      * @param tenantId 可信租户标识
@@ -103,7 +110,10 @@ public class LoginLogService implements ILoginAudit {
         saveSuccess(request, tenantId, userId, account, sessionId, null);
     }
 
-    /** 登录时记录服务端认证档案的真实姓名，不使用展示名的昵称或账号回退值。 */
+    /**
+     * 登录时记录服务端认证档案的真实姓名，不使用展示名的昵称或账号回退值。
+     * 保存已认证身份、登录时姓名及设备信息，并关联本次会话。
+     */
     @Override
     public void saveSuccess(HttpServletRequest request, Long tenantId, Long userId, String account,
                             String sessionId, String userName) {
@@ -124,6 +134,7 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 保存登录失败日志
+     * 从请求提取可确认的账号和租户信息，保留失败原因。
      *
      * @param request 请求对象
      * @param failReason 失败原因
@@ -141,11 +152,14 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 保存主动退出日志。
+     * 依据本次退出所对应的身份和会话关闭登录记录。
      *
      * @param request 请求对象
      */
     public void saveLogout(HttpServletRequest request, String sessionId, String logoutReason) {
         ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+
+        // 缺少登录身份时不生成退出记录
         if (currentUser == null) {
             return;
         }
@@ -155,6 +169,7 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 保存带可信Token身份的主动退出日志。
+     * 依据本次退出所对应的身份和会话关闭登录记录。
      */
     public void saveLogout(HttpServletRequest request,
                            Long tenantId,
@@ -162,6 +177,7 @@ public class LoginLogService implements ILoginAudit {
                            String account,
                            String sessionId,
                            String logoutReason) {
+        // 无法定位有效用户时跳过退出审计
         if (tenantId == null || userId == null || userId <= 0L) {
             return;
         }
@@ -177,6 +193,7 @@ public class LoginLogService implements ILoginAudit {
         TenantLogContext.runWithTenant(tenantId,
                 () -> FILE_LOG.info("logout tenantId={} userId={}", tenantId, userId));
         write(() -> {
+            // 按会话沿用登录时保存的真实姓名
             if (StrUtils.isNotBlank(sessionId)) {
                 entity.setUserName(loginLogMapper.getSessionUserName(tenantId, userId, sessionId));
             }
@@ -187,6 +204,7 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 兼容未提供会话标识的注销调用。
+     * 依据本次退出所对应的身份和会话关闭登录记录。
      */
     public void saveLogout(HttpServletRequest request) {
         saveLogout(request, null, "USER_LOGOUT");
@@ -194,15 +212,22 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 关闭指定登录会话。
+     * 核对租户、用户和会话标识，缺少定位条件时不做批量更新。
      */
     public void closeSession(Long tenantId, Long userId, String sessionId, String logoutReason) {
+        // 缺少租户、用户或会话标识时不关闭登录记录
         if (tenantId == null || userId == null || StrUtils.isBlank(sessionId)) {
             return;
         }
         write(() -> doCloseSession(tenantId, userId, sessionId, logoutReason));
     }
 
+    /**
+     * 写入会话结束信息。
+     * 只更新目标会话尚未关闭的登录记录，填写结束时间和原因。
+     */
     private void doCloseSession(Long tenantId, Long userId, String sessionId, String logoutReason) {
+        // 禁止用空会话编号更新登录记录
         if (StrUtils.isBlank(sessionId)) {
             return;
         }
@@ -221,8 +246,10 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * refresh token轮换后更新登录日志中的会话标识。
+     * 替换关联的会话标识，使后续退出仍能找到同一次登录。
      */
     public void rotateSession(Long tenantId, Long userId, String oldSessionId, String newSessionId) {
+        // 无法确定新旧会话对应关系时跳过轮换
         if (tenantId == null || userId == null || StrUtils.isBlank(oldSessionId)
                 || StrUtils.isBlank(newSessionId)) {
             return;
@@ -240,8 +267,10 @@ public class LoginLogService implements ILoginAudit {
 
     /**
      * 关闭用户全部活动会话。
+     * 按租户和用户限定范围，批量补齐仍在线记录的退出信息。
      */
     public void closeUserSessions(Long tenantId, Long userId, String logoutReason) {
+        // 缺少租户或用户范围时禁止批量关闭会话
         if (tenantId == null || userId == null) {
             return;
         }
@@ -257,10 +286,18 @@ public class LoginLogService implements ILoginAudit {
         write(() -> loginLogMapper.update(null, wrapper));
     }
 
+    /**
+     * 保存登录审计事件。
+     * 将整理好的登录记录交给日志映射器写入。
+     */
     private void save(LoginLogEntity entity) {
         this.loginLogMapper.insert(entity);
     }
 
+    /**
+     * 隔离审计写入故障。
+     * 通过日志存储执行独立写入，失败时保留诊断信息。
+     */
     private void write(Runnable action) {
         try {
             // 必须在事务代理外捕获，包含提交阶段异常，避免审计失败影响认证或业务事务。
@@ -270,6 +307,10 @@ public class LoginLogService implements ILoginAudit {
         }
     }
 
+    /**
+     * 采集登录现场信息。
+     * 解析客户端、网络地址和设备特征，构造登录事件的公共字段。
+     */
     private LoginLogEntity buildBaseLog(HttpServletRequest request) {
         ClientInfo clientInfo = clientInfoResolver.resolve(request);
         LoginLogEntity entity = new LoginLogEntity();
@@ -290,30 +331,52 @@ public class LoginLogService implements ILoginAudit {
         return entity;
     }
 
+    /**
+     * 提取登录账号。
+     * 读取认证过程保留的账号，缺失时按请求上下文处理。
+     */
     private String resolveAccount(HttpServletRequest request) {
         Object account = request.getAttribute(LoginAuditConsts.LOGIN_ACCOUNT_ATTRIBUTE);
+
+        // 优先采用审计上下文中的非空账号
         if (account instanceof String accountValue && StrUtils.isNotBlank(accountValue)) {
             return accountValue;
         }
         return null;
     }
 
+    /**
+     * 确定审计事件所属租户。
+     * 优先使用认证阶段确认的租户信息，避免按账号名称推断。
+     */
     private Long resolveTenantId(HttpServletRequest request) {
         Object tenantId = request.getAttribute(LoginAuditConsts.LOGIN_TENANT_ID_ATTRIBUTE);
+
+        // 仅接受非负的租户编号
         if (tenantId instanceof Long value && value >= 0L) {
             return value;
         }
         return 0L;
     }
 
+    /**
+     * 控制审计字段长度。
+     * 保留空值和未超长内容，只截取超过存储上限的部分。
+     */
     private String limit(String value, int maxLength) {
+        // 空值和未超长的日志字段保持原样
         if (value == null || value.length() <= maxLength) {
             return value;
         }
         return value.substring(0, maxLength);
     }
 
+    /**
+     * 整理登录历史视图。
+     * 映射事件发生时保存的用户资料、设备、时间和风险信息。
+     */
     private LoginLogVo toVo(LoginLogEntity entity) {
+        // 查询不到日志时不构造详情
         if (entity == null) {
             return null;
         }
@@ -346,20 +409,32 @@ public class LoginLogService implements ILoginAudit {
         return vo;
     }
 
+    /**
+     * 识别异常登录特征。
+     * 结合客户端识别结果、既往设备及最近登录信息生成风险标记。
+     */
     private String resolveRiskFlags(LoginLogEntity entity) {
         List<String> riskFlags = new ArrayList<>();
+
+        // 标记无法识别客户端的登录请求
         if ("UNKNOWN".equals(entity.getUserAgent())) {
             riskFlags.add("UNKNOWN_CLIENT");
         }
+
+        // 匿名失败记录缺少历史对比依据，仅保留已有风险标记
         if (entity.getUserId() == null) {
             return String.join(",", riskFlags);
         }
         Long knownDeviceCount = loginLogMapper.selectRiskDeviceCount(
                 entity.getTenantId(), entity.getUserId(), entity.getDeviceFingerprint());
+
+        // 没有该设备的登录历史时标记为新设备
         if (knownDeviceCount == null || 0L == knownDeviceCount) {
             riskFlags.add("NEW_DEVICE");
         }
         LoginLogEntity lastLogin = loginLogMapper.selectRiskLastLogin(entity.getTenantId(), entity.getUserId());
+
+        // 与上次登录地址不同时记录地址变更风险
         if (lastLogin != null && !Objects.equals(lastLogin.getIp(), entity.getIp())) {
             riskFlags.add("IP_CHANGED");
         }

@@ -19,13 +19,17 @@ import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 @EqualsAndHashCode(callSuper = true)
 public class TenantPackageEntity extends StdEntity {
 
+    // 租户套餐编码
     @TableField(condition = SqlCondition.LIKE)
     private String code;
 
+    // 租户套餐名称
     @TableField(condition = SqlCondition.LIKE)
     private String name;
 
+    // 许可的用户数上限
     private int authUserCount;
 
+    // 套餐授权有效天数
     private int validDays;
 }

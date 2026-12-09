@@ -23,12 +23,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AccountDetailsService implements UserDetailsService {
 
+    // 账号有效性与认证状态查询接口
     private final IAccountQuery accountQuery;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 认证用户权限上下文构建服务
     private final AuthPermissionContextService permissionContextService;
 
     /**
      * 根据账号加载用户
+     * 读取账号状态和角色资料，账号不存在时拒绝认证。
      *
      * @param account 账号/手机号/邮箱
      * @return UserDetails
@@ -46,6 +52,7 @@ public class AccountDetailsService implements UserDetailsService {
 
     /**
      * 在可信租户路由内加载账号及可选权限资料。
+     * 在指定租户范围核对账号和授权状态后构建身份。
      * @param account 账号
      * @param tenantId 可信租户编号
      * @return 认证详情
@@ -58,13 +65,22 @@ public class AccountDetailsService implements UserDetailsService {
                 permissionContextService.findProfile(user.getId(), tenantId));
     }
 
+    /**
+     * 确认登录租户可用。
+     * 阻止被冻结或授权已经到期的租户建立登录。
+     */
     private void ensureTenantAvailable(AccountSnapshot user) {
+        // 非租户部署跳过租户可用性检查
         if (!evaConfig.isSaasMode()) {
             return;
         }
+
+        // 拒绝已被冻结租户的账号登录
         if (user.getTenantFrozen() == FrozenEnumm.FROZEN) {
             AuthCodes.LOGIN_TENANT_AUTH_EXPIRED.newException();
         }
+
+        // 租户服务期限已过时拒绝登录
         if (user.getTenantExpirationDate() != null && user.getTenantExpirationDate().before(new java.util.Date())) {
             AuthCodes.LOGIN_TENANT_AUTH_EXPIRED.newException();
         }

@@ -20,6 +20,10 @@ import java.io.IOException;
 @Component
 public class UrlAccessDeniedHandler implements AccessDeniedHandler {
 
+    /**
+     * 处理已登录用户的访问拒绝。
+     * 返回权限不足信息，避免客户端误当成登录失效。
+     */
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e) throws IOException {
 

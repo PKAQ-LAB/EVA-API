@@ -17,10 +17,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AuthRolePermissionService implements IRoleResourceQuery {
 
+    // 角色与资源授权关系数据访问接口
     private final AuthRoleResourceMapper roleResourceMapper;
 
     /**
      * 查询角色与资源路径映射
+     * 按资源授权关系整理每个接口所需的角色名称。
      *
      * @return 角色编码与路径集合
      */

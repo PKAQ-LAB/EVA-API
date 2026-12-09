@@ -29,9 +29,11 @@ public class DictViewVo implements Vo {
     @Schema(description = "备注")
     private String remark;
 
+    // 字典所属的系统或业务分类
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
     private String category;
 
+    // 当前身份是否只能读取该字典
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.ALWAYS)
     private boolean readOnly;
 

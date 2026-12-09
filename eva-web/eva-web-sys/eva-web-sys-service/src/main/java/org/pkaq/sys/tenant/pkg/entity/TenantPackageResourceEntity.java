@@ -13,7 +13,9 @@ import org.apache.ibatis.type.Alias;
 @Alias("tenantPackageResource")
 @TableName("SYS_TENANT_PACKAGE_RESOURCE")
 public class TenantPackageResourceEntity {
+    // 租户套餐 ID
     private Long packageId;
 
+    // 授权资源 ID
     private Long resourceId;
 }

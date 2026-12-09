@@ -19,15 +19,15 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class DictEntity extends StdEntity implements Serializable {
 
-    /** 字典类型编码，单级字典模式下与 code 保持一致 */
+    // 字典类型编码，单级字典模式下与 code 保持一致
     private String type;
 
-    /** 字典编码 */
+    // 字典编码
     private String code;
 
-    /** 字典名称 */
+    // 字典名称
     private String name;
 
-    /** 分类NULL表示未分类，不能按type或code推断。 */
+    // 分类NULL表示未分类，不能按type或code推断
     private String category;
 }

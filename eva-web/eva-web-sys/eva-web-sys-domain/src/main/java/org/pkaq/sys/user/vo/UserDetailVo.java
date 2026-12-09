@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
+ * 汇总用户资料及已授予角色，供详情页读取。
  * @author PKAQ
  */
 @EqualsAndHashCode(callSuper = true)

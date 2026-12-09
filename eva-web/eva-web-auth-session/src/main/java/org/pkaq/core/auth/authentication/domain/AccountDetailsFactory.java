@@ -20,11 +20,16 @@ import java.util.stream.Collectors;
  */
 public final class AccountDetailsFactory {
 
+    /**
+     * 限制用户身份工厂实例化。
+     * 统一通过工厂方法组装安全框架所需的认证主体。
+     */
     private AccountDetailsFactory() {
     }
 
     /**
      * 组合账号凭据与可选管理资料，不要求资料存在。
+     * 将账号状态、用户档案及角色快照合并成认证主体。
      * @param user 账号快照
      * @param roles 权限快照
      * @param profile 可选管理资料
@@ -50,6 +55,10 @@ public final class AccountDetailsFactory {
         return detail;
     }
 
+    /**
+     * 转换登录角色。
+     * 把业务角色集合映射为安全框架可识别的授权项。
+     */
     private static List<AccountGrantedAuthority> mapToGrantedAuthorities(List<RoleSnapshot> authorities) {
         return authorities.stream()
                 .map(item -> {

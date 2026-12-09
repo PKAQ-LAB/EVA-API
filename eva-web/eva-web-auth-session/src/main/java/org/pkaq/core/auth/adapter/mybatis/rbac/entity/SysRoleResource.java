@@ -16,21 +16,20 @@ import org.apache.ibatis.type.Alias;
 @TableName("SYS_ROLE_RESOURCE")
 public class SysRoleResource {
 
+    // 记录主键
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
-    /**
-     * 角色ID
-     */
+    // 角色ID
     private Long roleId;
 
-    /**
-     * 资源路径
-     */
+    // 资源路径
     private String resourcePath;
 
     /**
      * HTTP方法 (GET/POST/PUT/DELETE/*)
      */
+
+    // 资源对应的 HTTP 方法
     private String httpMethod;
 }

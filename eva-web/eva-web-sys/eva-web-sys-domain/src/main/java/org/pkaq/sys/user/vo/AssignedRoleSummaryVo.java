@@ -10,8 +10,15 @@ import org.pkaq.core.mvc.vo.Vo;
  */
 @Data
 public class AssignedRoleSummaryVo implements Vo {
+    // 角色 ID
     private Long id;
+
+    // 角色名称
     private String name;
+
+    // 角色编码
     private String code;
+
+    // 冻结或只读状态
     private Integer frozen;
 }

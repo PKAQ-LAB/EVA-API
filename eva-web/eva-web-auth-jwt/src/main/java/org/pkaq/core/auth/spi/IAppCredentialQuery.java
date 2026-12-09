@@ -9,6 +9,9 @@ import org.pkaq.core.auth.spi.model.AppCredentialSnapshot;
  * @date 2026-10-08
  */
 public interface IAppCredentialQuery {
-    /** 获取认证所需凭据快照，不存在时返回空。 */
+    /**
+     * 获取认证所需凭据快照，不存在时返回空。
+     * 按应用键查询配置并转换为认证侧使用的快照。
+     */
     AppCredentialSnapshot findCredential(String appKey);
 }

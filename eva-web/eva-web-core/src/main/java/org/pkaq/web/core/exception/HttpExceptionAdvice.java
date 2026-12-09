@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
+ * 将 HTTP 请求处理异常转换为统一的错误响应。
  * @Description: 统一异常处理
  * @FileName: ExceptionAdvice.java
  */
@@ -24,6 +25,7 @@ public class HttpExceptionAdvice {
 
     /**
      * 400异常.- 参数错误
+     * 将无法读取的参数转换为统一请求错误。
      *
      * @param e 异常类型
      * @return Response
@@ -54,6 +56,7 @@ public class HttpExceptionAdvice {
 
     /**
      * 405 - Method Not Allowed.
+     * 提示当前请求方法不受目标接口支持。
      *
      * @param e 异常类型
      * @return Response
@@ -68,6 +71,7 @@ public class HttpExceptionAdvice {
 
     /**
      * 415 - Unsupported Media Type.
+     * 拒绝服务端无法解析的请求格式。
      *
      * @param e 异常类型
      * @return Response

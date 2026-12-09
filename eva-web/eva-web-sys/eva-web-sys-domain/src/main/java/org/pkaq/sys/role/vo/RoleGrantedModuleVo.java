@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.Set;
 
 /**
+ * 展示角色对应的模块和资源授权情况。
  * @author PKAQ
  */
 @Data

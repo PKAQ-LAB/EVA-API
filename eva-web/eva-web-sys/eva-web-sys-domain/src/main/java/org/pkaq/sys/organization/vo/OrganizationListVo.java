@@ -18,13 +18,19 @@ public class OrganizationListVo extends StdTreeVo {
     @Schema(description = "上级节点名称")
     private String parentName;
 
-    /** TreeSelect 组件需要的 key */
+    /**
+     * TreeSelect 组件需要的 key。
+     * 以组织标识区分树上的不同节点。
+     */
     @Schema(description = "key")
     public Long getKey() {
         return this.getId();
     }
 
-    /** TreeSelect 组件按 title 显示节点名*/
+    /**
+     * TreeSelect 组件按 title 显示节点名。
+     * 将组织名称提供给树组件展示。
+     */
     @Schema(description = "title")
     public String getTitle() {
         return this.getName();

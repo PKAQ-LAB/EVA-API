@@ -24,38 +24,26 @@ import java.util.Date;
 @EqualsAndHashCode(callSuper = true)
 public class AuthUserEntity extends StdEntity {
 
-    /**
-     * 账号
-     **/
+    // 账号
     private String account;
 
-    /**
-     * 密码
-     **/
+    // 密码
     @JsonIgnore
     @ToString.Exclude
     private String password;
 
-    /**
-     * 昵称
-     **/
+    // 昵称
     private String nickName;
 
-    /**
-     * 权限版本号
-     **/
+    // 权限版本号
     @TableField("PERM_VER")
     private Long permVer;
 
-    /**
-     * 租户冻结状态。
-     */
+    // 租户冻结状态
     @TableField(exist = false)
     private FrozenEnumm tenantFrozen;
 
-    /**
-     * 租户授权到期时间。
-     */
+    // 租户授权到期时间
     @TableField(exist = false)
     private Date tenantExpirationDate;
 }

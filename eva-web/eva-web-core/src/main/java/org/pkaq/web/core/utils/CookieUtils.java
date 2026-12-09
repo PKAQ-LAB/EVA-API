@@ -6,10 +6,14 @@ import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.Objects;
 
+/**
+ * 统一处理浏览器 Cookie 的写入、读取与清理。
+ */
 public class CookieUtils {
 
     /**
      * 添加或更新 Cookie
+     * 按指定路径、期限与安全属性写入响应。
      *
      * @param response 响应对象
      * @param name     Cookie 名称
@@ -29,6 +33,7 @@ public class CookieUtils {
 
     /**
      * 添加或更新带安全策略的 Cookie。
+     * 按指定路径、期限与安全属性写入响应。
      *
      * @param response 响应对象
      * @param name Cookie 名称
@@ -78,6 +83,7 @@ public class CookieUtils {
 
     /**
      * 删除 Cookie（封装版）
+     * 匹配原有发送范围并将有效期归零。
      */
     public static void clearCookie(HttpServletResponse response,
                                    String name,
@@ -88,6 +94,7 @@ public class CookieUtils {
 
     /**
      * 按指定安全策略删除 Cookie。
+     * 匹配原有发送范围并将有效期归零。
      */
     public static void clearCookie(HttpServletResponse response,
                                    String name,
@@ -100,10 +107,14 @@ public class CookieUtils {
 
     /**
      * 从cookie中获取值
+     * 按名称匹配客户端发送的条目。
      */
     public static String getCookie(HttpServletRequest request, String name) {
+        // 请求带有浏览器凭据时才查找目标值
         if (request.getCookies() != null) {
+            // 依次查找名称符合要求的浏览器凭据
             for (Cookie cookie : request.getCookies()) {
+                // 按名称精确取回指定的浏览器凭据
                 if (cookie.getName().equals(name)) {
                     return cookie.getValue();
                 }
@@ -112,13 +123,22 @@ public class CookieUtils {
         return null;
     }
 
+    /**
+     * 规范跨站发送策略。
+     * 将配置值转换为响应可用的 SameSite 属性。
+     */
     private static String normalizeSameSite(String sameSite) {
+        // 未指定跨站策略时默认采用宽松限制
         if (sameSite == null || sameSite.isBlank()) {
             return "Lax";
         }
+
+        // 将严格跨站策略规范为标准写法
         if ("Strict".equalsIgnoreCase(sameSite)) {
             return "Strict";
         }
+
+        // 将允许跨站的策略规范为标准写法
         if ("None".equalsIgnoreCase(sameSite)) {
             return "None";
         }

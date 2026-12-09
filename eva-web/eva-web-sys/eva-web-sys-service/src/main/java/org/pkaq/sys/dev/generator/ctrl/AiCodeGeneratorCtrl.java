@@ -26,8 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AiCodeGeneratorCtrl extends Ctrl {
 
+    // 业务编码生成服务
     private final AiCodeGeneratorService aiCodeGeneratorService;
 
+    /**
+     * 提交代码生成描述。
+     * 将模块、字段等需求交给提示词服务整理。
+     */
     @PostMapping("/prompt")
     @Operation(summary = "生成AI代码提示词")
     @BizLog(operateType = BizLogCodes.QUERY, description = "生成了AI代码提示词[{0}]", args = {"param:0"})

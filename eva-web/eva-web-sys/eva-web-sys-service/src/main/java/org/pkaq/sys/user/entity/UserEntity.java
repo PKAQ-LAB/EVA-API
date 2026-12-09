@@ -21,12 +21,19 @@ import java.util.List;
 @TableName(value = "SYS_ACCOUNT", excludeProperty = "tenantId")
 @EqualsAndHashCode(callSuper = true)
 public class UserEntity extends AccountEntity {
+    // 用户档案编码
     @TableField(exist = false)
     private String code;
+
+    // 用户档案姓名
     @TableField(exist = false)
     private String name;
+
+    // 所属部门 ID
     @TableField(exist = false)
     private Long deptId;
+
+    // 用户获授的角色
     @TableField(exist = false)
     private List<RoleEntity> roles;
 }

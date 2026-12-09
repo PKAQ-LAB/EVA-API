@@ -19,11 +19,17 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Component
 public class ErrorLogEnricher {
 
+    /**
+     * 补全错误发生时的请求信息。
+     * 存在当前请求时提取网络与终端上下文供故障定位。
+     */
     @EventListener
     @Order(0)
     public void enrich(ExceptionInfo info) {
         try {
             var attrs = RequestContextHolder.getRequestAttributes();
+
+            // 仅在网页请求上下文中补充错误来源信息
             if (attrs instanceof ServletRequestAttributes sra) {
                 HttpServletRequest request = sra.getRequest();
 

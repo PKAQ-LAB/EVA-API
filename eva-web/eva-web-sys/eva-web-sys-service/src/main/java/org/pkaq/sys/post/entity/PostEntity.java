@@ -24,29 +24,29 @@ import java.util.List;
 @TableName("SYS_POST")
 @EqualsAndHashCode(callSuper = true)
 public class PostEntity extends StdEntity {
-    /** 编码 */
+    // 编码
     private String code;
 
-    /** 岗位名称 */
+    // 岗位名称
     private String title;
 
-    /** 职级 */
+    // 职级
     private String level;
 
-    /** 上级岗位 ID，根节点 = 0 */
+    // 上级岗位 ID，根节点 = 0
     private Long pid;
 
-    /** 路径（id 链） */
+    // 路径（id 链）
     private String path;
 
-    /** 是否叶子节点 */
+    // 是否叶子节点
     private Boolean isleaf;
 
-    /** 上级岗位名称，仅用于列表查询。 */
+    // 上级岗位名称，仅用于列表查询
     @TableField(exist = false)
     private String parentTitle;
 
-    /** 子节点（非数据库字段，仅在树形组装时使用） */
+    // 子节点（非数据库字段，仅在树形组装时使用）
     @TableField(exist = false)
     private List<PostEntity> children;
 }

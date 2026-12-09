@@ -18,6 +18,7 @@ import java.util.List;
 public interface RoleMapper extends BaseMapper<RoleEntity> {
     /**
      * 根据UserID查询角色权限
+     * 通过用户角色关系取得当前用户的角色集合。
      *
      * @param userId
      * @return

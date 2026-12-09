@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.bo.Bo;
 
 /**
+ * 提供校验租户资料时使用的输入值。
  * @author PKAQ
  */
 @Data
