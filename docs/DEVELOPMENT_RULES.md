@@ -5,7 +5,7 @@
 ## 适用边界
 
 - 本文合并既有开发规则与用户在会务开发中确认的补充要求，同一事项以本文和用户后续明确要求为准，不重复维护冲突版本。
-- EVA-API 本体在 `cornerstone` 分支开发，使用自身 `org.pkaq` 根包和既有 domain/service 模块；衍生项目使用自己的分支、根包和业务模块，不强制复制本体子模块数量。
+- EVA-API 本体在 `cornerstone` 分支开发，使用自身 `org.pkaq` 根包和按业务分包的 eva-sys 模块；衍生项目使用自己的分支、根包和业务模块，不强制复制本体子模块数量。
 - 规则约束今后新增及任务涉及的代码，不代表历史代码已经全部验收，也不自动授权跨仓重构、数据库迁移、构建、服务启动或发布。
 - 不把会务项目的 `com.jmsk`、`api-meeting`、`mt_` 前缀、关闭租户及权限、RustFS 桶名、身份逗号存储、文本会议时间或联调验证码推广为框架默认值。实际业务以当前项目确认的模型和配置为准。
 - 本文与 AIBrain 的 `04-Rules/后端规则/eva-api-development.md`、Template-API 的 `docs/DEVELOPMENT_RULES.md` 同步维护；表命名专门规则见 AIBrain 的 `eva-api-table-naming.md`，不变更其适用边界。
@@ -30,9 +30,9 @@
 5. Controller 将查询 Bo 整体传给 Service，由 Service 拆解查询条件，不在 Controller 中逐字段拆解并组装业务结果。
 6. 相同模块的请求前缀保持一致，沿用项目现有 `/list`、`/get/{id}`、`/edit`、`/del` 等契约，不为命名规则擅自修改 HTTP 路径。
 7. 分页沿用当前框架的 PageBo、分页参数解析及分页结果机制。业务条件进入 Service，不重复手写 `offset`、列表 SQL 和 `count` 来替代已有分页能力；确需特殊分页时说明原因。
-8. 本体已有 domain/service 契约边界时保留；衍生项目按实际规模组织，不仅为仿照本体而新增 Maven/Gradle 子模块。
+8. 本体系统管理的 Bo、Vo、服务接口和实现统一放在 eva-modules/eva-sys。衍生项目按实际规模分包。
 
-9. 已有 domain 模块只放 Bo、Vo 和服务接口，基础契约依赖 eva-core-contract；Controller、Entity、Mapper、Convert、SQL 及数据库实现放在 service 模块，不为契约引入持久化实现依赖。
+9. 基础契约与通用能力放在 eva-core，禁止引入 MVC 和持久化实现。有独立消费者时按实际需要提取稳定业务契约。
 10. 认证、系统管理、数据访问保持各自边界，通用实现替换优先小型接口，不恢复复杂 supporter 体系。
 
 ## 3. Bo、Entity、Vo 与转换

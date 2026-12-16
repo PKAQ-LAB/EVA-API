@@ -1,83 +1,103 @@
-1.日志异步记录
-2.form请求登录参数处理
-3.岗位与部门关系表，单用户可在多部门有不同岗位
-4.角色/岗位增加权重值（登录返回用户信息时显示获取权重最大的）
+# EVA-API
 
+EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可以直接使用已有的登录、权限、账号、组织和日志功能。做推送、数据加工或算料任务时，可以只引入计算和持久化需要的库。
 
-## 运行方式
+**新建业务系统**从 `Template-API` 开始，在自己的业务包里开发。**修改框架**从本仓库的 [eva-booter](eva-booter/build.gradle) 开始，它展示了怎样把各模块装配成一个可运行的应用。
 
-1.启动后台 `web/../Booter`
+## 按场景选模块
 
-```java
-run main
-```
+以下依赖的 group 均为 `org.pkaq`。同一个应用中的 EVA 库使用同一正式版本，版本集中维护在应用的 Gradle 版本目录中。
 
-2.启动前台
-
-```
-yarn install
-yarn start
-```
-
-3.访问`http://localhost`
-
-## 目录说明
-
-+ EVA   
-    |-eva-web : 单体工程整合层,可将任意eva-*工程接入统一发布   
-    ------- 服务包 -------
-    |-eva-core : 核心包-框架核心    
-        |-src/main/resources   
-            |-db/migration : flyway脚本   
-            |-spy.properties : p6spy脚本   
-            |-mapper : mybatis sql文件   
-            |-i18n : 国际化文件  
-            |-logback : 日志配置
-            |-mybatis-config : myabtis配置   
-    |-eva-sys : 基础管理 + 鉴权   
-    ------- 可选增强包 -------
-    ------- 独立项目包 -------           
-    |-eva-server 
-  +   |-eva-admin-server spring boot admin server端  
-      |-eva-license-server 证书生成/验证   
-    |-docs : 文档相关   
-        |-db : pdm   
-        |-doc : 开发文档   
-        |-config : 环境配置   
-         |-electron : electron打包配置     
-        |-generator : mybatis generator    
-        
------------------------------------------------------------------   
-
- - 连接池: Hikari
- - 配置加密: Jassypt
- - SQL监控: P6SPY
- - 数据库版本管理: Flyway
- - JSON: jackson
- - 日志: Logback
- - ORM: Mybatis, Mybatis-plus
-
-## 选择用户认证模块
-
-`web-booter` 在构建时选用一种认证协议。业务项目也可以直接依赖下表中的一个模块。
-
-| 模式 | 模块 | 在仓库根目录打包 |
+| 要做的事 | 直接引入 | 提供的能力 |
 | --- | --- | --- |
-| Session（默认） | `org.pkaq:eva-web-auth-session` | `gradle :web-booter:bootJar` |
-| JWT | `org.pkaq:eva-web-auth-jwt` | `gradle -PevaAuth=jwt :web-booter:bootJar` |
+| 算料、数据转换 | `eva-core` | 基础模型、异常、上下文、配置和工具，无需 MVC 或数据库 |
+| 批量抽取、写库 | `eva-data-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
+| 提供 HTTP 接口 | `eva-web` | Web 请求处理、统一响应、接口文档 |
+| 用 MyBatis 开发 CRUD 接口 | `eva-web-mybatis` | 同时提供 Web、数据访问和 `StdCtrl` |
+| 为应用接入登录 | `eva-auth-session` 或 `eva-auth-jwt` | 两种协议共用 `eva-auth-core`，可独立于系统管理使用 |
+| 接入系统管理 | `eva-sys` | 用户、角色、组织、菜单等业务，包含 BO、VO、服务和实现 |
 
-默认启动包位于 `web-booter/build/libs/`，JWT 启动包位于 `web-booter/build/jwt/libs/`，文件名带 `-jwt.jar` 后缀。JWT 生产环境通过 `EVA_JWT_SECRET` 提供至少 32 字节的签名密钥。
+用到缓存时加 `eva-cache`。记录业务日志用 `eva-log`，需要写库时配合 `eva-log-mybatis`。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
 
-Session 模式使用 Spring Session Redis，多台后端共享会话。网页通过 HttpOnly Cookie 保持登录，原生端使用 Bearer。默认在活动满 10 分钟时更换会话 ID，空闲 7 天或首次登录满 30 天时需要重新登录。旧 ID 返回 HTTP 401，客户端可用当前凭据查询 `GET /auth/session` 确认身份。期限配置在 `eva.auth.session`。
+**按代码直接使用的类型声明依赖。** 例如，应用引入了 `eva-sys`，自己的控制器又继承了 `StdCtrl`，就要显式引入 `eva-web-mybatis`。系统管理内部使用的库不会全部出现在应用的编译类路径上。
 
-JWT 模式使用 AT 和 RT，刷新端点为 `POST /auth/getAlpha`。部署时使用对应协议的 PC 和移动客户端。两个模块各自包含完整实现；Gradle 使用模块元数据解析时会拒绝同时引入两者。使用 Maven POM 的项目须自行保证只依赖一个。
+## 从源码构建
 
-请求:
-1.请求头加入版本号/设备类型
+本仓库使用 JDK 25、Spring Boot 4.2.0 和 Gradle。以下命令使用本机 Gradle 9.5.1，在仓库根目录执行。
 
-逻辑删除
-1.把 DELETED 放到索引最前面
-2.超过6个月的数据归档（mongo或者不存），原表物理删除： 策略模式+SPI
+```powershell
+gradle --version
+gradle testClasses verifyModuleBoundary verifyAuthDependencyBoundary
+gradle :eva-booter:bootJar
+```
 
-日志：
-可配置只记录那些包相关的日志
+第二条命令编译主代码和测试代码，检查非 Web 模块的运行依赖与认证边界。它不会执行全部测试。最后一条生成默认的 Session 启动包。
+
+| 认证方式 | 构建命令 | 启动包 |
+| --- | --- | --- |
+| Session | `gradle :eva-booter:bootJar` | `eva-booter/build/libs/eva-booter-<版本>.jar` |
+| JWT | `gradle -PevaAuth=jwt :eva-booter:bootJar` | `eva-booter/build/jwt/libs/eva-booter-<版本>-jwt.jar` |
+
+### 启动开发环境
+
+默认 profile 为 `dev`。启动前核对 [宿主配置](eva-booter/src/main/resources/application.yaml)、[开发配置](eva-booter/src/main/resources/application-dev.yaml) 和 [EVA 配置](eva-booter/src/main/resources/config/eva/eva.yaml)。使用独立的 PostgreSQL 和 Redis，确认数据库已有对应版本的表和基础数据。Flyway 默认关闭。
+
+开发配置使用 P6Spy 驱动。下面的 PowerShell 示例假定本机已有开发库，数据库和 Redis 凭据已通过环境变量或本机外部配置提供。
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:SPRING_DATASOURCE_URL = 'jdbc:p6spy:postgresql://localhost:5432/eva?currentSchema=eva'
+$env:SPRING_DATA_REDIS_HOST = 'localhost'
+gradle :eva-booter:bootRun
+```
+
+默认服务地址为 `http://localhost:9016/api`。若同时运行 Template-API，可用 `SERVER_PORT` 为其中一个应用指定其他端口。
+
+### 选择认证方式
+
+协议在构建时选定，PC 和移动端使用对应的客户端版本。Gradle 模块元数据会阻止两个协议同时加载，仅使用 Maven POM 的应用需自行保证二选一。
+
+- **Session** 使用 Redis 共享会话。网页使用 HttpOnly Cookie，原生端使用 Bearer。默认活动满 10 分钟轮换会话 ID，空闲 7 天或首次登录满 30 天后重新登录。旧 ID 返回 HTTP 401，可用当前凭据请求 `GET /api/auth/session` 确认身份。期限配置在 `eva.auth.session`。
+- **JWT** 使用访问令牌和刷新令牌，刷新入口为 `POST /api/auth/getAlpha`。生产环境通过 `EVA_JWT_SECRET` 注入至少 32 字节的签名密钥。
+
+自定义宿主开放管理接口时，须提供认证、授权和可信的身份上下文。启用防重复提交还需要 `IIdempotencyStore`，默认实现由 `eva-cache` 提供。
+
+## 在哪里改代码
+
+| 目录 | 内容 |
+| --- | --- |
+| [eva-core](eva-core) | Web 和非 Web 应用共用的基础库 |
+| [eva-components](eva-components) | Web、MyBatis、缓存、日志、文件、许可、WebSocket 及组合组件 |
+| [eva-auth](eva-auth) | 共享认证与授权逻辑、Session 和 JWT 实现 |
+| [eva-modules](eva-modules) | 账号与系统管理业务，按业务分包 |
+| [eva-server](eva-server) | 可单独部署的许可服务 |
+| [eva-booter](eva-booter) | 应用入口、运行配置、初始化脚本和集成测试 |
+
+模块清单见 [settings.gradle](settings.gradle)，依赖版本见 [版本目录](gradle/libs.versions.toml)。开发前阅读 [开发规则](docs/DEVELOPMENT_RULES.md)，发布库时按 [Nexus 发布说明](docs/NEXUS_PUBLISH.md) 核对版本和目标仓库。
+
+## 从旧版升级
+
+| 原模块 | 新模块 |
+| --- | --- |
+| `eva-core-common`、`eva-core-contract` | `eva-core`，HTTP 功能另加 `eva-web` |
+| `eva-web-core` | `eva-web` |
+| `eva-core-data-mybatis` | `eva-data-mybatis`，按引用补充 `eva-web-mybatis`、`eva-account`、`eva-log-mybatis` |
+| `eva-core-log`、`eva-core-cache`、`eva-core-upload` | `eva-log`、`eva-cache`、`eva-file` |
+| `eva-core-websocket`、`eva-core-license` | `eva-websocket`、`eva-license` |
+| `eva-web-auth-session`、`eva-web-auth-jwt` | `eva-auth-session`、`eva-auth-jwt` |
+| `eva-web-sys-domain`、`eva-web-sys-service` | `eva-sys` |
+| `web-booter` | `eva-booter` |
+
+升级时一次替换整组坐标。原 Java 包名保留，新旧 JAR 混用可能加载同名类。原来只依赖系统管理契约的应用，需评估引入完整 `eva-sys` 实现的影响。
+
+**数据库升级需单独处理。** [V1 初始化脚本](eva-booter/src/main/resources/db/migration/V1__INITDB.sql) 仅用于新空库。登录日志使用 `SYS_LOGIN_LOG.USER_NAME` 保存登录时的姓名快照。生成器接口 `POST /dev/generator/prompt` 已退役，新库移除了对应菜单和资源。既有库需单独核对字段、菜单和 Flyway 历史校验和，禁止重跑 V1 或自动修复历史。
+
+## 隔离验证 PostgreSQL
+
+Windows 下将 `EVA_PG_TEST_JAR` 指向可信的 `embedded-postgres-binaries-windows-amd64-14.22.0.jar`，再运行宿主的合成库测试。
+
+```powershell
+gradle -I gradle/isolated-postgres.init.gradle "-PevaPgTestJar=$env:EVA_PG_TEST_JAR" :eva-booter:test --tests "*PostgresTest"
+```
+
+[隔离脚本](gradle/isolated-postgres.init.gradle) 为每次测试创建独立目录。JDBC 验证记录位于 `.gradle/eva-jdbc`，额外的操作系统进程观察需单独执行。

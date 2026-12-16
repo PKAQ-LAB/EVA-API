@@ -1,0 +1,12 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '系统管理'
+
+dependencies {
+    api project(':eva-core')
+    implementation project(':eva-modules:eva-account')
+    implementation project(':eva-components:eva-web-mybatis')
+    implementation project(':eva-components:eva-cache')
+    implementation project(':eva-components:eva-log')
+    implementation project(':eva-components:eva-log-mybatis')
+}

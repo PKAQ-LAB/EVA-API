@@ -1,0 +1,73 @@
+package org.pkaq.core.log.events;
+
+import org.jspecify.annotations.Nullable;
+import org.pkaq.core.log.base.BizLogEntity;
+import org.pkaq.core.log.base.BusinessLogRepository;
+import org.pkaq.core.tenant.TenantLogContext;
+import org.pkaq.core.util.json.JsonUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+/**
+ * 业务日志事件处理器。
+ *
+ * @author PKAQ
+ */
+@Component
+public class BusinessLogEventHandler {
+    /** 脱敏后的业务事件专用文件输出。 */
+    private static final Logger FILE_LOG = LoggerFactory.getLogger("eva.audit.operation");
+    public static final String FAILURE_PREFIX = "【操作失败】";
+
+    // 独立使用日志组件时允许仅输出脱敏后的文件日志。
+    private final @Nullable BusinessLogRepository businessLogRepository;
+
+    /** 由宿主按需装配持久化实现。 */
+    public BusinessLogEventHandler(@Nullable BusinessLogRepository businessLogRepository) {
+        this.businessLogRepository = businessLogRepository;
+    }
+
+    /**
+     * 事务提交后异步保存业务日志。
+     *
+     * @param event 业务日志事件
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    @Async("log_task")
+    public void listenerCommit(BizLogEvent event) {
+        BizLogEntity entity = (BizLogEntity) event.getSource();
+        TenantLogContext.runWithTenant(entity.getTenantId(), () -> FILE_LOG.info("{}", JsonUtil.toJson(entity)));
+
+        // 装配存储后继续执行原有的持久化流程。
+        if (null != businessLogRepository) {
+            this.businessLogRepository.save(entity);
+        }
+    }
+
+    /**
+     * 事务回滚后为业务日志标记失败并异步保存。
+     *
+     * @param event 业务日志事件
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_ROLLBACK)
+    @Async("log_task")
+    public void listenerRollback(BizLogEvent event) {
+        BizLogEntity logEntity = (BizLogEntity) event.getSource();
+        if (logEntity == null) {
+            return;
+        }
+        logEntity.setSuccess(Boolean.FALSE);
+        logEntity.setDescription(FAILURE_PREFIX + logEntity.getDescription());
+        TenantLogContext.runWithTenant(logEntity.getTenantId(),
+                () -> FILE_LOG.info("{}", JsonUtil.toJson(logEntity)));
+
+        // 装配存储后继续执行原有的持久化流程。
+        if (null != businessLogRepository) {
+            this.businessLogRepository.save(logEntity);
+        }
+    }
+}

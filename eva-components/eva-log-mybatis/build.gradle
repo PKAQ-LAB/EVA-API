@@ -1,0 +1,8 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '业务日志和异常日志的数据库存储'
+
+dependencies {
+    implementation project(':eva-components:eva-data-mybatis')
+    implementation project(':eva-components:eva-log')
+}

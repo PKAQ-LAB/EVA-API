@@ -1,27 +1,22 @@
 # EVA-API 项目知识库
 
-当前认证、资源权限与数据权限的配置组合及兼容边界见 [安全能力组合](SECURITY_CAPABILITIES.md)。注册能力暂缓；安全能力仍在现有模块内部解耦，未新增四个 Gradle 模块。
-
-> 基于 GitNexus 索引（3851 个节点 / 8734 条关系 / 146 个功能簇 / 300 条执行流）整理。
-> 数据陈旧后请运行 `node .gitnexus/run.cjs analyze` 重新索引。
-
----
+当前模块与升级方式见 [README](../README.md)，依赖选取以 [构建清单](../settings.gradle) 为准。下文带日期的验收与执行流记录描述各自的历史版本。
 
 ## 1. 项目快照
 
 | 项 | 值 |
 |---|---|
-| GroupId / Version | `org.pkaq` / `1.1.1`（`1.<Spring Boot minor>.<Spring Boot patch>`） |
+| GroupId / Version | `org.pkaq` / `1.2.0.2`（本地开发版本） |
 | JDK | **Java 25**（`languageVersion = 25`，启用 `-parameters`） |
 | 构建 | Gradle 多模块 + `libs.versions.toml` 版本目录 |
-| 核心框架 | Spring Boot **4.1.1** + Spring Security |
-| ORM | MyBatis-Plus **3.5.17**（兼容 Spring Boot 4 starter） |
+| 核心框架 | Spring Boot **4.2.0** + Spring Security |
+| ORM | MyBatis-Plus **3.5.19**（兼容 Spring Boot 4 starter） |
 | 数据库 | PostgreSQL（业务、登录、业务日志和错误事件的权威存储） |
 | 缓存 | Redis（唯一共享缓存与安全状态存储） |
-| 鉴权 | JWT（Nimbus JOSE 10.9.1）+ 双 Token + 设备 ID |
+| 鉴权 | 默认 Spring Session Redis，JWT 按构建参数选择 |
 | 对象映射 | MapStruct **1.6.3**（`defaultComponentModel = spring`） |
-| 文件存储 | MinIO 9.0.3 / Ali OSS / FastDFS / 本地目录（Condition 切换） |
-| 接口文档 | SpringDoc **3.1.0** + Knife4j 4.5.0（`!prod` Profile） |
+| 文件存储 | MinIO 9.0.4 / Ali OSS / FastDFS / 本地目录（Condition 切换） |
+| 接口文档 | SpringDoc **3.2.1** + Knife4j 4.5.0（`!prod` Profile） |
 | License | TrueLicense 1.33（独立 server + 拦截器） |
 | 私服 | `http://dev.jm-sk.com:12081/` |
 
@@ -29,39 +24,11 @@
 
 ## 2. 模块拓扑
 
-```
-EVA-API (root)
-├── web-booter                          # 唯一启动入口（Spring Boot 主应用）
-│   └── org.pkaq.WebBooter
-│
-├── eva-core/                           # 框架级能力（无业务）
-│   ├── eva-core-common                 # MVC 基类、Properties、i18n、JWT 工具、ThreadUser
-│   ├── eva-core-log                    # 业务日志 / 错误日志契约与事件
-│   ├── eva-core-data-mybatis           # StdEntity/StdService/StdCtrl + 数据权限 + 多租户
-│   ├── eva-core-cache                  # Redis / 序列号生成
-│   ├── eva-core-upload                 # 多 Provider 文件上传 + 临时文件清理
-│   ├── eva-core-websocket              # WebSocket + 心跳调度
-│   └── eva-core-license                # License 校验拦截器（客户端）
-│
-├── eva-server/
-│   └── eva-license-server              # 独立启动：证书生成 / 校验服务
-│
-└── eva-web/                            # Web 整合层
-    ├── eva-web-core                    # 通用 Advice / Filter / Web Utils（CachedBody、Cookie、IP…）
-    ├── eva-web-auth-session            # 默认认证模块，使用 Spring Session Redis
-    ├── eva-web-auth-jwt                # 可选认证模块，使用 JWT AT/RT
-    └── eva-web-sys/
-        ├── eva-web-sys-domain          # BO / VO / Service 接口（仅契约）
-        └── eva-web-sys-service         # 实体 / Mapper / Service 实现 / Ctrl
-```
-
-构建配置要点（build.gradle）：
-
-- `subprojects` 统一 `java-library` + `maven-publish` + `signing`
-- 全项目编译开启 `-Amapstruct.defaultComponentModel=spring` —— 所有 MapStruct 转换器即 Spring Bean
-- 私服凭证已硬编码在 root `build.gradle`，迁移环境时需调整
-
----
+- eva-core 合并基础契约和通用实现。
+- eva-components 以技术能力分组。eva-web-mybatis 提供数据库控制器，eva-log-mybatis 实现日志存储，单独引入数据访问模块无需引入它们。
+- eva-auth 下两个协议共享 eva-auth-core 的授权、审核、查询与适配逻辑。
+- eva-modules 下的 eva-account 提供独立账号持久化，eva-sys 统一系统管理模型和实现。
+- eva-booter 装配默认应用，eva-server 提供独立许可服务。
 
 ## 3. 分层与命名约定（与 `.claude/CLAUDE.md` 一致）
 
@@ -80,22 +47,22 @@ EVA-API (root)
 
 ---
 
-## 4. eva-core 子模块详情
+## 4. 核心与基础组件
 
-### 4.1 `eva-core-common` —— 框架基石
-- **MVC 基类**：`Ctrl`、`Service`、`Entity`、`Convert`、`Response`、`PageVo`
-- **配置体系（`org.pkaq.core.properties`）**：所有配置以 `eva.*` 为前缀，根类是 [`EvaConfig`](../eva-core/eva-core-common/src/main/java/org/pkaq/core/properties/EvaConfig.java)，组合 `Auth`/`Jwt`/`Cookie`/`Cache`/`BizLog`/`ErrorLog`/`File`/`Page`/`Tenant`/`License`/`DataPermission`/`ResourcePermission`
-- **i18n**：`I18NConfig` + `I18NHelper` + `I18NInit`（`spring.messages.basename` 多文件聚合）
+### 4.1 `eva-core` —— 框架基石
+- **基础模型与契约**：`Service`、`Entity`、`Convert`、`Response`、`PageVo`
+- **配置体系（`org.pkaq.core.properties`）**：所有配置以 `eva.*` 为前缀，根类是 [`EvaConfig`](../eva-core/src/main/java/org/pkaq/core/properties/EvaConfig.java)，组合 `Auth`/`Jwt`/`Cookie`/`Cache`/`BizLog`/`ErrorLog`/`File`/`Page`/`Tenant`/`License`/`DataPermission`/`ResourcePermission`
+- **i18n**：`I18NHelper` + `I18NInit`（`spring.messages.basename` 多文件聚合）
 - **异常**：`BizException` + `BizAssert.newException(...)` + `Exceptions`
-- **JWT**：`JwtUtil`（签发、解析、Claims、密钥）
+- JWT 实现位于 eva-auth-jwt。
 - **线程上下文**：`ThreadUser` / `ThreadUserHelper`（请求维度的用户上下文，配合 TransmittableThreadLocal）
-- **响应增强**：`CommonResponseAdvice`、`ExceptionAdvice`、`JsonFilterAdvice` + `@JsonFilter`/`@Ignore`/`@NoRepeatSubmit`
+- HTTP 响应与异常处理由 eva-web 提供。
 - **工具类**：`SecureUtils`、`Snowflake`、`SpringUtils`、`DateUtils`、`Json/JacksonObjectMapper`、`Reflect*`、`FileUtils`、`Bean/Coll/Str/Array/Object/IO/Image/Net Utils`
 - **依赖来源**：`agent/transmittable-thread-local-2.12.6.jar`（JVM Agent，在启动脚本中通过 `-javaagent` 注入）
 
-### 4.2 `eva-core-data-mybatis` —— MyBatis-Plus 增强
+### 4.2 `eva-data-mybatis` —— MyBatis-Plus 增强
 - **标准基类**：`StdEntity`、`StdTreeEntity`、`StdMultiEntity`、`StdLineEntity`、`TreeEntity`
-- **标准 CRUD**：`StdService` / `StdTreeService` / `StdMultiService` / `StdActiveService` + 对应 `Std*Ctrl`
+- **标准 CRUD**：`StdService` / `StdTreeService` / `StdMultiService` / `StdActiveService`。对应的 `Std*Ctrl` 位于 eva-web-mybatis。
 - **配置**：`MybatisPlusConfig`（拦截器装配）、`MybatisMetaObjectHandler`（自动填充审计字段）
 - **数据权限**：`MybatisPlusPermissionConfig` + `MybatisPlusDataPermissionHandler` + `DataPermissionEnumm`
 - **多租户**：`CustomTenantLineHandler`
@@ -103,13 +70,13 @@ EVA-API (root)
 - **日志存储**：`PostgresBusinessLogRepository` / `PostgresErrorIncidentRepository` + PostgreSQL Mapper
 - **工具**：`PageResult`、`TreeHelper`
 
-### 4.3 `eva-core-cache` —— 缓存与序列号
+### 4.3 `eva-cache` —— 缓存与序列号
 - `RedisConfiguration` —— 唯一 `CacheManager` 与 Redis 序列化配置
 - `RedisIdempotencyStore` —— 基于 `SET NX + TTL` 的跨节点重复提交控制
 - `SequenceGenerator` + `SequenceRepository` + `RuleFunction` —— 规则化序列号
 - `RedisUtil` —— 业务侧统一 Redis 操作入口
 
-### 4.4 `eva-core-log` —— 日志域
+### 4.4 `eva-log` —— 日志域
 - **入口**：`@BizLog` 注解 + `BizLogAdvice` AOP 切面
 - **事件机制**：`LogEvent` / `BizLogEvent` + `BusinessLogEventHandler` + `LogAsyncConfig`（异步落地）
 - **权威存储**：业务日志固定由 `BusinessLogRepository` 写入 PostgreSQL，不提供存储实现切换。
@@ -117,32 +84,33 @@ EVA-API (root)
 - **完整堆栈**：仅输出到应用文件/stdout，由部署侧 Alloy 采集到 Loki，应用不引入 Loki 客户端。
 - **配置入口**：`eva.bizlog.enabled` 仅控制业务审计切面，存储方案不可切换。
 
-### 4.6 `eva-core-upload` —— 文件上传
+### 4.6 `eva-file` —— 文件上传
 - 控制器：`FileUploadCtrl`
 - **Provider（按 Condition 自动选择）**：MinIO / AliOSS / FastDFS / Nginx 目录 / 本地目录
 - MinIO 实现：`MinioConfig` / `MinioInit` / `MinIOFileUtil`
 - 调度：`DirTempFileCleanTask` —— 本地临时文件清理
 
-### 4.7 `eva-core-websocket`
+### 4.7 `eva-websocket`
 - `WebSocketConfig` + `WebSocketHandler` + `WebSocketSessionManager`
 - `HeartbeatTask` + `ScheduledConfig` —— 心跳与定时
 
-### 4.8 `eva-core-license`（客户端校验）
+### 4.8 `eva-license`（客户端校验）
 - `LicenseCheckInterceptor` 在 `WebConfigurer` 中注册
 - `LicenseVerify` + `LicenseManagerHolder`
 - 服务端 → 见 `eva-server/eva-license-server`
 
 ---
 
-## 5. eva-web 子模块详情
+## 5. Web、认证与系统管理
 
-### 5.1 `eva-web-core` —— 通用 Web 能力
+### 5.1 `eva-web` —— 通用 Web 能力
+- `Ctrl`、`I18NConfig`、`CommonResponseAdvice`、`ExceptionAdvice` 和 `FileProvider` 位于本组件。
 - `WebLogAdvice`、`NoRepeatSubmitAdvice`、`HttpExceptionAdvice`、`ErrorLogEnricher`
 - `CachedBodyFilter` + `CachedBodyHttpServletRequest`（多次读取 Body）
 - `RequestFilter`
-- `NoRepeatSubmitAdvice` 只依赖 `eva-core-contract` 的 `IIdempotencyStore`；默认 Redis 实现由宿主的 `eva-core-cache` 提供，`web-core` 不再直接依赖缓存模块。没有恢复 supporter 框架。
-- 默认首页 `/ -> doc.html` 属于应用装配，`IndexCtrl` 位于 `web-booter`，通用 Web 模块不携带应用首页。
-- Web 工具：`WebUtil`、`RequestUtil`、`ResponseUtil`、`HeaderUtil`、`CookieUtils`、`IpUtils`、`TokenUtils`、`CachedRequestUtil`
+- `NoRepeatSubmitAdvice` 只依赖 `eva-core` 的 `IIdempotencyStore`；默认 Redis 实现由宿主的 `eva-cache` 提供，按开关装配。
+- 默认首页 `/ -> doc.html` 属于应用装配，`IndexCtrl` 位于 `eva-booter`，通用 Web 模块不携带应用首页。
+- Web 工具：`WebUtil`、`RequestUtil`、`ResponseUtil`、`HeaderUtil`、`CookieUtils`、`IpUtils`、`CachedRequestUtil`
 
 ### 5.2 认证模块与权限
 - **Spring Security 装配**：`WebSecurityConfig` / `AuthenticationManagerConfig` / `PasswordEncoderBean`
@@ -152,25 +120,21 @@ EVA-API (root)
 - **动态权限**：`DynamicSecurityMetadataSource` + `DynamiclAccessDecisionManager`
 - **核心依赖边界**：`authentication` / `authorization` 只依赖 `spi` 接口与普通账号、角色快照；不得直接导入数据库实体、Mapper 或具体存储适配器。
 - **存储适配器**：`adapter.mybatis` 包含 `AuthUserService`、`AuthRolePermissionService`、`RoleResourceCacheService` 与持久化实体；`adapter.redis` 保存会话，`adapter.tenant` 实现 schema 路由。Gradle 模块仍包含这些适配器，MyBatis 构建依赖没有删除。
-- **Gradle 可见性**：`api` 保留公开签名所需的 `web-core` 与 Spring Security；缓存、日志、MyBatis 改为 `implementation`。这不代表物理拆分适配器，也不代表无数据库即可启动默认认证装配。直接使用适配器或日志、缓存类型的消费者必须显式声明对应依赖。
+- 协议通过 eva-auth-core 公开 Web 和 Security 类型，缓存和数据访问为内部依赖。
 - **OpenAPI AppKey 渠道**：`AppKeyAuthenticationFilter` + `SignatureValidator`；应用凭据查询与调用审计通过 SPI 对接适配器，不将 `AppCredentialEntity` 传入认证核心。
 - **在线用户**：`OnlineUserCtrl`
 - **错误码**：`AuthCodes`
 
-### 5.3 `eva-web-sys-domain` —— 系统域契约
-- 仅包含 BO/VO + Service 接口：`IDictService` / `IModuleService` / `IRoleService` / `ITenantService` / `IUserService` / `IUserRoleRefSerivce`
-- 业务域：dict / module / organization / post / role / tenant / user
-- **后续若拆分微服务，此模块即为对外契约**
+### 5.3 系统管理
 
-### 5.4 `eva-web-sys-service` —— 系统域实现
-- **业务子域**（按职责保留现有 domain/service 双层，user 域还含菜单、字典查询 `AuthCtrl`）：
+- eva-sys 按业务归组 Bo、Vo、服务接口、实现、控制器和持久化代码。仅在出现独立消费者时提取对外契约。
   - `dict` —— 数据字典（含 `@Dict` 注解 + `JacksonCodeSerializer` 自动翻译 + `DictCacheHelper` + `DictInit`）
   - `module` —— 菜单 / 资源（`ModuleEntity` + `ModuleResources`，含资源权限映射）
   - `organization` —— 组织机构（树形）
   - `post` —— 岗位（`PostUserEntity` 关联用户）
   - `role` —— 角色（`RoleResourceEntity` 关联资源、`RoleUserEntity` 关联用户）
   - `platform.tenant.ctrl` —— 平台租户、套餐和跨租户只读查看入口；HTTP 路径仍为 `/sys/tenant/**` 和 `/sys/platform/tenants/**`，模式及权限行为未变。
-  - `tenant` —— 平台租户持久化、套餐服务、schema 初始化和管理员创建的现有实现；本次不迁移共享 BO/VO、Service 接口或 Mapper/XML，避免扩大契约变更。
+  - `tenant` —— 平台租户持久化、套餐服务、schema 初始化和管理员创建的现有实现。
   - `user` —— 账号管理及 `/auth/fetchMenus`、`/auth/fetchDicts`；密码登录属于认证模块，不是此处的 `AuthCtrl`。
   - `notice` —— 通知
   - `log` —— 业务日志 / 错误日志查询 `BizLogCtrl` / `ErrorCtrl`
@@ -178,35 +142,20 @@ EVA-API (root)
 - **Web 配置**：`SysApiConfiguration`
 - **归属规则**：实例/租户用户、组织、岗位、角色、字典由系统域管理；租户开通、套餐授权上限和跨租户查看由平台入口承载。菜单与资源定义在 standalone 仍需可用，不整体搬到仅平台模块。当前是包级入口区分，不是两个独立 Gradle 模块，不能据此宣称业务隔离验收全部完成。
 
-### 5.5 2026-10-09 职责收口验证
+### 5.4 验证
 
-独立审查执行以下命令，未启动用户服务、浏览器或连接真实开发库：
+认证互斥、组件边界及隔离数据库验证见 [项目说明](../README.md)。历史验收仅适用于对应提交。
 
-```powershell
-$env:GRADLE_USER_HOME = 'C:\home\DevApp\cache\gradle'
-gradle.bat :eva-core:eva-core-common:test :eva-core:eva-core-contract:test :eva-core:eva-core-cache:test :eva-core:eva-core-data-mybatis:test :eva-core:eva-core-log:test :eva-web:eva-web-core:test :eva-web:eva-web-auth-session:test :eva-web:eva-web-auth-jwt:test :eva-web:eva-web-sys:eva-web-sys-service:test :eva-web:eva-web-auth-session:verifyAuthDependencyBoundary :eva-web:eva-web-auth-jwt:verifyAuthDependencyBoundary --no-daemon
-gradle.bat :web-booter:test --tests org.pkaq.app.doc.IndexCtrlTest --tests org.pkaq.app.doc.IdempotencyWiringTest --tests org.pkaq.sys.user.AccountProfileSplitMigrationPostgresTest --tests org.pkaq.sys.user.UserAccountProfileMapperPostgresTest --tests "*RegistrationAccountPostgresTest" --tests org.pkaq.sys.tenant.service.TenantPrivateAccountSchemaPostgresTest --tests org.pkaq.core.mybatis.tenant.TenantSchemaModePostgresTest --no-daemon
-gradle.bat build :web-booter:compileTestJava -x test --no-daemon
-```
+## 6. eva-booter & eva-server
 
-- 模块测试 201 项（common 9、cache 3、MyBatis 28、log 7、web-core 13、auth 89、sys-service 52）；启动模块定向测试 21 项（临时 PostgreSQL 17、首页 2、防重装配及代理 2），累计 222 项，失败、错误、跳过均为 0。构建和消费者测试代码编译通过。
-- MockMvc 实际请求 `/`、`/api/` 返回 302 与 `Location: doc.html`；Spring 防重代理两次请求业务仅执行一次，并核对 Redis 实现键前缀、哈希与 TTL。底层 Redis 客户端为 mock，未验证真实 Redis 部署。
-- 三个平台控制器迁移前后除 package/import/格式外保持一致；条件装配验证 standalone 无跨租户查看路由、platform 保留三个 GET 路由。旧路径编译类已移除。
-- GitNexus 索引滞后 9 提交；迁移前 impact 为 UNKNOWN，变更扫描将旧路径方法计入高风险链路，不能据此声称无影响。本轮以逐文件比对、编译和运行测试补证。
-- 该验证不等于全部系统管理 CRUD 与真实部署的端到端验收，也不证明默认认证装配已不依赖数据库或 Redis。
-
----
-
-## 6. web-booter & eva-server
-
-### 6.1 `web-booter`
-- **入口**：[`org.pkaq.WebBooter`](../web-booter/src/main/java/org/pkaq/WebBooter.java) —— `@SpringBootApplication` + `@EnableCaching` + `@ComponentScan("org.pkaq.*")`
+### 6.1 `eva-booter`
+- **入口**：[`org.pkaq.WebBooter`](../eva-booter/src/main/java/org/pkaq/WebBooter.java) —— `@SpringBootApplication` + `@EnableCaching` + `@ComponentScan("org.pkaq.*")`
 - **Swagger 分组**：`APIConfiguration`（访问中心 / Actuator / 全部接口）
 - **测试套件**：`BaseTest` + `TestCASE` + dict/module/org/role/user/auth `CtrlTest`
 
 ### 6.2 `eva-server/eva-license-server`（独立部署）
 - 入口：`LicenseBooter`
-- 用途：证书生成（`LicenseGenerator`）与验签（`LicenseVerify`），供客户端 `eva-core-license` 调用
+- 用途：证书生成（`LicenseGenerator`）与验签（`LicenseVerify`），供客户端 `eva-license` 调用
 
 ---
 
@@ -285,20 +234,20 @@ AuthCtrl.fetchMenus
 
 | 场景 | 文件 |
 |---|---|
-| 启动应用 | [WebBooter.java](../web-booter/src/main/java/org/pkaq/WebBooter.java) |
-| 添加配置项 | [EvaConfig.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/properties/EvaConfig.java) |
-| Web Security 装配 | [Session](../eva-web/eva-web-auth-session/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) · [JWT](../eva-web/eva-web-auth-jwt/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) |
-| JWT 工具 | [JwtUtil.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/jwt/JwtUtil.java) |
-| 登录入口 | [AuthCtrl.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/user/ctrl/AuthCtrl.java) |
-| 用户菜单 | [ModuleService.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/module/service/ModuleService.java) |
-| 通用 CRUD 基类 | [StdService.java](../eva-core/eva-core-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdService.java) / [StdCtrl.java](../eva-core/eva-core-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdCtrl.java) |
-| 树形 CRUD 基类 | [StdTreeService.java](../eva-core/eva-core-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdTreeService.java) / [StdTreeCtrl.java](../eva-core/eva-core-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdTreeCtrl.java) |
-| 数据字典使用 | [`@Dict`](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/dict/annotation/Dict.java) + [DictCacheHelper.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/sys/dict/cache/DictCacheHelper.java) + [JacksonCodeSerializer.java](../eva-web/eva-web-sys/eva-web-sys-service/src/main/java/org/pkaq/config/JacksonCodeSerializer.java) |
-| 业务日志注解 | [`@BizLog`](../eva-core/eva-core-log/src/main/java/org/pkaq/core/log/annotation/BizLog.java) + [BizLogAdvice.java](../eva-core/eva-core-log/src/main/java/org/pkaq/core/log/pointcut/BizLogAdvice.java) |
-| 异常 / 错误码 | [BizException.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/exception/BizException.java) + [BizAssert.java](../eva-core/eva-core-common/src/main/java/org/pkaq/core/exception/BizAssert.java) |
-| 文件上传 | [FileUploadCtrl.java](../eva-core/eva-core-upload/src/main/java/org/pkaq/core/upload/ctrl/FileUploadCtrl.java) + [FileProvider.java](../eva-core/eva-core-upload/src/main/java/org/pkaq/core/upload/provider/FileProvider.java) |
-| WebSocket | [WebSocketHandler.java](../eva-core/eva-core-websocket/src/main/java/org/pkaq/websocket/handler/WebSocketHandler.java) |
-| License 客户端 | [LicenseCheckInterceptor.java](../eva-core/eva-core-license/src/main/java/org/pkaq/core/license/LicenseCheckInterceptor.java) |
+| 启动应用 | [WebBooter.java](../eva-booter/src/main/java/org/pkaq/WebBooter.java) |
+| 添加配置项 | [EvaConfig.java](../eva-core/src/main/java/org/pkaq/core/properties/EvaConfig.java) |
+| Web Security 装配 | [Session](../eva-auth/eva-auth-session/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) · [JWT](../eva-auth/eva-auth-jwt/src/main/java/org/pkaq/core/auth/config/WebSecurityConfig.java) |
+| JWT 工具 | [JwtUtil.java](../eva-auth/eva-auth-jwt/src/main/java/org/pkaq/core/jwt/JwtUtil.java) |
+| 菜单与字典初始化 | [AuthCtrl.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/user/ctrl/AuthCtrl.java) |
+| 用户菜单 | [ModuleService.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/module/service/ModuleService.java) |
+| 通用 CRUD 基类 | [StdService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdService.java) / [StdCtrl.java](../eva-components/eva-web-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdCtrl.java) |
+| 树形 CRUD 基类 | [StdTreeService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdTreeService.java) / [StdTreeCtrl.java](../eva-components/eva-web-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdTreeCtrl.java) |
+| 数据字典使用 | [`@Dict`](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/dict/annotation/Dict.java) + [DictCacheHelper.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/dict/cache/DictCacheHelper.java) + [JacksonCodeSerializer.java](../eva-modules/eva-sys/src/main/java/org/pkaq/config/JacksonCodeSerializer.java) |
+| 业务日志注解 | [`@BizLog`](../eva-components/eva-log/src/main/java/org/pkaq/core/log/annotation/BizLog.java) + [BizLogAdvice.java](../eva-components/eva-log/src/main/java/org/pkaq/core/log/pointcut/BizLogAdvice.java) |
+| 异常 / 错误码 | [BizException.java](../eva-core/src/main/java/org/pkaq/core/exception/BizException.java) + [BizAssert.java](../eva-core/src/main/java/org/pkaq/core/exception/BizAssert.java) |
+| 文件上传 | [FileUploadCtrl.java](../eva-components/eva-file/src/main/java/org/pkaq/core/upload/ctrl/FileUploadCtrl.java) + [FileProvider.java](../eva-components/eva-web/src/main/java/org/pkaq/core/upload/provider/FileProvider.java) |
+| WebSocket | [WebSocketHandler.java](../eva-components/eva-websocket/src/main/java/org/pkaq/websocket/handler/WebSocketHandler.java) |
+| License 客户端 | [LicenseCheckInterceptor.java](../eva-components/eva-license/src/main/java/org/pkaq/core/license/LicenseCheckInterceptor.java) |
 | License 服务端 | [LicenseBooter.java](../eva-server/eva-license-server/src/main/java/org/pkaq/core/LicenseBooter.java) |
 | 版本目录 | [libs.versions.toml](../gradle/libs.versions.toml) |
 | 多模块装配 | [settings.gradle](../settings.gradle) |

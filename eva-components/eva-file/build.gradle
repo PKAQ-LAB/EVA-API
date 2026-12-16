@@ -1,0 +1,8 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '文件上传和存储实现'
+
+dependencies {
+    api project(':eva-components:eva-web')
+    implementation libs.minio
+}

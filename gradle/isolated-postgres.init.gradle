@@ -1,0 +1,51 @@
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+import java.time.format.DateTimeFormatter
+import java.time.ZoneOffset
+import java.time.Instant
+
+gradle.projectsEvaluated {
+    def host = rootProject.project(':eva-booter')
+    // 仅对指定的测试进程使用现有证据协议要求的 PostgreSQL 14.22。
+    def pg = rootProject.file(rootProject.providers.gradleProperty('evaPgTestJar').get())
+    if (!pg.isFile() || pg.name != 'embedded-postgres-binaries-windows-amd64-14.22.0.jar') {
+        throw new GradleException('请通过 -PevaPgTestJar 提供 Windows 版 PostgreSQL 14.22 测试二进制 JAR')
+    }
+    host.tasks.named('test') { t ->
+        def old = t.classpath
+        t.classpath = old.filter { !it.name.startsWith('embedded-postgres-binaries-windows-amd64-') }.plus(host.files(pg))
+        t.maxParallelForks = 1
+        t.systemProperty('junit.jupiter.execution.parallel.enabled', 'false')
+        t.doFirst {
+            def stamp = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(Instant.now())
+            def run = rootProject.file('.gradle/eva-jdbc/' + stamp + '-' + UUID.randomUUID().toString().substring(0,8)).canonicalFile
+            if (!run.mkdirs()) {
+                throw new GradleException('无法独占本轮验证目录')
+            }
+            // 从测试用例读取完整标签集，按运行目录隔离临时数据库、证据及其摘要。
+            def labels = [:]
+            def source = host.file('src/test/java/org/pkaq/test/PostgresInstanceEvidence.java').getText('UTF-8')
+            (source =~ /Map.entry\("([^"]+)", "([^"]+)"\)/).each { all,label,clazz -> labels[label] = clazz }
+            if (labels.size() != 12) {
+                throw new GradleException('请核对合成数据库实例的预期标签集')
+            }
+            def nonce = (UUID.randomUUID().toString()+UUID.randomUUID().toString()).replace('-','')
+            def evidence = new File(run,'pg/jdbc-evidence')
+            ['pg/tmp', 'pg/unpack', 'pg/jdbc-evidence'].each { dir ->
+                java.nio.file.Files.createDirectories(new File(run, dir).toPath())
+            }
+            def context = [version:'eva-pg-jdbc-v1',nonce:nonce,runRoot:run.path,evidenceDirectory:evidence.path,expectedLabels:labels]
+            def file = new File(run,'pg/jdbc-context.json')
+            file.setText(JsonOutput.toJson(context),'UTF-8')
+            def digest = HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance('SHA-256').digest(file.bytes))
+            new File(run,'sealed-control-files.json').setText(JsonOutput.toJson(['pg/jdbc-context.json':digest]),'UTF-8')
+            t.systemProperty('java.io.tmpdir', new File(run,'pg/tmp').path)
+            t.systemProperty('ot.epg.working-dir', new File(run,'pg/unpack').path)
+            t.systemProperty('pgJdbc.version',context.version)
+            t.systemProperty('pgJdbc.nonce',nonce)
+            t.systemProperty('pgJdbc.run',run.path)
+            t.systemProperty('pgJdbc.evidence',evidence.path)
+            println 'isolated PG run '+run
+        }
+    }
+}

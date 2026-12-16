@@ -1,0 +1,9 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '日志事件与记录接口'
+
+dependencies {
+    implementation project(':eva-core')
+    implementation libs.spring.tx
+    implementation libs.swagger.annotations
+}

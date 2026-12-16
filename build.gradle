@@ -6,18 +6,18 @@ plugins {
 
 allprojects {
     group = 'org.pkaq'
-    version = '1.2.0.1'
+    version = '1.2.0.2'
 }
 
 subprojects {
     apply plugin: 'java-library'
-	apply plugin: 'maven-publish'
+    apply plugin: 'maven-publish'
     apply plugin: 'signing'
 
     apply plugin: 'io.spring.dependency-management'
 
     // 同一应用只能有一套登录过滤器和认证端点，包含传递依赖的情形。
-    if (name in ['eva-web-auth-session', 'eva-web-auth-jwt']) {
+    if (name in ['eva-auth-session', 'eva-auth-jwt']) {
         [configurations.apiElements, configurations.runtimeElements].each { variant ->
             variant.outgoing.capability("${project.group}:${project.name}:${project.version}")
             variant.outgoing.capability("${project.group}:eva-user-authentication:${project.version}")
@@ -92,5 +92,36 @@ subprojects {
         testRuntimeOnly libs.junit.platform.launcher
 
      }
+
+    // 按运行时解析结果检查传递依赖，防止精简宿主重新带入整套平台。
+    def nonWeb = ['eva-core', 'eva-data-mybatis', 'eva-cache', 'eva-log', 'eva-log-mybatis', 'eva-account']
+    def forbidden = [] as Set
+    if (name in nonWeb) {
+        forbidden.addAll(['spring-web', 'spring-webmvc', 'jakarta.servlet-api', 'eva-web', 'eva-sys'])
+    }
+    if (name in nonWeb + ['eva-web', 'eva-web-mybatis', 'eva-sys']) {
+        forbidden.addAll(['eva-auth-session', 'eva-auth-jwt', 'eva-auth-core', 'eva-file', 'minio'])
+    }
+    if (name in ['eva-auth-core', 'eva-auth-session', 'eva-auth-jwt']) {
+        forbidden.add('eva-sys')
+    }
+    if (name == 'eva-data-mybatis') {
+        forbidden.addAll(['eva-account', 'eva-log-mybatis'])
+    }
+    if (!forbidden.empty) {
+        def runtime = configurations.runtimeClasspath
+        tasks.register('verifyModuleBoundary') {
+            group = 'verification'
+            description = '验证独立组件的运行时依赖边界'
+            inputs.files(runtime)
+            doLast {
+                def names = runtime.incoming.resolutionResult.allComponents.collect { it.moduleVersion?.name }
+                def leaks = forbidden.intersect(names)
+                if (!leaks.empty) {
+                    throw new GradleException("${path} 引入了不应依赖的模块 ${leaks}")
+                }
+            }
+        }
+    }
 }
 

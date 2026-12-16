@@ -1,0 +1,8 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '缓存与 Redis'
+
+dependencies {
+    implementation project(':eva-core')
+    api libs.cache, libs.redis
+}

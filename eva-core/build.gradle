@@ -1,1 +1,10 @@
-project.tasks.publish.enabled = false
+apply from: rootProject.file('publish.gradle')
+
+description = 'EVA 基础模型、上下文及工具'
+
+dependencies {
+    implementation libs.commons.lang
+    api libs.aop, libs.json, libs.jackson2.jsr310, libs.validation
+    // 基础模型只需要注解，不加载接口文档和 MVC 实现。
+    compileOnly libs.swagger.annotations
+}

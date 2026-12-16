@@ -25,21 +25,26 @@ Gradle 用户目录优先使用 `GRADLE_USER_HOME`，未设置时为用户主目
 
 依赖下载默认匿名；提供上述属性时会同时用于 Maven group 的认证。`mavenLocal()` 和 `mavenCentral()` 的原有解析顺序保留。
 
-发布脚本也兼容本机 `publish.gradle` 中的 `ext.nexusUsername` 和 `ext.nexusPassword`。选择这种本机保存方式时，含凭据的 `publish.gradle` 改动不得提交；文档和日志中不得记录真实凭据。此方式仅用于制品上传，依赖下载仍按上述用户级属性或匿名方式认证。
+发布仓库名为 `nexus`，Gradle 按仓库名读取上述两项属性。不要将凭据或签名私钥路径写入 `publish.gradle`。
 
 ## 预检和发布
 
 在项目根目录使用本机 Gradle：
 
 ```powershell
-# 仅查看发布计划，不编译、不上传。
+# 先在新的临时目录生成完整制品，检查 POM、Gradle 元数据和消费方构建。
+$repo = Join-Path $PWD ".gradle/release-check/$([guid]::NewGuid())"
+$uri = ([uri]$repo).AbsoluteUri
+gradle "-PnexusPublishUrl=$uri" publish --no-parallel --max-workers=1
+
+# 仅查看正式发布计划，不编译、不上传。
 gradle publish --dry-run --no-parallel --max-workers=1
 
 # 确认版本、目标仓库与凭据后才执行实际上传。
 gradle publish --no-parallel --max-workers=1
 ```
 
-本项目只有引入 `publish.gradle` 的库模块定义 `mavenJava` publication。`web-booter` 和 License Server 不会因此变成待发布的脚手架依赖。
+本项目只有引入 `publish.gradle` 的库模块定义 `mavenJava` publication。`eva-booter` 和 License Server 不会因此变成待发布的脚手架依赖。
 
 正式版本不要覆盖已发布的同版本制品；按仓库的部署策略处理重复版本，优先使用新的正式版本号，日常反复发布使用 `-SNAPSHOT` 版本。
 

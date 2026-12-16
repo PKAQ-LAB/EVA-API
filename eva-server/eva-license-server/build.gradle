@@ -15,7 +15,7 @@ description = """license"""
 dependencies {
     implementation libs.web
 
-    implementation project(":eva-core:eva-core-common"),
+    implementation project(":eva-core"),
                    libs.truelicense
 
 }

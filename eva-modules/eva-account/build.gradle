@@ -1,0 +1,7 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '账号创建和身份持久化'
+
+dependencies {
+    api project(':eva-components:eva-data-mybatis')
+}

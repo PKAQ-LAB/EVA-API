@@ -1,0 +1,65 @@
+apply plugin: "org.springframework.boot"
+
+project.tasks.publish.enabled = false
+
+jar {
+    enabled = true
+}
+
+// 选择一个认证实现，同时使用该实现对应的配置与宿主集成测试。
+def authProvider = providers.gradleProperty('evaAuth').getOrElse('session')
+if (!(authProvider in ['session', 'jwt'])) {
+    throw new GradleException('evaAuth 仅支持 session 或 jwt')
+}
+if (authProvider == 'jwt') {
+    // 两种构建包含同名配置文件，分别输出以免覆盖默认宿主的资源。
+    layout.buildDirectory.set(layout.projectDirectory.dir('build/jwt'))
+}
+def otherAuthProvider = authProvider == 'jwt' ? 'session' : 'jwt'
+sourceSets.test.java.exclude("**/auth/${otherAuthProvider}/**")
+
+tasks.named('processResources') {
+    inputs.property('evaAuth', authProvider)
+    exclude("config/eva/auth-${otherAuthProvider}.yaml")
+    filesMatching("config/eva/auth-${authProvider}.yaml") { details -> details.name = 'auth.yaml' }
+}
+
+bootJar {
+    mainClass = 'org.pkaq.WebBooter'
+    if (authProvider == 'jwt') {
+        archiveClassifier = 'jwt'
+    }
+}
+
+description = """web"""
+
+dependencies {
+
+    // 宿主测试直接使用缓存与日志实现，显式声明，不依赖认证模块的传递暴露。
+    testImplementation project(":eva-components:eva-cache"),
+                       project(":eva-components:eva-log"),
+                       project(":eva-components:eva-log-mybatis"),
+                       project(":eva-modules:eva-account"),
+                       libs.flywaypg
+
+    testImplementation(libs.embedded.postgres) {
+        exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-darwin-amd64"
+        exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-linux-amd64"
+        exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-linux-amd64-alpine"
+    }
+
+    implementation project(":eva-components:eva-data-mybatis")
+    implementation project(":eva-modules:eva-sys")
+    implementation project(":eva-auth:eva-auth-${authProvider}")
+    runtimeOnly project(":eva-components:eva-file")
+    runtimeOnly libs.postgre
+
+    implementation libs.springdocui,
+                   libs.prometheus,
+                   libs.actuator,
+                   libs.knife4j.ui
+
+    if (project.hasProperty('dev')) {
+        runtimeOnly libs.dev.tools
+    }
+}

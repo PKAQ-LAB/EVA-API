@@ -1,0 +1,9 @@
+apply from: rootProject.file('publish.gradle')
+
+description = '授权许可校验'
+
+dependencies {
+    implementation project(':eva-core')
+    implementation libs.web
+    api libs.truelicense
+}

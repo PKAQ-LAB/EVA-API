@@ -1,0 +1,8 @@
+apply from: rootProject.file('publish.gradle')
+
+description = 'WebSocket 服务'
+
+dependencies {
+    implementation project(':eva-core')
+    implementation libs.websocket
+}

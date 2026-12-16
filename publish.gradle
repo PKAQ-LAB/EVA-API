@@ -1,10 +1,8 @@
-ext.'signing.keyId' = 'AE4240A5'
-ext.'signing.password' = 'sai18109'
-ext.'signing.secretKeyRingFile' = 'D:/key/maven_publish_secret.gpg'
-
-ext.ARTIFACTORY_USER = 'admin'
-ext.ARTIFACTORY_PASSWORD = '7u8i9o0p'
-ext.ARTIFACTORY_CONTEXTURL = 'http://114.246.241.186:12081/repository/jm-gradle/'
+def nexusBaseUrl = providers.gradleProperty('nexusBaseUrl')
+        .getOrElse('http://dev.jm-sk.com:12081').replaceAll('/+$', '')
+def repositoryName = version.toString().endsWith('-SNAPSHOT') ? 'maven-snapshots' : 'maven-releases'
+def nexusPublishUrl = providers.gradleProperty('nexusPublishUrl')
+        .getOrElse("${nexusBaseUrl}/repository/${repositoryName}/")
 
 //#GAV
 ext.GROUP = 'org.pkaq'
@@ -92,21 +90,21 @@ publishing {
             }
         }
     }
-    // 定义发布到哪里
     repositories {
         maven {
-            url = ARTIFACTORY_CONTEXTURL
-            // 这里就是之前在issues.sonatype.org注册的账号
-            allowInsecureProtocol = true
-            credentials {
-                username ARTIFACTORY_USER
-                password ARTIFACTORY_PASSWORD
+            name = 'nexus'
+            url = uri(nexusPublishUrl)
+            allowInsecureProtocol = url.scheme == 'http'
+            // 仅上传时读取用户级凭据，本地预检仓库不需要认证。
+            if (url.scheme != 'file') {
+                credentials(PasswordCredentials)
             }
         }
     }
 }
 
-signing {
-    sign publishing.publications.mavenJava
-//    sign configurations.archives
+if (providers.gradleProperty('evaSigningEnabled').map { it.toBoolean() }.getOrElse(false)) {
+    signing {
+        sign publishing.publications.mavenJava
+    }
 }

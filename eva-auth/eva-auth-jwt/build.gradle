@@ -1,0 +1,15 @@
+if (project.file('../../publish.gradle').exists()) {
+    apply from: '../../publish.gradle'
+}
+
+project.description = 'EVA JWT authentication'
+
+dependencies {
+    api project(':eva-auth:eva-auth-core')
+
+    // 协议模块独立装配凭据、会话存储和登录审计。
+    implementation libs.jwt
+    implementation project(':eva-components:eva-cache')
+    implementation project(':eva-components:eva-log')
+    implementation project(':eva-components:eva-data-mybatis')
+}

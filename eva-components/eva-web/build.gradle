@@ -1,0 +1,8 @@
+apply from: rootProject.file('publish.gradle')
+
+description = 'EVA Web 与接口文档'
+
+dependencies {
+    api project(':eva-core')
+    api libs.servlet.api, libs.web, libs.springdoc
+}
