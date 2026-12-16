@@ -31,8 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/sys/tenant/package")
 @RequiredArgsConstructor
 public class TenantPackageCtrl extends Ctrl {
+    // 租户套餐维护服务
     private final TenantPackageService tenantPackageService;
 
+    /**
+     * 核验套餐唯一性。
+     * 按套餐标识检查是否与其他记录冲突。
+     */
     @PostMapping("/checkUnique")
     @Operation(summary = "校验套餐编码/名称唯一性")
     public Response<Object> checkUnique(@RequestBody TenantPackageAoeBo bo) {
@@ -40,6 +45,10 @@ public class TenantPackageCtrl extends Ctrl {
         return exists ? failure(CommonCodes.DUPLICATE_CODE_ERROR) : success();
     }
 
+    /**
+     * 查询授权套餐。
+     * 按管理条件筛选可见的套餐配置。
+     */
     @GetMapping("/list")
     @Operation(summary = "分页查询租户套餐")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了租户套餐列表[{0}]", args = {"param:0"})
@@ -47,6 +56,10 @@ public class TenantPackageCtrl extends Ctrl {
         return success(this.tenantPackageService.list(queryBo));
     }
 
+    /**
+     * 查看授权套餐详情。
+     * 按编号读取套餐及其资源选择。
+     */
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID查询租户套餐")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了租户套餐详情[{0}]", args = {"param:0"})
@@ -55,6 +68,10 @@ public class TenantPackageCtrl extends Ctrl {
         return success(this.tenantPackageService.get(id));
     }
 
+    /**
+     * 保存授权套餐。
+     * 核对基本信息及资源范围后同步关联配置。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增/编辑租户套餐")
     @BizLog(operateType = BizLogCodes.EDIT, description = "编辑了租户套餐[{0}]", args = {"param:0"})
@@ -63,6 +80,10 @@ public class TenantPackageCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 提交套餐删除请求。
+     * 将目标编号交由服务校验引用关系。
+     */
     @PostMapping("/del")
     @Operation(summary = "批量删除租户套餐")
     @BizLog(operateType = BizLogCodes.DELETE, description = "删除了租户套餐[{0}]", args = {"param:0"})
@@ -72,6 +93,10 @@ public class TenantPackageCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 变更套餐可用性。
+     * 核对内置保护和现有引用后应用锁定设置。
+     */
     @PostMapping("/switch")
     @Operation(summary = "切换租户套餐冻结状态")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "切换了租户套餐冻结状态[{0}]", args = {"param:0"})

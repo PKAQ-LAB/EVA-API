@@ -35,10 +35,12 @@ import java.util.Map;
 @RequestMapping("/sys/dictionary")
 @RequiredArgsConstructor
 public class DictCtrl extends Ctrl {
+    // 字典管理服务
     private final DictService service;
 
     /**
      * 根据类型从缓存中获取字典项。
+     * 将字典编码交给查询服务并返回对应明细映射。
      *
      * @param code 字典类型
      * @return 字典项
@@ -52,6 +54,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 获取字典列表。
+     * 按当前用户可见范围返回已分类的主字典。
      *
      * @return 字典列表
      */
@@ -65,6 +68,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 校验字典值是否属于指定字典。
+     * 确认非空选项值属于指定类型的有效编码集合。
      *
      * @param type 字典类型
      * @param value 字典值
@@ -81,6 +85,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 根据 ID 获取字典。
+     * 根据指定条件读取主项及明细，附带只读状态。
      *
      * @param id 字典 ID
      * @return 字典详情
@@ -101,6 +106,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 根据编码获取字典。
+     * 校验编码非空后构造详情查询条件。
      *
      * @param code 字典编码
      * @return 字典详情
@@ -110,6 +116,7 @@ public class DictCtrl extends Ctrl {
     @Operation(summary = "根据编码获取字典")
     public Response<DictViewVo> getDictByCode(@Parameter(name = "code", description = "字典编码")
                                               @PathVariable("code") String code) {
+        // 按编码读取字典时拒绝空白编码
         if (StrUtils.isBlank(code)) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -121,6 +128,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 校验字典编码唯一性。
+     * 按来源和当前主项标识识别其他字典的同名编码。
      *
      * @param bo 字典参数
      * @return 响应结果
@@ -135,6 +143,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 根据 ID 删除字典。
+     * 检查主项编号后进入受权限控制的删除流程。
      *
      * @param id 字典 ID
      * @return 响应结果
@@ -151,6 +160,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 新增或编辑字典。
+     * 将主项与明细一并交给字典服务校验保存。
      *
      * @param dictEntity 字典参数
      * @return 响应结果
@@ -166,6 +176,7 @@ public class DictCtrl extends Ctrl {
 
     /**
      * 切换字典锁定状态。
+     * 校验维护权限并排除禁止更改的字典。
      *
      * @param param 字典 ID 集合
      * @return 响应结果

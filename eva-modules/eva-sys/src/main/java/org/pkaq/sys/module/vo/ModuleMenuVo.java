@@ -52,10 +52,18 @@ public class ModuleMenuVo {
     @Schema(description = "子菜单")
     private List<ModuleMenuVo> children;
 
+    /**
+     * 返回菜单节点键。
+     * 提供前端识别和选中菜单所需的稳定标识。
+     */
     public Long getKey() {
         return this.id;
     }
 
+    /**
+     * 返回菜单匹配方式。
+     * 向路由说明当前菜单是否要求完整路径匹配。
+     */
     public Boolean getExact() {
         return this.isleaf;
     }

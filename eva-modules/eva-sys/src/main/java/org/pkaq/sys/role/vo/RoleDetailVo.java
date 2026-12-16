@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.vo.StdVo;
 
 /**
+ * 返回角色基础资料及当前数据范围。
  * @author PKAQ
  */
 @EqualsAndHashCode(callSuper = true)

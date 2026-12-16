@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.pkaq.core.exception.BizAssert;
 
 /**
+ * 定义登录、认证失效与授权校验的业务错误码。
  * @author PKAQ
  */
 @Getter
@@ -37,11 +38,20 @@ public enum AuthCodes implements BizAssert {
     REGISTRATION_DUPLICATE_ACCOUNT("账号已存在", "0x000-00028"),
     REGISTRATION_INVALID_NICKNAME("昵称不超过64个字符且不得包含控制字符", "0x000-00029");
 
+    // 业务提示消息模板
     @Getter
     private final String msg;
+
+    // 业务响应码
     private final String code;
+
+    // 国际化消息编码前缀
     private final String prefix = "auth";
 
+    /**
+     * 保存业务错误的对外定义。
+     * 将提示文本与稳定错误码配对，供异常处理和国际化使用。
+     */
     AuthCodes(String msg, String code) {
         this.msg = msg;
         this.code = code;

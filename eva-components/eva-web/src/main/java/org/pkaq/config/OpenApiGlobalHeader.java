@@ -16,6 +16,10 @@ import java.util.Arrays;
 @Component
 public class OpenApiGlobalHeader {
 
+    /**
+     * 为接口文档添加公共请求头。
+     * 为接口文档中的请求补充公共请求头描述。
+     */
     @Bean
     public OpenApiCustomizer customerGlobalHeaderOpenApiCustomiser() {
         return openApi -> openApi.getPaths().values().stream().flatMap(pathItem -> pathItem.readOperations().stream())

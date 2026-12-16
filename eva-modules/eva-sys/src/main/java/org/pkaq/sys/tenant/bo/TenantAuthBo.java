@@ -14,6 +14,7 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class TenantAuthBo {
+    // 待调整授权的租户 ID
     @NotNull
     private Long id;
 

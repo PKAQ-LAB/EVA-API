@@ -18,11 +18,17 @@ import java.io.IOException;
 @Component
 @RequiredArgsConstructor
 public class HeartbeatTask {
+    // WebSocket 会话服务
     private final WebSocketService webSocketService;
 
+    /**
+     * 向在线客户端发送心跳。
+     * 存在已登记会话时才发起心跳广播。
+     */
     @Scheduled(cron = "0/2 * * * * *")
     public void run() {
         try {
+            // 没有在线连接时无需广播心跳
             if (WebSocketSessionManager.list().size() > 0) {
                 webSocketService.broadcastMsg("HeartBeat:" + System.currentTimeMillis() + "");
             }

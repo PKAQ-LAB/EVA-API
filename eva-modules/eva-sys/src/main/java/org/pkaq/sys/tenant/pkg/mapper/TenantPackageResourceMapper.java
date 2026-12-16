@@ -14,5 +14,9 @@ import java.util.Set;
  */
 @Mapper
 public interface TenantPackageResourceMapper extends BaseMapper<TenantPackageResourceEntity> {
+    /**
+     * 读取套餐包含的资源。
+     * 按套餐编号获取现有资源授权集合。
+     */
     Set<Long> selectAuthorizedResourceIds(@Param("packageId") Long packageId);
 }

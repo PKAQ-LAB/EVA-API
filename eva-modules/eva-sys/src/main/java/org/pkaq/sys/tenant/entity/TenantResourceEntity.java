@@ -13,7 +13,9 @@ import org.apache.ibatis.type.Alias;
 @Alias("tenantResource")
 @TableName("SYS_TENANT_RESOURCE")
 public class TenantResourceEntity {
+    // 数据所属租户 ID
     private Long tenantId;
 
+    // 授权资源 ID
     private Long resourceId;
 }

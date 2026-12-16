@@ -24,11 +24,13 @@ import java.util.Set;
  * @author S.PKAQ
  */
 public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTreeEntity> {
+    // 主记录数据访问接口
     @Autowired
     public M mapper;
 
     /**
      * 查询结构树
+     * 将 mapper.listTree 的结果作为本次调用的返回值。
      *
      * @return
      */
@@ -36,8 +38,13 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         return this.mapper.listTree(entity);
     }
 
+    /**
+     * 保存树节点。
+     * 依据节点是否已有主键选择新增或更新路径。
+     */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void merge(T entity) {
+        // 没有节点主键时进入新增流程
         if (entity.getId() == null) {
             this.mapper.insert(entity);
         } else {
@@ -47,6 +54,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 根据ID批量删除
+     * 根据目标节点和下级关系检查删除条件。
      *
      * @param ids
      * @return
@@ -59,6 +67,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
         List<T> leafList = this.mapper.selectList(oew);
 
+        // 存在关联叶节点时先处理其删除约束
         if (CollUtils.isNotEmpty(leafList)) {
             List<Object> list = CollUtils.getFieldValues(leafList, "parentName");
             String name = CollUtils.join(list, ",");
@@ -73,6 +82,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 新增/编辑一条信息
+     * 比对旧节点与新上级，维护节点路径及父级的叶子状态。
      *
      * @param entity 要 新增/编辑 的对象
      */
@@ -80,6 +90,8 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         Long orgId = entity.getId();
         // 获取上级节点
         Long pid = entity.getPid();
+
+        // 非根节点需要从上级继承路径信息
         if (null != pid && pid != 0) {
             // 查询新父节点信息
             T parent = this.get(pid);
@@ -90,6 +102,8 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         } else {
             // 父节点为空, 根节点 设置为非叶子\
             pid = null;
+
+            // 已有节点沿用自身编号补齐路径
             if (null != entity.getId() && entity.getId() != 0) {
                 entity.setPath(entity.getId() + "");
             }
@@ -103,6 +117,8 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         // 如果更换了父节点 重新确定原父节点的 leaf属性，以及所修改节点的orders属性
         if (null != orginNode && !Objects.equals(pid, orginNode.getPid())) {
             int brothers = this.mapper.countPrantLeaf(orgId) - 1;
+
+            // 原父级没有其他子项时恢复叶节点状态
             if (brothers < 1) {
                 orginNode.setIsleaf(true);
                 this.update(orginNode);
@@ -110,6 +126,8 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         }
         //如果是新增且orders属性为空则设置orders属性
         T oldOrgin = null;
+
+        // 新增节点时单独准备同级定位条件
         if (null == entity.getId() || entity.getId() == 0) {
             LambdaQueryWrapper<T> orderQuery = new LambdaQueryWrapper<>();
             orderQuery.eq(T::getPid, pid);
@@ -134,6 +152,10 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
     }
 
     // 父节点信息有修改 刷新子节点相关数据
+    /**
+     * 刷新子节点。
+     * 在父节点信息变化后刷新受影响的下级节点。
+     */
     public void refreshChild(T entity, T origin) {
         // 刷新子节点名称
         this.mapper.updateChildParentName(entity.getName(), entity.getId());
@@ -143,6 +165,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 根据ID更新
+     * 结合变更前的节点信息决定是否刷新下级数据。
      *
      * @param entity
      */
@@ -153,6 +176,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 根据ID获取一条
+     * 将 mapper.selectById 的结果作为本次调用的返回值。
      *
      * @param id ID
      * @return
@@ -163,10 +187,12 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 交换两个orders值
+     * 以相邻节点的排序值调整展示顺序。
      *
      * @param entity 进行交换的两个实体
      */
     public void swtich(T[] entity) {
+        // 逐个处理需要切换状态的组织节点
         for (T org : entity) {
             this.mapper.updateById(org);
         }
@@ -174,6 +200,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 切换可用状态 - 级联操作
+     * 按节点标识更新目标状态。
      *
      * @param entity
      */
@@ -183,6 +210,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
 
     /**
      * 查询符合条件的结果条数
+     * 将 mapper.selectCount 的结果作为本次调用的返回值。
      *
      * @param entity
      * @return

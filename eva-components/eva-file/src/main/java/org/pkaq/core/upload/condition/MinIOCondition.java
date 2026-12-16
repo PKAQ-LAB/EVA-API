@@ -10,6 +10,10 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
  */
 @Conditional(MinIOCondition.class)
 public class MinIOCondition implements Condition {
+    /**
+     * 检查是否匹配分钟输入输出条件。
+     * 根据当前上传配置判断是否启用对应存储实现。
+     */
     @Override
     public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
         String cacheType = context.getEnvironment().getProperty("eva.file.type");

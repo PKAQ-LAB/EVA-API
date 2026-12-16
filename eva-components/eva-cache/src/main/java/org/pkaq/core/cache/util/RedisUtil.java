@@ -19,10 +19,12 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class RedisUtil {
 
+    // Redis 数据访问模板
     private final RedisTemplate<Object, Object> redisTemplate;
 
     /**
      * 设置 String 类型 key-value
+     * 通过 Redis 的 set 操作处理缓存键对应的值。
      *
      * @param key
      * @param value
@@ -33,6 +35,7 @@ public class RedisUtil {
 
     /**
      * 获取 String 类型 key-value
+     * 通过 Redis 的 get 操作处理缓存键对应的值。
      *
      * @param key
      * @return
@@ -42,8 +45,12 @@ public class RedisUtil {
     }
 
     /**
+     * 读取对象值。
+     * 通过 Redis 的 get 操作处理缓存键对应的值。
+     *
      * @param key
      * @return
+     *
      */
     public Object getObjectValue(String key) {
         return redisTemplate.opsForValue().get(key);
@@ -51,6 +58,7 @@ public class RedisUtil {
 
     /**
      * 模糊查询
+     * 通过 Redis 的 keys 操作处理目标缓存键。
      *
      * @param key
      * @return
@@ -61,6 +69,7 @@ public class RedisUtil {
 
     /**
      * 模糊查询
+     * 先按模式查找键，再读取匹配条目的值。
      *
      * @param key
      * @return
@@ -78,6 +87,7 @@ public class RedisUtil {
 
     /**
      * 模糊查询
+     * 从返回键中移除缓存前缀，并解析存储的业务数据。
      *
      * @param key
      * @return
@@ -93,6 +103,7 @@ public class RedisUtil {
             k = k.substring(subIndex);
             Object value = this.getObjectValue(item + "");
 
+            // 对字符串形式的缓存值执行反序列化
             if (null != value && value instanceof String) {
                 map.put(k, JsonUtil.parse(String.valueOf(value), Map.class));
             } else {
@@ -105,6 +116,7 @@ public class RedisUtil {
 
     /**
      * 使用游标按缓存条目前缀读取数据，避免阻塞 Redis 的 KEYS 命令。
+     * 遍历匹配键并去掉前缀，过滤扫描期间已失效的值。
      *
      * @param cacheName 缓存名称
      * @param entryPrefix 缓存条目前缀，空字符串表示全部条目
@@ -121,13 +133,19 @@ public class RedisUtil {
         try (Cursor<Object> cursor = this.redisTemplate.scan(options)) {
             cursor.forEachRemaining(item -> {
                 String storedKey = String.valueOf(item);
+
+                // 忽略不属于本次扫描前缀的键
                 if (!storedKey.startsWith(cachePrefix)) {
                     return;
                 }
                 Object value = this.getObjectValue(storedKey);
+
+                // 文本值需要先恢复为业务对象
                 if (value instanceof String text) {
                     result.put(storedKey.substring(cachePrefix.length()), JsonUtil.parse(text, Map.class));
-                } else if (value != null) {
+                }
+                // 保留仍存在的缓存条目，跳过扫描期间已过期的值
+                else if (value != null) {
                     result.put(storedKey.substring(cachePrefix.length()), value);
                 }
             });
@@ -137,6 +155,7 @@ public class RedisUtil {
 
     /**
      * 设置 String 类型 key-value 并添加过期时间 (毫秒单位)
+     * 通过 Redis 的 set 操作处理缓存键对应的值。
      *
      * @param key
      * @param value
@@ -148,6 +167,7 @@ public class RedisUtil {
 
     /**
      * 设置 String 类型 key-value 并添加过期时间 (分钟单位)
+     * 通过 Redis 的 set 操作处理缓存键对应的值。
      *
      * @param key
      * @param value
@@ -160,6 +180,7 @@ public class RedisUtil {
 
     /**
      * 设置 String 类型 key-value 并添加过期时间 (分钟单位)
+     * 通过 Redis 的 set 操作处理缓存键对应的值。
      *
      * @param key
      * @param value
@@ -184,6 +205,7 @@ public class RedisUtil {
 
     /**
      * 批量添加 key-value (重复的键会覆盖)
+     * 通过 Redis 的 multiSet 操作处理缓存键对应的值。
      *
      * @param keyAndValue
      */
@@ -228,6 +250,7 @@ public class RedisUtil {
 
     /**
      * 给一个指定的 key 值附加过期时间
+     * 按指定时长及时间单位刷新目标键的生存期限。
      *
      * @param key
      * @param time
@@ -240,6 +263,7 @@ public class RedisUtil {
 
     /**
      * 移除指定key 的过期时间
+     * 保留原有键值，仅移除自动过期时间。
      *
      * @param key
      * @return
@@ -251,6 +275,7 @@ public class RedisUtil {
 
     /**
      * 获取指定key 的过期时间
+     * 使用目标键读取 Redis 维护的剩余时长。
      *
      * @param key
      * @return
@@ -261,6 +286,7 @@ public class RedisUtil {
 
     /**
      * 修改 key
+     * 通过原键定位条目并为其指定新名称。
      *
      * @param key
      */
@@ -270,6 +296,7 @@ public class RedisUtil {
 
     /**
      * 删除 key-value
+     * 通过 Redis 的 delete 操作处理目标缓存键。
      *
      * @param key
      * @return
@@ -282,6 +309,7 @@ public class RedisUtil {
 
     /**
      * 添加 Hash 键值对
+     * 通过 Redis 的 put 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -304,6 +332,7 @@ public class RedisUtil {
 
     /**
      * 添加 hash 键值对. 不存在的时候才添加
+     * 通过 Redis 的 putIfAbsent 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -316,6 +345,7 @@ public class RedisUtil {
 
     /**
      * 删除指定 hash 的 HashKey
+     * 通过 Redis 的 delete 操作处理哈希字段。
      *
      * @param key
      * @param hashKeys
@@ -327,6 +357,7 @@ public class RedisUtil {
 
     /**
      * 给指定 hash 的 hashkey 做增减操作
+     * 通过 Redis 的 increment 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -339,6 +370,7 @@ public class RedisUtil {
 
     /**
      * 给指定 hash 的 hashkey 做增减操作
+     * 通过 Redis 的 increment 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -351,6 +383,7 @@ public class RedisUtil {
 
     /**
      * 获取指定 key 下的 hashkey
+     * 通过 Redis 的 get 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -363,6 +396,7 @@ public class RedisUtil {
 
     /**
      * 获取 key 下的 所有  hashkey 和 value
+     * 通过 Redis 的 entries 操作处理哈希字段。
      *
      * @param key
      * @return
@@ -373,6 +407,7 @@ public class RedisUtil {
 
     /**
      * 验证指定 key 下 有没有指定的 hashkey
+     * 通过 Redis 的 hasKey 操作处理哈希字段。
      *
      * @param key
      * @param hashKey
@@ -384,6 +419,7 @@ public class RedisUtil {
 
     /**
      * 获取 key 下的 所有 hashkey 字段名
+     * 通过 Redis 的 keys 操作处理哈希字段。
      *
      * @param key
      * @return
@@ -395,6 +431,7 @@ public class RedisUtil {
 
     /**
      * 获取指定 hash 下面的 键值对 数量
+     * 通过 Redis 的 size 操作处理哈希字段。
      *
      * @param key
      * @return
@@ -407,6 +444,7 @@ public class RedisUtil {
 
     /**
      * 指定 list 从左入栈
+     * 通过 Redis 的 leftPush 操作处理列表元素。
      *
      * @param key
      * @return 当前队列的长度
@@ -441,6 +479,7 @@ public class RedisUtil {
 
     /**
      * 指定 list 从右入栈
+     * 通过 Redis 的 rightPush 操作处理列表元素。
      *
      * @param key
      * @return 当前队列的长度
@@ -476,6 +515,7 @@ public class RedisUtil {
 
     /**
      * 根据下标获取值
+     * 通过 Redis 的 index 操作处理列表元素。
      *
      * @param key
      * @param index
@@ -488,6 +528,7 @@ public class RedisUtil {
 
     /**
      * 获取列表指定长度
+     * 通过 Redis 的 size 操作处理列表元素。
      *
      * @param key
      * @param index
@@ -500,6 +541,7 @@ public class RedisUtil {
 
     /**
      * 获取列表 指定范围内的所有值
+     * 通过 Redis 的 range 操作处理列表元素。
      *
      * @param key
      * @param start
@@ -513,6 +555,7 @@ public class RedisUtil {
 
     /**
      * 删除 key 中 值为 value 的 count 个数.
+     * 通过 Redis 的 remove 操作处理列表元素。
      *
      * @param key
      * @param count
@@ -526,6 +569,7 @@ public class RedisUtil {
 
     /**
      * 删除 列表 [start,end] 以外的所有元素
+     * 通过 Redis 的 trim 操作处理列表元素。
      *
      * @param key
      * @param start
@@ -538,6 +582,7 @@ public class RedisUtil {
 
     /**
      * 将 key 右出栈,并左入栈到 key2
+     * 通过 Redis 的 rightPopAndLeftPush 操作处理列表元素。
      *
      * @param key  右出栈的列表
      * @param key2 左入栈的列表
@@ -552,6 +597,7 @@ public class RedisUtil {
 
     /**
      * 添加 set 元素
+     * 通过 Redis 的 add 操作处理集合成员。
      *
      * @param key
      * @param values
@@ -563,6 +609,7 @@ public class RedisUtil {
 
     /**
      * 获取两个集合的差集
+     * 通过 Redis 的 difference 操作处理集合成员。
      *
      * @param key
      * @param otherkey
@@ -574,6 +621,7 @@ public class RedisUtil {
 
     /**
      * 获取 key 和 集合  collections 中的 key 集合的差集
+     * 通过 Redis 的 difference 操作处理集合成员。
      *
      * @param key
      * @return
@@ -584,6 +632,7 @@ public class RedisUtil {
 
     /**
      * 将  key 与 otherkey 的差集 ,添加到新的 newKey 集合中
+     * 通过 Redis 的 differenceAndStore 操作处理集合成员。
      *
      * @param key
      * @param otherkey
@@ -596,6 +645,7 @@ public class RedisUtil {
 
     /**
      * 将 key 和 集合  collections 中的 key 集合的差集 添加到  newkey 集合中
+     * 通过 Redis 的 differenceAndStore 操作处理集合成员。
      *
      * @param key
      * @param otherKeys
@@ -608,6 +658,7 @@ public class RedisUtil {
 
     /**
      * 删除一个或多个集合中的指定值
+     * 通过 Redis 的 remove 操作处理集合成员。
      *
      * @param key
      * @param values
@@ -619,11 +670,14 @@ public class RedisUtil {
 
     /**
      * 根据key通配符批量删除 如 key:*
+     * 通过 Redis 的 keys 操作处理目标缓存键。
      *
      * @param prex
      */
     public void remove(String prex) {
         Set<Object> keys = redisTemplate.keys(prex);
+
+        // 有匹配键时才发出批量删除请求
         if (null != keys && !keys.isEmpty()) {
             redisTemplate.delete(keys);
         }
@@ -631,6 +685,7 @@ public class RedisUtil {
 
     /**
      * 随机移除一个元素,并返回出来
+     * 通过 Redis 的 pop 操作处理集合成员。
      *
      * @param key
      * @return
@@ -641,6 +696,7 @@ public class RedisUtil {
 
     /**
      * 随机获取一个元素
+     * 通过 Redis 的 randomMember 操作处理集合成员。
      *
      * @param key
      * @return
@@ -651,6 +707,7 @@ public class RedisUtil {
 
     /**
      * 随机获取指定数量的元素,同一个元素可能会选中两次
+     * 通过 Redis 的 randomMembers 操作处理集合成员。
      *
      * @param key
      * @param count
@@ -662,6 +719,7 @@ public class RedisUtil {
 
     /**
      * 随机获取指定数量的元素,去重(同一个元素只能选择两一次)
+     * 通过 Redis 的 distinctRandomMembers 操作处理集合成员。
      *
      * @param key
      * @param count
@@ -673,6 +731,7 @@ public class RedisUtil {
 
     /**
      * 将 key 中的 value 转入到 destKey 中
+     * 通过 Redis 的 move 操作处理集合成员。
      *
      * @param key
      * @param value
@@ -685,6 +744,7 @@ public class RedisUtil {
 
     /**
      * 无序集合的大小
+     * 通过 Redis 的 size 操作处理集合成员。
      *
      * @param key
      * @return
@@ -695,6 +755,7 @@ public class RedisUtil {
 
     /**
      * 判断 set 集合中 是否有 value
+     * 通过 Redis 的 isMember 操作处理集合成员。
      *
      * @param key
      * @param value
@@ -706,6 +767,7 @@ public class RedisUtil {
 
     /**
      * 返回 key 和 othere 的并集
+     * 通过 Redis 的 union 操作处理集合成员。
      *
      * @param key
      * @param otherKey
@@ -717,6 +779,7 @@ public class RedisUtil {
 
     /**
      * 返回 key 和 otherKeys 的并集
+     * 通过 Redis 的 union 操作处理集合成员。
      *
      * @param key
      * @param otherKeys key 的集合
@@ -728,6 +791,7 @@ public class RedisUtil {
 
     /**
      * 将 key 与 otherKey 的并集,保存到 destKey 中
+     * 通过 Redis 的 unionAndStore 操作处理集合成员。
      *
      * @param key
      * @param otherKey
@@ -740,6 +804,7 @@ public class RedisUtil {
 
     /**
      * 将 key 与 otherKey 的并集,保存到 destKey 中
+     * 通过 Redis 的 unionAndStore 操作处理集合成员。
      *
      * @param key
      * @param otherKeys
@@ -752,6 +817,7 @@ public class RedisUtil {
 
     /**
      * 返回集合中所有元素
+     * 通过 Redis 的 members 操作处理集合成员。
      *
      * @param key
      * @return
@@ -764,6 +830,7 @@ public class RedisUtil {
 
     /**
      * 添加 ZSet 元素
+     * 通过 Redis 的 add 操作处理有序集合成员及分值。
      *
      * @param key
      * @param value
@@ -789,6 +856,7 @@ public class RedisUtil {
 
     /**
      * Zset 删除一个或多个元素
+     * 通过 Redis 的 remove 操作处理有序集合成员及分值。
      *
      * @param key
      * @param values
@@ -800,6 +868,7 @@ public class RedisUtil {
 
     /**
      * 对指定的 zset 的 value 值 , socre 属性做增减操作
+     * 通过 Redis 的 incrementScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param value
@@ -812,6 +881,7 @@ public class RedisUtil {
 
     /**
      * 获取 key 中指定 value 的排名(从0开始,从小到大排序)
+     * 通过 Redis 的 rank 操作处理有序集合成员及分值。
      *
      * @param key
      * @param value
@@ -823,6 +893,7 @@ public class RedisUtil {
 
     /**
      * 获取 key 中指定 value 的排名(从0开始,从大到小排序)
+     * 通过 Redis 的 reverseRank 操作处理有序集合成员及分值。
      *
      * @param key
      * @param value
@@ -834,6 +905,7 @@ public class RedisUtil {
 
     /**
      * 获取索引区间内的排序结果集合(从0开始,从小到大,带上分数)
+     * 通过 Redis 的 rangeWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param start
@@ -846,6 +918,7 @@ public class RedisUtil {
 
     /**
      * 获取索引区间内的排序结果集合(从0开始,从小到大,只有列名)
+     * 通过 Redis 的 range 操作处理有序集合成员及分值。
      *
      * @param key
      * @param start
@@ -858,6 +931,7 @@ public class RedisUtil {
 
     /**
      * 获取分数范围内的 [min,max] 的排序结果集合 (从小到大,只有列名)
+     * 通过 Redis 的 rangeByScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -870,6 +944,7 @@ public class RedisUtil {
 
     /**
      * 获取分数范围内的 [min,max] 的排序结果集合 (从小到大,集合带分数)
+     * 通过 Redis 的 rangeByScoreWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -882,6 +957,7 @@ public class RedisUtil {
 
     /**
      * 返回 分数范围内 指定 count 数量的元素集合, 并且从 offset 下标开始(从小到大,不带分数的集合)
+     * 通过 Redis 的 rangeByScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -896,6 +972,7 @@ public class RedisUtil {
 
     /**
      * 返回 分数范围内 指定 count 数量的元素集合, 并且从 offset 下标开始(从小到大,带分数的集合)
+     * 通过 Redis 的 rangeByScoreWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -910,6 +987,7 @@ public class RedisUtil {
 
     /**
      * 获取索引区间内的排序结果集合(从0开始,从大到小,只有列名)
+     * 通过 Redis 的 reverseRange 操作处理有序集合成员及分值。
      *
      * @param key
      * @param start
@@ -922,6 +1000,7 @@ public class RedisUtil {
 
     /**
      * 获取索引区间内的排序结果集合(从0开始,从大到小,带上分数)
+     * 通过 Redis 的 reverseRangeWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param start
@@ -934,6 +1013,7 @@ public class RedisUtil {
 
     /**
      * 获取分数范围内的 [min,max] 的排序结果集合 (从大到小,集合不带分数)
+     * 通过 Redis 的 reverseRangeByScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -946,6 +1026,7 @@ public class RedisUtil {
 
     /**
      * 获取分数范围内的 [min,max] 的排序结果集合 (从大到小,集合带分数)
+     * 通过 Redis 的 reverseRangeByScoreWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -958,6 +1039,7 @@ public class RedisUtil {
 
     /**
      * 返回 分数范围内 指定 count 数量的元素集合, 并且从 offset 下标开始(从大到小,不带分数的集合)
+     * 通过 Redis 的 reverseRangeByScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -972,6 +1054,7 @@ public class RedisUtil {
 
     /**
      * 返回 分数范围内 指定 count 数量的元素集合, 并且从 offset 下标开始(从大到小,带分数的集合)
+     * 通过 Redis 的 reverseRangeByScoreWithScores 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -986,6 +1069,7 @@ public class RedisUtil {
 
     /**
      * 返回指定分数区间 [min,max] 的元素个数
+     * 通过 Redis 的 count 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -998,6 +1082,7 @@ public class RedisUtil {
 
     /**
      * 返回 zset 集合数量
+     * 通过 Redis 的 size 操作处理有序集合成员及分值。
      *
      * @param key
      * @return
@@ -1008,6 +1093,7 @@ public class RedisUtil {
 
     /**
      * 获取指定成员的 score 值
+     * 通过 Redis 的 score 操作处理有序集合成员及分值。
      *
      * @param key
      * @param value
@@ -1019,6 +1105,7 @@ public class RedisUtil {
 
     /**
      * 删除指定索引位置的成员,其中成员分数按( 从小到大 )
+     * 通过 Redis 的 removeRange 操作处理有序集合成员及分值。
      *
      * @param key
      * @param start
@@ -1031,6 +1118,7 @@ public class RedisUtil {
 
     /**
      * 删除指定 分数范围 内的成员 [main,max],其中成员分数按( 从小到大 )
+     * 通过 Redis 的 removeRangeByScore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param min
@@ -1043,6 +1131,7 @@ public class RedisUtil {
 
     /**
      * key 和 other 两个集合的并集,保存在 destKey 集合中, 列名相同的 score 相加
+     * 通过 Redis 的 unionAndStore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param otherKey
@@ -1055,6 +1144,7 @@ public class RedisUtil {
 
     /**
      * key 和 otherKeys 多个集合的并集,保存在 destKey 集合中, 列名相同的 score 相加
+     * 通过 Redis 的 unionAndStore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param otherKeys
@@ -1067,6 +1157,7 @@ public class RedisUtil {
 
     /**
      * key 和 otherKey 两个集合的交集,保存在 destKey 集合中
+     * 通过 Redis 的 intersectAndStore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param otherKey
@@ -1079,6 +1170,7 @@ public class RedisUtil {
 
     /**
      * key 和 otherKeys 多个集合的交集,保存在 destKey 集合中
+     * 通过 Redis 的 intersectAndStore 操作处理有序集合成员及分值。
      *
      * @param key
      * @param otherKeys

@@ -14,6 +14,10 @@ public final class TenantRoutingOrder {
     /** schema 路由在事务建立后执行。 */
     public static final int SCHEMA_ROUTING = Ordered.LOWEST_PRECEDENCE - 90;
 
+    /**
+     * 初始化租户路由顺序。
+     * 限制外部实例化，调用方通过静态入口使用这些能力。
+     */
     private TenantRoutingOrder() {
     }
 }

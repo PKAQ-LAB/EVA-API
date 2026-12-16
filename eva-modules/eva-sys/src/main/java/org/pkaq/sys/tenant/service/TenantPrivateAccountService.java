@@ -22,11 +22,15 @@ import java.util.Set;
 public class TenantPrivateAccountService {
     private static final long ROOT_PID = 0L;
 
+    // 数据库查询模板
     private final JdbcTemplate jdbcTemplate;
+
+    // 目标租户独立数据库模式执行器
     private final TargetTenantExecutor targetTenantExecutor;
 
     /**
      * 初始化租户根组织和管理员账号。
+     * 在租户私有模式建立根组织并关联首个管理账号。
      *
      * @param tenantId 租户ID
      * @param adminId 管理员ID
@@ -62,12 +66,20 @@ public class TenantPrivateAccountService {
         });
     }
 
+    /**
+     * 查询租户管理员账号。
+     * 在目标租户数据源内定位已有管理身份。
+     */
     public String findAdministratorAccount(Long tenantId, Long adminId) {
         return targetTenantExecutor.execute(tenantId, () -> jdbcTemplate.query("""
                 SELECT ACCOUNT FROM SYS_ACCOUNT WHERE ID = ? AND COALESCE(DELETED, 0) = 0
                 """, resultSet -> resultSet.next() ? resultSet.getString(1) : null, adminId));
     }
 
+    /**
+     * 更新租户全部账号权限版本。
+     * 在私有账号表递增版本并返回受影响用户集合。
+     */
     public Set<Long> incrementAllPermVersions(Long tenantId) {
         return targetTenantExecutor.execute(tenantId, () -> {
             Set<Long> userIds = activeUserIds();
@@ -79,6 +91,10 @@ public class TenantPrivateAccountService {
         });
     }
 
+    /**
+     * 落实租户账号上限。
+     * 定位超出授权人数的账号并在目标租户内限制其使用。
+     */
     public Set<Long> enforceUserLimit(Long tenantId, Long adminId, int userLimit) {
         return targetTenantExecutor.execute(tenantId, () -> {
             int limit = Math.max(userLimit, 0);
@@ -88,6 +104,8 @@ public class TenantPrivateAccountService {
                     ORDER BY UTC_CREATE ASC NULLS FIRST, ID ASC
                     OFFSET ?
                     """, Long.class, adminId, limit);
+
+            // 逐个处理超过租户用户上限的账号
             for (Long userId : overflow) {
                 jdbcTemplate.update("""
                         UPDATE SYS_ACCOUNT SET FROZEN = 1, PERM_VER = COALESCE(PERM_VER, 0) + 1
@@ -98,6 +116,10 @@ public class TenantPrivateAccountService {
         });
     }
 
+    /**
+     * 逻辑删除租户内账号。
+     * 在私有模式标记账号失效并保留受影响编号。
+     */
     public Set<Long> softDeleteTenantAccounts(Long tenantId) {
         return targetTenantExecutor.execute(tenantId, () -> {
             Set<Long> userIds = activeUserIds();
@@ -114,6 +136,10 @@ public class TenantPrivateAccountService {
         });
     }
 
+    /**
+     * 收回租户内越界授权。
+     * 将各角色资源与平台允许集合比较，返回被调整的角色。
+     */
     public Set<Long> pruneRoleResources(Long tenantId, Set<Long> allowedResourceIds) {
         return targetTenantExecutor.execute(tenantId, () -> {
             Set<Long> roleIds = new HashSet<>(jdbcTemplate.queryForList("""
@@ -121,7 +147,10 @@ public class TenantPrivateAccountService {
                     """, Long.class));
             List<Long> granted = jdbcTemplate.queryForList(
                     "SELECT DISTINCT RESOURCE_ID FROM SYS_ROLERES_REF", Long.class);
+
+            // 逐项复核租户角色已持有的资源
             for (Long resourceId : granted) {
+                // 收回超出租户最新授权范围的资源关系
                 if (!allowedResourceIds.contains(resourceId)) {
                     jdbcTemplate.update("DELETE FROM SYS_ROLERES_REF WHERE RESOURCE_ID = ?", resourceId);
                 }
@@ -130,10 +159,18 @@ public class TenantPrivateAccountService {
         });
     }
 
+    /**
+     * 获取租户有效账号编号。
+     * 切换到指定租户后查询当前仍有效的账号。
+     */
     public Set<Long> listActiveUserIds(Long tenantId) {
         return targetTenantExecutor.execute(tenantId, this::activeUserIds);
     }
 
+    /**
+     * 读取本地有效账号集合。
+     * 在已切换的数据源中排除删除记录并汇总编号。
+     */
     private Set<Long> activeUserIds() {
         return new HashSet<>(jdbcTemplate.queryForList("""
                 SELECT ID FROM SYS_ACCOUNT WHERE COALESCE(DELETED, 0) = 0

@@ -29,8 +29,13 @@ import java.time.Duration;
 @Conditional(DirFileCondition.class)
 public class DirTempFileCleanTask implements SchedulingConfigurer {
 
+    // 文件上传实现
     private final FileProvider fileUploadProvider;
 
+    /**
+     * 配置任务。
+     * 将临时上传目录的清理任务加入调度器。
+     */
     @Override
     public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
 

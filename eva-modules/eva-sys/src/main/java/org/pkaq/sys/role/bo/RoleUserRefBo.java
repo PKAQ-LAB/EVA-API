@@ -7,6 +7,7 @@ import org.pkaq.core.mvc.bo.Bo;
 import java.util.List;
 
 /**
+ * 表示角色授权操作涉及的用户关联。
  * @author PKAQ
  */
 @Data

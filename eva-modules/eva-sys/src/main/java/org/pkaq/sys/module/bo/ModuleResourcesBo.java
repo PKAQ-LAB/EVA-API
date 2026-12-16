@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.vo.Vo;
 
 /**
+ * 接收模块维护时提交的资源配置。
  * @author PKAQ
  */
 @Data
@@ -13,6 +14,7 @@ import org.pkaq.core.mvc.vo.Vo;
 @EqualsAndHashCode(callSuper = false)
 public class ModuleResourcesBo implements Vo {
 
+    // 模块资源 ID
     private Long id;
 
     @Schema(description = "模块id")
@@ -24,10 +26,14 @@ public class ModuleResourcesBo implements Vo {
     @Schema(description = "前端操作key，可空；read仅表示详情")
     private String actionKey;
 
+    // 请求是否显式提交了按钮权限键
     @com.fasterxml.jackson.annotation.JsonIgnore
     private boolean actionKeySubmitted;
 
-    /** 区分旧客户端省略与显式清空操作key。 */
+    /**
+     * 区分旧客户端省略与显式清空操作key。
+     * 按模块资源键规则整理传入值。
+     */
     public void setActionKey(String actionKey) {
         this.actionKey = actionKey;
         this.actionKeySubmitted = true;

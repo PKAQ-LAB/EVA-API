@@ -12,5 +12,6 @@ import java.util.Set;
  */
 @Data
 public class SingleArray<T> implements Serializable {
+    // 请求传入的参数
     private Set<T> param;
 }

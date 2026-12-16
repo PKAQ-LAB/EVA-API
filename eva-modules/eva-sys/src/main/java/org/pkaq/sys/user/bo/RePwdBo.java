@@ -7,12 +7,14 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.bo.Bo;
 
 /**
+ * 接收账号密码变更操作的参数。
  * @author PKAQ
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Schema(title = "用户创建Bo")
 public class RePwdBo implements Bo {
+    // 乐观锁版本号
     private int revision;
 
     @Schema(description = "原始密码")

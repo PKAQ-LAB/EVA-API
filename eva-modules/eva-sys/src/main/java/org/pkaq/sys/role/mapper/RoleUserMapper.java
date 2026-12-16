@@ -20,6 +20,7 @@ public interface RoleUserMapper extends BaseMapper<RoleUserEntity> {
 
     /**
      * 根据用户id获取角色id列表
+     * 从账号角色关系读取关联编号。
      *
      * @param id
      * @return

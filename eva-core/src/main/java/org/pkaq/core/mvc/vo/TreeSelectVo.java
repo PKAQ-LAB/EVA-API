@@ -11,32 +11,24 @@ import java.util.List;
  */
 @Data
 public class TreeSelectVo {
-    /**
-     * 全树唯一
-     **/
+    // 全树唯一
     private String key;
-    /**
-     * 显示名称
-     **/
+
+    // 显示名称
     private String title;
-    /**
-     * 节点值
-     **/
+
+    // 节点值
     private String value;
-    /**
-     * 是否叶子
-     **/
+
+    // 是否叶子
     private boolean isLeaf;
-    /**
-     * 路径
-     **/
+
+    // 路径
     private String path;
-    /**
-     * 上级节点id
-     **/
+
+    // 上级节点id
     private String pid;
-    /**
-     * 子节点
-     **/
+
+    // 子节点
     private List<TreeSelectVo> children;
 }

@@ -15,7 +15,9 @@ import org.apache.ibatis.type.Alias;
 @TableName("SYS_ROLEUSER_REF")
 @EqualsAndHashCode()
 public class RoleUserEntity {
+    // 分配给用户的角色 ID
     private Long roleId;
 
+    // 用户账号 ID
     private Long userId;
 }

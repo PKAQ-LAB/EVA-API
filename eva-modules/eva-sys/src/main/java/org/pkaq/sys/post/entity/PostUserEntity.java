@@ -30,24 +30,27 @@ import java.time.LocalDateTime;
 @TableName("SYS_POSTUSER_REF")
 @EqualsAndHashCode(callSuper = false)
 public class PostUserEntity implements Entity {
+    // 记录主键
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 
+    // 关联的岗位 ID
     @NotNull
     private Long postId;
 
+    // 用户账号 ID
     @NotNull
     private Long userId;
 
-    /** 授权人 ID */
+    // 授权人 ID
     @TableField(fill = FieldFill.INSERT)
     private Long createId;
 
-    /** 授权人 */
+    // 授权人
     @TableField(fill = FieldFill.INSERT, jdbcType = JdbcType.VARCHAR)
     private String createBy;
 
-    /** 授权时间 */
+    // 授权时间
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime utcCreate;
 }

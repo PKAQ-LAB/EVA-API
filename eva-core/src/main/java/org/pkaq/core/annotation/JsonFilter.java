@@ -3,6 +3,7 @@ package org.pkaq.core.annotation;
 import java.lang.annotation.*;
 
 /**
+ * 声明响应序列化前需要排除的字段路径。
  * @author PKAQ
  */
 @Target(ElementType.METHOD)

@@ -9,6 +9,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
+ * 在应用启动时准备文件存储桶。
  * @author PKAQ
  */
 @Slf4j
@@ -21,10 +22,13 @@ public class MinioInit implements CommandLineRunner {
     private static final String STORAGE = "_storage";
     private static final String THUMBNAIL_NAME = "thumbnail_";
     private static final String DRAFT = "draft";
+
+    // MinIO 文件操作工具
     private final MinIOFileUtil minIOFileUtil;
 
     /**
      * 初始化存储桶
+     * 应用启动时检查业务所需的存储桶。
      *
      * @param args
      * @throws Exception

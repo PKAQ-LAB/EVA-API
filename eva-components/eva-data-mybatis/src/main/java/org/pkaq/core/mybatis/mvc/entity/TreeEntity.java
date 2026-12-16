@@ -68,22 +68,42 @@ public class TreeEntity implements Entity {
     @Schema(description = "鍥介檯鍖栭潰鍖呭睉")
     private String locale;
 
+    /**
+     * 生成菜单的国际化资源键。
+     * 将路径分隔符替换为点并添加 menu 前缀，路径为空时返回空串。
+     */
     public String getLocale() {
         return StrUtils.isNotBlank(this.path) ? "menu" + this.path.replaceAll("/", ".") : "";
     }
 
+    /**
+     * 读取键。
+     * 使用节点主键作为树中稳定的标识。
+     */
     public Long getKey() {
         return this.getId();
     }
 
+    /**
+     * 读取精确值。
+     * 返回节点的叶子标记，供树结构匹配使用。
+     */
     public Boolean getExact() {
         return this.isleaf;
     }
 
+    /**
+     * 读取子节点。
+     * 无子项时返回空值，避免客户端把叶节点识别为分组。
+     */
     public List<TreeEntity> getChildren() {
         return children == null || children.size() < 1 ? null : children;
     }
 
+    /**
+     * 读取原始子节点。
+     * 保留子节点集合原值，供组装树时直接操作。
+     */
     public List<TreeEntity> getOriginChildren() {
         return children;
     }

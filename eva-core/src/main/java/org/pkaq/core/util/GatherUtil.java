@@ -14,6 +14,7 @@ public class GatherUtil {
 
     /**
      * 将一个集合转换为一个映射，其中映射的键是通过指定的函数从集合元素中派生的。
+     * 依据调用方传入的取值规则组织键和值，空输入生成空映射。
      *
      * @param from    要转换的源集合。如果集合为空或为null，则返回一个空的映射。
      * @param keyFunc 提取每个集合元素的键的函数。
@@ -22,6 +23,7 @@ public class GatherUtil {
      * @return 返回一个映射，其中键是通过给定的函数从集合元素中提取的，值为集合中的元素本身。
      */
     public static <T, K> Map<K, T> convertMap(Collection<T> from, Function<T, K> keyFunc) {
+        // 没有源记录时返回可直接写入的空映射
         if (CollUtils.isEmpty(from)) {
             return new HashMap<>();
         }
@@ -30,6 +32,7 @@ public class GatherUtil {
 
     /**
      * 将一个集合转换为一个映射，其中映射的键和值分别通过指定的函数从集合元素中派生。
+     * 依据调用方传入的取值规则组织键和值，空输入生成空映射。
      *
      * @param from      要转换的源集合。如果集合为空或为null，则返回一个空的映射。
      * @param keyFunc   提取每个集合元素的键的函数。
@@ -40,6 +43,7 @@ public class GatherUtil {
      * @return 返回一个映射，其中键和值通过给定的函数从集合元素中提取。
      */
     public static <T, K, V> Map<K, V> convertMap(Collection<T> from, Function<T, K> keyFunc, Function<T, V> valueFunc) {
+        // 无可用元素时省去键值转换
         if (CollUtils.isEmpty(from)) {
             return new HashMap<>();
         }
@@ -60,6 +64,7 @@ public class GatherUtil {
      * @return 返回一个映射，其中键和值通过给定的函数从集合元素中提取，并处理键冲突。
      */
     public static <T, K, V> Map<K, V> convertMap(Collection<T> from, Function<T, K> keyFunc, Function<T, V> valueFunc, BinaryOperator<V> mergeFunction) {
+        // 输入为空时无需分组
         if (CollUtils.isEmpty(from)) {
             return new HashMap<>();
         }
@@ -81,6 +86,7 @@ public class GatherUtil {
      * @return 返回一个映射，其中键和值通过给定的函数从集合元素中提取，并处理键冲突和映射的实现类型。
      */
     public static <T, K, V> Map<K, V> convertMap(Collection<T> from, Function<T, K> keyFunc, Function<T, V> valueFunc, BinaryOperator<V> mergeFunction, Supplier<? extends Map<K, V>> supplier) {
+        // 空集合不生成任何索引项
         if (CollUtils.isEmpty(from)) {
             return new HashMap<>();
         }
@@ -89,6 +95,7 @@ public class GatherUtil {
 
     /**
      * 将一个集合转换为一个列表，列表的元素通过指定的函数从集合元素中派生。
+     * 筛选from、func中的有效项，再将命中的记录转换为目标结构。
      *
      * @param from 要转换的源集合。如果集合为空或为null，则返回一个空的列表。
      * @param func 提取每个集合元素的值的函数。
@@ -97,6 +104,7 @@ public class GatherUtil {
      * @return 返回一个列表，其中的元素通过给定的函数从集合元素中提取，并过滤掉空值。
      */
     public static <T, U> List<U> convertList(Collection<T> from, Function<T, U> func) {
+        // 没有转换来源时返回空列表
         if (CollUtils.isEmpty(from)) {
             return new ArrayList<>();
         }
@@ -105,6 +113,7 @@ public class GatherUtil {
 
     /**
      * 将一个集合转换为一个集合（Set），集合的元素通过指定的函数从集合元素中派生。
+     * 筛选from、func中的有效项，再将命中的记录转换为目标结构。
      *
      * @param from 要转换的源集合。如果集合为空或为null，则返回一个空的集合。
      * @param func 提取每个集合元素的值的函数。
@@ -113,6 +122,7 @@ public class GatherUtil {
      * @return 返回一个集合，其中的元素通过给定的函数从集合元素中提取，并过滤掉空值。
      */
     public static <T, U> Set<U> convertSet(Collection<T> from, Function<T, U> func) {
+        // 没有可去重的元素时返回空集合
         if (CollUtils.isEmpty(from)) {
             return new HashSet<>();
         }

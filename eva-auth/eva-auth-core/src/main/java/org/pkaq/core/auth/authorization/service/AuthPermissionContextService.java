@@ -33,18 +33,27 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AuthPermissionContextService {
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 用户权限快照查询接口
     private final IPermissionSnapshotQuery permissionQuery;
+
+    // 租户认证数据路由器
     private final ITenantAuthRouter tenantRouter;
+
+    // 账号档案查询接口
     private final IAccountProfileQuery profileQuery;
 
     /**
      * 仅管理权限应用加载可选管理资料，纯认证不读取资料表。
+     * 仅在权限功能需要时按租户读取账号档案。
      * @param accountId 账号编号
      * @param tenantId 可信租户编号
      * @return 可选资料
      */
     public AccountProfileSnapshot findProfile(long accountId, long tenantId) {
+        // 无需权限上下文时省略用户档案查询
         if (!isPermissionContextRequired()) {
             return null;
         }
@@ -53,6 +62,10 @@ public class AuthPermissionContextService {
                 : profileQuery.findProfile(accountId);
     }
 
+    /**
+     * 判断是否加载权限上下文。
+     * 资源或数据权限任一开启即需要查询。
+     */
     private boolean isPermissionContextRequired() {
         return evaConfig.getResourcePermission().isEnable() || evaConfig.getDataPermission().isEnable()
                 || evaConfig.isPlatformMode();
@@ -60,11 +73,13 @@ public class AuthPermissionContextService {
 
     /**
      * 仅在启用功能权限、数据权限或平台能力时读取角色。
+     * 按租户查询有效角色，纯认证场景跳过加载。
      * @param userId 用户编号
      * @param tenantId 可信租户编号
      * @return 角色快照
      */
     public List<RoleSnapshot> findRoles(long userId, long tenantId) {
+        // 无需权限上下文时不加载角色
         if (!isPermissionContextRequired()) {
             return List.of();
         }
@@ -76,6 +91,7 @@ public class AuthPermissionContextService {
 
     /**
      * 构建当前用户快照，数据范围仅在数据权限启用时解析。
+     * 组合账号、角色、档案及数据范围供本次请求复用。
      *
      * @param userId 用户编号
      * @param tenantId 租户编号
@@ -100,6 +116,8 @@ public class AuthPermissionContextService {
                 ? scopedRoles.stream()
                 .map(role -> new ThreadUser.DataScope(role.getDataScope(), parseOrgIds(role.getDataOrgIds()))).toList()
                 : List.of();
+
+        // 存在指定岗位范围时批量核对登录人的岗位资格
         if (evaConfig.getDataPermission().isEnable()
                 && roles.stream().anyMatch(role -> role != null && "0006".equals(role.getDataScope()))) {
             Map<Long, List<Long>> eligible;
@@ -111,8 +129,12 @@ public class AuthPermissionContextService {
                 // 资格来源不可验证时只撤去0006贡献，不记录配置或回退其它来源。
                 eligible = Map.of();
             }
+
+            // 按角色顺序把岗位资格对应到各自的数据范围
             for (int index = 0; index < scopedRoles.size(); index++) {
                 RoleSnapshot role = scopedRoles.get(index);
+
+                // 仅指定岗位角色使用实际命中的岗位授权
                 if (role != null && "0006".equals(role.getDataScope())) {
                     ThreadUser.DataScope scope = dataScopes.get(index);
                     List<Long> posts = eligible == null ? null : eligible.get(role.getId());
@@ -131,7 +153,12 @@ public class AuthPermissionContextService {
                 .setCapabilities(platformAdmin ? Set.of(PlatformCapabilities.TENANT_INSPECT) : Set.of());
     }
 
+    /**
+     * 解析指定组织范围。
+     * 拆分部门编号并排除空白与非法值。
+     */
     private List<Long> parseOrgIds(String value) {
+        // 未指定组织时返回空的组织范围
         if (null == value || value.isBlank()) {
             return List.of();
         }
@@ -139,6 +166,10 @@ public class AuthPermissionContextService {
                 .map(this::parsePositiveLong).filter(Objects::nonNull).distinct().toList();
     }
 
+    /**
+     * 校验数据范围编号。
+     * 只采纳可解析的正整数，避免无效编号参与过滤。
+     */
     private Long parsePositiveLong(String value) {
         try {
             long identifier = Long.parseLong(value);

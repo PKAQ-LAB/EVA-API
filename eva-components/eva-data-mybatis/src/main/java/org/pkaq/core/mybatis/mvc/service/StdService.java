@@ -31,19 +31,23 @@ import java.util.Set;
  * @author S.PKAQ
  */
 public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
+    // 主记录数据访问接口
     @Autowired
     protected M mapper;
 
+    // 业务数据与持久化模型转换器
     @Autowired(required = false)
     protected Convert convert;
 
     /**
      * 切换锁定状态
+     * 按目标状态变更记录的可用性。
      *
      * @param ids
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void switchFrozen(SingleArray<Long> ids) {
+        // 更新状态前检查目标编号集合
         if (null == ids || ids.getParam() == null) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -59,8 +63,10 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 校验编码唯一性
+     * 使用唯一性条件查找与本次操作冲突的记录。
      */
     public boolean isUnique(IdCodeBo idCodeBo) {
+        // 唯一性校验需要明确本次操作的记录标识
         if (null == idCodeBo || idCodeBo.getId() == null) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -68,6 +74,7 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
         QueryWrapper<T> wrapper = new QueryWrapper<>();
         wrapper.eq("code", idCodeBo.getCode());
 
+        // 编辑时排除记录自身，避免原编码与自身冲突
         if (null != idCodeBo.getId() && 0 != idCodeBo.getId()) {
             wrapper.ne("id", idCodeBo.getId());
         }
@@ -76,13 +83,17 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 通用根据ID查询
+     * 校验主键并查询记录，缺失时按业务错误处理。
      */
     public <V extends Vo> V get(Long id) {
+        // 拒绝用占位编号查询详情
         if (0 == id) {
             CommonCodes.PARAM_ERROR.newException();
         }
 
         var entity = this.mapper.selectById(id);
+
+        // 未查到目标记录时返回明确的业务错误
         if (entity == null) {
             CommonCodes.CAN_NOT_FIND_RECORD.newException(id);
         }
@@ -94,13 +105,20 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
      * 根据条件获取一条记录
      */
 
+    /**
+     * 按主键读取业务详情。
+     * 校验主键并查询记录，缺失时按业务错误处理。
+     */
     protected T get(T entity) {
+        // 缺少查询对象时不执行统计
         if (null == entity) {
             CommonCodes.PARAM_ERROR.newException();
         }
 
         Wrapper<T> wrapper = Wrappers.lambdaQuery(entity);
         var e = this.mapper.selectOne(wrapper);
+
+        // 目标不存在时阻止继续合并
         if (e == null) {
             CommonCodes.CAN_NOT_FIND_RECORD.newException(entity.getId());
         }
@@ -109,6 +127,7 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 查询符合条件得记录条数
+     * 根据查询对象构造过滤条件后获取匹配数量。
      */
     protected Long count(T entity) {
         Wrapper<T> wrapper = Wrappers.lambdaQuery(entity);
@@ -118,9 +137,11 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 合并保存,如果不存在id执行插入,存在ID执行更新
+     * 核对实体后由映射器选择插入或更新。
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     protected void merge(T entity) {
+        // 拒绝在没有业务对象时保存
         if (null == entity) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -131,8 +152,13 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
      * 新增/编辑一条信息
      */
 
+    /**
+     * 保存业务表单。
+     * 校验输入并将其映射为持久化对象后执行合并。
+     */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void edit(Bo bo) {
+        // 编辑请求必须包含有效的输入对象
         if (null == bo) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -144,8 +170,13 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
      * 新增/编辑一条信息,校验code唯一性
      */
 
+    /**
+     * 保存具有唯一编码的记录。
+     * 保存前检查业务编码是否与已有记录冲突。
+     */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void editUniqueCode(StdBo bo) {
+        // 校验编码前先检查编辑参数
         if (null == bo) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -155,6 +186,7 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
         codeCheck.setId(bo.getId());
 
 
+        // 发现重复业务编码时中止写入
         if (this.isUnique(codeCheck)) {
             CommonCodes.DUPLICATE_CODE_ERROR.newException();
         }
@@ -165,8 +197,10 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 查询所有
+     * 对匹配记录应用默认的降序排列规则。
      */
     public List<T> list(T entity) {
+        // 缺少过滤条件对象时拒绝直接执行列表查询
         if (null == entity) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -181,8 +215,10 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 按分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      */
     public <P extends PageBo> PageVo listPage(P page) {
+        // 分页查询必须具备分页参数
         if (null == page) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -200,8 +236,10 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 按分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      */
     public PageResult<T> listPage(T entity, int pageNo, int pageSize) {
+        // 分页查询需要明确的条件对象
         if (null == entity) {
             CommonCodes.PARAM_ERROR.newException();
         }
@@ -217,9 +255,11 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
 
     /**
      * 通用删除
+     * 检查删除参数后将目标编号交给映射器。
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<Long> param) {
+        // 按当前删除入口的参数约束检查目标集合
         if (CollUtils.isNotEmpty(param)) {
             CommonCodes.PARAM_ERROR.newException();
         }

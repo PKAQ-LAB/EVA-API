@@ -11,6 +11,7 @@ import java.time.Duration;
 public interface IIdempotencyStore {
     /**
      * 在指定窗口内原子占用键，不延长已存在键的有效期。
+     * 以限时占用结果判断同一业务键是否允许继续提交。
      *
      * @param key 业务防重键
      * @param ttl 占用有效期

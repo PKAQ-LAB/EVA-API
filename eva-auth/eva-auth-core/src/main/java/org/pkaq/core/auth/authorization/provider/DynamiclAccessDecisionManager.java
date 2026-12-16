@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
+ * 根据请求所需权限和当前身份决定能否访问资源。
  * @author PKAQ
  */
 @Slf4j
@@ -25,6 +26,10 @@ public final class DynamiclAccessDecisionManager implements AuthorizationManager
     // 使用你自己的 URL -> 权限映射
     private final Map<String, Collection<String>> urlPermissionMap;
 
+    /**
+     * 判定当前请求是否允许访问。
+     * 核对认证主体所具权限和目标资源要求。
+     */
     @Override
     public AuthorizationDecision authorize(
             Supplier<? extends Authentication> authenticationSupplier,

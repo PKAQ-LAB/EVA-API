@@ -29,16 +29,20 @@ public class ErrorIncidentEventHandler {
     private static final Logger FILE_LOG = LoggerFactory.getLogger("eva.audit.error");
     private static final String OPEN_STATUS = "OPEN";
 
-    // 独立使用日志组件时允许仅输出脱敏后的文件日志。
+    // 错误事件聚合仓库，未装配时仅输出脱敏后的文件日志。
     private final @Nullable ErrorIncidentRepository errorIncidentRepository;
 
-    /** 由宿主按需装配持久化实现。 */
+    /**
+     * 创建错误事件处理器。
+     * 由宿主按需提供持久化实现，独立使用日志组件时允许仓库为空。
+     */
     public ErrorIncidentEventHandler(@Nullable ErrorIncidentRepository errorIncidentRepository) {
         this.errorIncidentRepository = errorIncidentRepository;
     }
 
     /**
      * 将异常元数据转为脱敏后的错误事件摘要。
+     * 从异常事件提取错误详情并交给错误日志存储。
      *
      * @param info 异常元数据
      */

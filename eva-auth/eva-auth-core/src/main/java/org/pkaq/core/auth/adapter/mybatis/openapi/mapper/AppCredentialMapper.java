@@ -15,6 +15,7 @@ public interface AppCredentialMapper extends BaseMapper<AppCredentialEntity> {
 
     /**
      * 根据AppKey查询凭证
+     * 根据调用方提供的应用键定位认证配置。
      *
      * @param appKey AppKey
      * @return AppCredential对象, 不存在返回null
@@ -24,6 +25,7 @@ public interface AppCredentialMapper extends BaseMapper<AppCredentialEntity> {
 
     /**
      * 检查AppKey是否存在
+     * 按应用键执行存在性查询，供创建前校验。
      *
      * @param appKey AppKey
      * @return true-存在, false-不存在

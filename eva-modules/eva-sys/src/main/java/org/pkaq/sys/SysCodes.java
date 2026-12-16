@@ -8,6 +8,9 @@ import org.pkaq.core.exception.BizAssert;
  * @author PKAQ
  */
 
+/**
+ * 系统错误码。
+ */
 @Getter
 public enum SysCodes implements BizAssert {
     /**
@@ -91,10 +94,19 @@ public enum SysCodes implements BizAssert {
     ORG_TYPE_NO_EXIST("所属组织类型[{0}]没有定义，请稍后再试", "4315"),
     NO_CHANGE_ORG("不能修改所属组织", "4316");
 
+    // 业务提示消息模板
     private final String msg;
+
+    // 业务响应码
     private final String code;
+
+    // 国际化消息编码前缀
     private final String prefix = "sys";
 
+    /**
+     * 保存业务错误的对外定义。
+     * 将提示文本与稳定错误码配对，供异常处理和国际化使用。
+     */
     SysCodes(String msg, String code) {
         this.msg = msg;
         this.code = code;

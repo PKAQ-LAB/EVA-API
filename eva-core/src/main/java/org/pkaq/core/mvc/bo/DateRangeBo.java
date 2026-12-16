@@ -13,9 +13,11 @@ import java.util.Date;
  */
 @Data
 public class DateRangeBo implements Serializable {
+    // 查询起始时间
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private Date begin;
 
+    // 查询结束时间
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private Date end;
 }

@@ -11,6 +11,7 @@ public class AppKeyAuthenticationException extends AuthenticationException {
 
     /**
      * 构造认证异常
+     * 保留签名校验失败的原因供安全链处理。
      *
      * @param message 异常信息
      */
@@ -20,6 +21,7 @@ public class AppKeyAuthenticationException extends AuthenticationException {
 
     /**
      * 构造认证异常(带原因)
+     * 保留签名校验失败的原因供安全链处理。
      *
      * @param message 异常信息
      * @param cause 原始异常

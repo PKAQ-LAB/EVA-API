@@ -13,6 +13,10 @@ import org.springframework.context.annotation.Profile;
 @Configuration
 @Profile({"!prod"})
 public class SysApiConfiguration {
+    /**
+     * 注册系统管理接口文档分组。
+     * 按系统模块的接口范围组织对外文档。
+     */
     @Bean
     public GroupedOpenApi sysApiGroup() {
         return GroupedOpenApi.builder()

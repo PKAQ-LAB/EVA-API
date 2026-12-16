@@ -10,8 +10,15 @@ import lombok.Data;
  */
 @Data
 public class AccountProfileSnapshot {
+    // 关联的账号 ID
     private Long accountId;
+
+    // 用户档案编码
     private String code;
+
+    // 用户档案姓名
     private String name;
+
+    // 所属部门 ID
     private Long deptId;
 }

@@ -11,22 +11,37 @@ import org.pkaq.core.auth.session.SessionRecord;
  * @author PKAQ
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record LoginSuccessVo(@JsonProperty("user_info") LoginUserInfoVo userInfo,
-                             int generation,
-                             BigInteger rotateAt, @JsonProperty("session_token") String sessionToken) {
-    /** 状态查询与浏览器响应始终省略秘密。 */
+public record LoginSuccessVo(
+        // 登录用户资料
+        @JsonProperty("user_info") LoginUserInfoVo userInfo,
+        // 会话凭据轮换代次
+        int generation,
+        // 下次应轮换凭据的时间戳
+        BigInteger rotateAt,
+        // 原生端会话凭据
+        @JsonProperty("session_token") String sessionToken) {
+    /**
+     * 状态查询与浏览器响应始终省略秘密。
+     * 从有效会话提取用户资料及轮换信息。
+     */
     public static LoginSuccessVo state(SessionRecord session) {
         return new LoginSuccessVo(session.profile().user(), Math.toIntExact(session.generation()), BigInteger.valueOf(session.rotateAt()), null);
     }
 
-    /** 仅新签发的原生凭据放入响应体。 */
+    /**
+     * 仅新签发的原生凭据放入响应体。
+     * 按客户端通道决定是否在响应中交付会话标识。
+     */
     public static LoginSuccessVo issued(SessionDecision decision, boolean nativeChannel) {
         var session = decision.session();
         String value = nativeChannel && decision.issued() != null ? decision.issued().wireValue() : null;
         return new LoginSuccessVo(session.profile().user(), Math.toIntExact(session.generation()), BigInteger.valueOf(session.rotateAt()), value);
     }
 
-    /** 防止日志输出原生凭据。 */
+    /**
+     * 防止日志输出原生凭据。
+     * 限制诊断文本包含的字段，避免泄漏认证凭据。
+     */
     @Override
     public String toString() {
         return "LoginSuccessVo[generation=" + generation + "]";

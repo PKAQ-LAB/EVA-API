@@ -33,13 +33,18 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
     private static final int MAX_IP_LENGTH = 64;
     private static final int MAX_ERROR_LENGTH = 500;
 
+    // 开放接口调用日志数据访问接口
     private final OpenApiCallLogMapper openApiCallLogMapper;
 
+    // 客户端设备与来源解析器
     private final ClientInfoResolver clientInfoResolver;
+
+    // 审计日志读取权限校验器
     private final OpenApiAuditReadAccess readAccess;
 
     /**
      * 根据ID查询调用日志。
+     * 通过集中审计权限检查后按日志编号读取记录。
      *
      * @param id 日志ID
      * @return 调用日志
@@ -51,6 +56,7 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
 
     /**
      * 分页查询调用日志。
+     * 先核实管理员资格，再按筛选条件取得分页结果。
      *
      * @param queryBo 查询参数
      * @return 调用日志分页数据
@@ -59,6 +65,10 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
         return readAccess.read("/monitor/log/openapi/list", () -> listAuthorized(queryBo));
     }
 
+    /**
+     * 生成授权范围内的调用日志页。
+     * 应用查询条件和排序，并逐条转换为展示对象。
+     */
     private IPage<OpenApiCallLogVo> listAuthorized(OpenApiCallLogQueryBo queryBo) {
         OpenApiCallLogQueryBo safeQueryBo = queryBo == null ? new OpenApiCallLogQueryBo() : queryBo;
         Page<OpenApiCallLogEntity> page = new Page<>(safeQueryBo.getPageNo(), safeQueryBo.getPageSize());
@@ -81,6 +91,7 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
 
     /**
      * 保存调用日志，失败时只记录告警，不影响接口主流程。
+     * 整理凭据标识、请求信息和执行结果后写入审计记录。
      *
      * @param request 请求对象
      * @param credential AppKey凭证
@@ -113,14 +124,24 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
         }
     }
 
+    /**
+     * 限制调用日志字段长度。
+     * 对超长内容按字段容量截断，保留空值。
+     */
     private String limit(String value, int maxLength) {
+        // 空值和未超长的日志字段保持原样
         if (value == null || value.length() <= maxLength) {
             return value;
         }
         return value.substring(0, maxLength);
     }
 
+    /**
+     * 转换开放接口调用记录。
+     * 把请求来源、接口标识与调用结果整理成对外展示字段。
+     */
     private OpenApiCallLogVo toVo(OpenApiCallLogEntity entity) {
+        // 查询不到日志时不构造详情
         if (entity == null) {
             return null;
         }

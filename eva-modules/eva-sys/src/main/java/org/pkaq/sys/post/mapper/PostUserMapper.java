@@ -17,7 +17,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 @Ignore
 public interface PostUserMapper extends BaseMapper<PostUserEntity> {
-    /** 与既有实际级联SQL相同的活动节点范围，变更前捕获受影响账号。 */
+    /**
+     * 与既有实际级联SQL相同的活动节点范围，变更前捕获受影响账号。
+     * 按岗位及其下级关联关系汇总用户编号。
+     */
     @Select("""
             <script>SELECT DISTINCT ref.USER_ID FROM SYS_POSTUSER_REF ref
             JOIN SYS_POST post ON post.ID=ref.POST_ID

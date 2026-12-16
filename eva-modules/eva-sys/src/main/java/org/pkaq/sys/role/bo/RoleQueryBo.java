@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.bo.PageBo;
 
 /**
+ * 封装角色列表的筛选条件。
  * @author PKAQ
  */
 @EqualsAndHashCode(callSuper = true)

@@ -10,6 +10,9 @@ import java.lang.annotation.*;
  * @author PKAQ
  */
 // 该注解能被声明在一个方法参数 或者 类的方法前
+/**
+ * 标记需要记录业务操作日志的方法并指定审计内容。
+ */
 @Target({ElementType.PARAMETER, ElementType.METHOD})
 // 注解会在class字节码文件中存在，在运行时可以通过反射获取到
 @Retention(RetentionPolicy.RUNTIME)
@@ -19,11 +22,13 @@ import java.lang.annotation.*;
 public @interface BizLog {
     /**
      * 日志描述
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      */
     String description() default "";
 
     /**
      * 操作表类型
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      */
     BizLogCodes operateType() default BizLogCodes.CREATE;
 
@@ -35,11 +40,13 @@ public @interface BizLog {
 
     /***
      * 操作人
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      */
     String operator() default "";
 
     /**
      * 操作时间
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      *
      * @return
      */
@@ -47,6 +54,7 @@ public @interface BizLog {
 
     /**
      * 格式化日志描述的参数名
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      *
      * @BizLog(args = {"name","code"})  取方法返回对象的name、code属性
      * @BizLog(args = {"this"})  取方法返回值[当返回对象是基本数据类型或者string类型时]
@@ -56,6 +64,7 @@ public @interface BizLog {
 
     /**
      * 业务id的参数名
+     * 由业务日志切面在拦截目标方法时读取该注解属性。
      *
      * @BizLog(bizId = "id")  取方法返回对象的id属性值
      * @BizLog(bizId = "this")  取方法返回值[当返回对象是基本数据类型或者string类型时]

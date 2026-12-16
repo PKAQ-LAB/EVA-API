@@ -38,12 +38,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/sys/account")
 @RequiredArgsConstructor
 public class UserCtrl extends Ctrl {
+    // 用户管理服务
     private final UserService service;
+
+    // 用户角色分配服务
     private final UserRoleRefSerivce userRoleRefSerivce;
+
+    // 用户岗位分配服务
     private final UserPostRefSerivce userPostRefSerivce;
 
     /**
      * 校验账号或编码唯一性。     *
+     * 按登录账号或档案编码查询冲突并区分当前用户。
      * @param bo 校验参数
      * @return 响应结果
      */
@@ -51,15 +57,20 @@ public class UserCtrl extends Ctrl {
     @Operation(summary = "校验账号唯一性")
     public Response<Object> checkUnique(@Parameter(name = "bo", description = "要进行校验的参数")
                                         @RequestBody @Valid UserCheckBo bo) {
+        // 用户查重至少需要账号或业务编码
         if (StrUtils.isBlank(bo.getAccount()) && StrUtils.isBlank(bo.getCode())) {
             SysCodes.CHECKFIELD_ALREADY_EXIST.newException();
         }
         boolean exist = this.service.checkUnique(bo);
 
+        // 检测到冲突后按实际提供的字段反馈重复原因
         if (exist) {
+            // 只校验编码时提示用户编码冲突
             if (StrUtils.isBlank(bo.getAccount())) {
                 return failure(SysCodes.CODE_ALREADY_EXIST);
-            } else if (StrUtils.isBlank(bo.getCode())) {
+            }
+            // 只校验账号时提示登录账号冲突
+            else if (StrUtils.isBlank(bo.getCode())) {
                 return failure(SysCodes.ACCOUNT_ALREADY_EXIST);
             } else {
                 return failure(SysCodes.ACCOUNT_OR_CODE_ALREADY_EXIST);
@@ -71,6 +82,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 修改密码。     *
+     * 核实当前身份和原凭据后更新密码，处理旧登录状态。
      * @param rePwdBo 修改密码参数
      * @return 响应结果
      */
@@ -85,6 +97,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 删除用户。     *
+     * 校验目标编号后交给账号维护服务处理。
      * @param ids 用户 ID 集合
      * @return 响应结果
      */
@@ -101,6 +114,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 新增或编辑用户。     *
+     * 将账号、档案和授权选择交给统一保存流程。
      * @param bo 用户参数
      * @return 响应结果
      */
@@ -115,6 +129,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 授权用户角色。     *
+     * 通过用户角色关系服务校验并保存角色选择。
      * @param bo 用户角色授权参数
      * @return 响应结果
      */
@@ -129,6 +144,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 授权用户岗位。     *
+     * 通过用户岗位关系服务维护所选岗位。
      * @param bo 用户岗位授权参数
      * @return 响应结果
      */
@@ -143,6 +159,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 分页查询用户。     *
+     * 将组织及账号等筛选条件传给分页查询。
      * @param bo 查询条件
      * @return 响应结果
      */
@@ -157,6 +174,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 查询用户详情。     *
+     * 按用户编号返回账号详情与实际关联的角色和岗位。
      * @param id 用户 ID
      * @return 响应结果
      */
@@ -171,6 +189,7 @@ public class UserCtrl extends Ctrl {
 
     /**
      * 切换用户冻结状态。     *
+     * 将目标账号集合和操作参数交给用户状态维护流程。
      * @param param 用户 ID 集合
      * @return 响应结果
      */

@@ -19,16 +19,26 @@ import org.springframework.context.annotation.ComponentScan;
 @ComponentScan(basePackages = {"org.pkaq.*"})
 public class LicenseBooter implements CommandLineRunner {
 
+    // 许可证签发器
     @Autowired
     private LicenseGenerator licenseGenerator;
 
+    // 许可证验证器
     @Autowired
     private LicenseVerify licenseVerify;
 
+    /**
+     * 启动应用。
+     * 将命令行参数传入 Spring Boot 启动流程。
+     */
     public static void main(String[] args) {
         SpringApplication.run(LicenseBooter.class, args);
     }
 
+    /**
+     * 启动许可证签发流程。
+     * 在启动阶段调用签发器创建许可文件。
+     */
     @Override
     public void run(String... args) throws Exception {
         log.info(" ---- License Application Started ---- ");

@@ -52,17 +52,33 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
     private static final Set<String> DETAIL_TABLES = Set.of("sys_account", "sys_account_profile",
             "sys_roleuser_ref", "sys_role", "sys_organization", "sys_postuser_ref");
 
+    // 角色与用户关联数据访问接口
     private final RoleUserMapper roleUserMapper;
+
+    // 角色数据访问接口
     private final RoleMapper roleMapper;
+
+    // 用户账号及档案数据访问接口
     private final UserMapper userMapper;
+
+    // 数据库查询模板
     private final JdbcTemplate jdbcTemplate;
+
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 可信租户与数据库模式映射解析器
     private final TenantSchemaResolver tenantSchemaResolver;
+
+    // 平台核心数据库模式执行器
     private final CoreSchemaExecutor coreSchemaExecutor;
+
+    // 应用事件发布器
     private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 在调用方详情事务中读取可见账号及同一次已授关系快照。
+     * 按当前资料来源查询真实关联，供用户详情展示。
      * @param userId 被查看账号ID
      * @return 原关系和当前操作者可读的最小角色摘要
      */
@@ -70,6 +86,8 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
     public UserRolesDetail readUserRoles(Long userId) {
         requireDetailSource();
         UserEntity user = userId == null || userId <= 0L ? null : this.userMapper.selectById(userId);
+
+        // 用户不存在时无法读取已分配角色
         if (user == null) {
             SysCodes.CANNOT_FIND_USER.newException();
         }
@@ -86,6 +104,8 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
                     summary.setCode((String) role.get("code"));
                     Integer state = role.get("frozen") == null ? null
                             : Integer.valueOf(role.get("frozen").toString());
+
+                    // 拒绝无法识别状态的角色详情
                     if (state != null && !Set.of(0, 1, 9999).contains(state)) {
                         throw new IllegalStateException("角色状态无法识别");
                     }
@@ -95,18 +115,28 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
         return new UserRolesDetail(user, original, summaries);
     }
 
-    /** 同一次读取的内部结果，不作为HTTP实体直接暴露。 */
-    public record UserRolesDetail(UserEntity user, List<Long> roleIds, List<AssignedRoleSummaryVo> assignedRoles) {
+    /**
+     * 同一次读取的内部结果，不作为HTTP实体直接暴露。
+     */
+    public record UserRolesDetail(
+            // 已通过访问校验的目标用户档案
+            UserEntity user,
+            // 关联角色 ID 集合
+            List<Long> roleIds,
+            // 用户已分配的角色摘要
+            List<AssignedRoleSummaryVo> assignedRoles) {
     }
 
     /**
      * 保存用户角色关系。
+     * 检查目标账号与角色是否允许分配，再同步关系。
      *
      * @param bo 用户授权参数
      */
     @TenantSchema
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void saveRoles(UserGrantBo bo) {
+        // 维护角色归属必须指定目标用户
         if (bo == null || bo.getUserId() == null) {
             SysCodes.CANNOT_FIND_USER.newException();
             return;
@@ -131,12 +161,16 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
         Set<Long> toDelete = new HashSet<>(existing);
         toDelete.removeAll(incoming);
 
+        // 撤销用户不再持有的角色关系
         if (!toDelete.isEmpty()) {
             this.roleUserMapper.delete(new LambdaQueryWrapper<RoleUserEntity>()
                     .eq(RoleUserEntity::getUserId, userId)
                     .in(RoleUserEntity::getRoleId, toDelete));
         }
+
+        // 仅为本次新增的角色建立关联
         if (!toInsert.isEmpty()) {
+            // 逐项写入用户新获得的角色
             for (Long roleId : toInsert) {
                 RoleUserEntity ref = new RoleUserEntity();
                 ref.setRoleId(roleId);
@@ -145,15 +179,21 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
             }
         }
 
+        // 角色归属实际变化时更新用户权限版本
         if (!toInsert.isEmpty() || !toDelete.isEmpty()) {
             this.userMapper.incrementPermVer(userId);
             this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         }
     }
 
-    /** 防止search_path正确但必要表从core或第三schema回退，身份和来源不随数据开关关闭。 */
+    /**
+     * 防止search_path正确但必要表从core或第三schema回退，身份和来源不随数据开关关闭。
+     * 确认账号与角色关系表属于预期模式。
+     */
     private void requireDetailSource() {
         ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+
+        // 读取用户角色详情必须具备有效身份和事务
         if (user == null || user.getUserId() <= 0L
                 || !TransactionSynchronizationManager.isActualTransactionActive()
                 || this.jdbcTemplate.getDataSource() == null
@@ -162,13 +202,20 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
             CommonCodes.PERMISSION_DENY.newException();
         }
         String expected;
+
+        // 单体部署使用配置的业务库核验用户角色
         if (this.evaConfig.isStandaloneMode() && !this.evaConfig.getTenant().isEnable()) {
             expected = this.evaConfig.getTenant().getStandaloneSchema();
+
+            // 单体用户角色查询仅接受零租户身份
             if (user.getTenantId() != 0L) {
                 CommonCodes.PERMISSION_DENY.newException();
             }
-        } else if ((this.evaConfig.isSaasMode() || this.evaConfig.isPlatformMode())
+        }
+        // 分库部署按已认证租户确定角色详情来源
+        else if ((this.evaConfig.isSaasMode() || this.evaConfig.isPlatformMode())
                 && this.evaConfig.getTenant().isSchemaMode() && user.getTenantId() > 0L) {
+            // 用户所属租户与当前数据库路由必须一致
             if (!Long.valueOf(user.getTenantId()).equals(TenantContext.tenantId())
                     || TenantContext.schemaName() == null) {
                 CommonCodes.PERMISSION_DENY.newException();
@@ -178,6 +225,8 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
             CommonCodes.PERMISSION_DENY.newException();
             return;
         }
+
+        // 拒绝非法库名或与预期归属不符的访问上下文
         if (expected == null || !expected.matches("[a-z_][a-z0-9_]{0,62}")
                 || ((TenantContext.tenantId() != null || TenantContext.schemaName() != null)
                 && (!Long.valueOf(user.getTenantId()).equals(TenantContext.tenantId())
@@ -193,21 +242,31 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
                 """, "sys_account", "sys_account_profile", "sys_roleuser_ref", "sys_role",
                 "sys_organization", "sys_postuser_ref");
         Set<String> names = new HashSet<>();
+
+        // 逐表检查用户角色详情涉及的物理表来源
         for (Map<String, Object> source : sources) {
+            // 禁止在当前租户缺表时回退到其他库
             if (!expected.equals(source.get("current_schema_name"))
                     || !expected.equals(source.get("relation_schema_name"))) {
                 CommonCodes.PERMISSION_DENY.newException();
             }
             names.add((String) source.get("relation_name"));
         }
+
+        // 所需的用户角色表必须全部存在且没有重复
         if (sources.size() != DETAIL_TABLES.size() || !names.equals(DETAIL_TABLES)) {
             CommonCodes.PERMISSION_DENY.newException();
         }
     }
 
-    /** 局部复核权威映射表实际来自core，拒绝临时表或同名表遮蔽，不修改全局resolver。 */
+    /**
+     * 局部复核权威映射表实际来自core，拒绝临时表或同名表遮蔽，不修改全局resolver。
+     * 按当前部署和可信租户身份定位私有数据。
+     */
     private String resolveDetailSchema(long tenantId) {
         String core = this.evaConfig.getTenant().getCoreSchema();
+
+        // 读取租户归属前校验核心库名称
         if (core == null || !core.matches("[a-z_][a-z0-9_]{0,62}")) {
             CommonCodes.PERMISSION_DENY.newException();
         }
@@ -218,6 +277,8 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
                             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
                             WHERE c.oid = pg_catalog.to_regclass(?)) AS control_relation_schema
                     """, "sys_tenant");
+
+            // 租户路由元数据必须来自配置的核心库
             if (!core.equals(source.get("control_schema_name"))
                     || !core.equals(source.get("control_relation_schema"))) {
                 CommonCodes.PERMISSION_DENY.newException();
@@ -227,18 +288,31 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
         });
     }
 
+    /**
+     * 检查用户授权对象。
+     * 账号不存在时拒绝继续调整角色。
+     */
     private void ensureUserExists(Long userId) {
         UserEntity user = this.userMapper.selectById(userId);
+
+        // 用户不存在时禁止分配角色
         if (user == null) {
             SysCodes.CANNOT_FIND_USER.newException();
             return;
         }
+
+        // 禁止调整内置管理员或只读用户的角色
         if (user.getFrozen() == FrozenEnumm.READ_ONLY || SYSTEM_ADMIN_CODE.equals(user.getCode())) {
             SysCodes.READ_ONLY_RECORD.newException();
         }
     }
 
+    /**
+     * 检查待分配角色。
+     * 阻止选择不存在或不可用的角色。
+     */
     private void ensureRolesUsable(Set<Long> roleIds) {
+        // 未选择角色时无需核验角色可用性
         if (roleIds.isEmpty()) {
             return;
         }
@@ -247,12 +321,19 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
                 .select(RoleEntity::getId)
                 .in(RoleEntity::getId, roleIds)
                 .ne(RoleEntity::getFrozen, FrozenEnumm.FROZEN));
+
+        // 选中角色未全部匹配时禁止保存分配
         if (roles.size() != roleIds.size()) {
             SysCodes.RECORD_NOT_FOUND.newException();
         }
     }
 
+    /**
+     * 整理角色选择。
+     * 过滤空值和重复编号，防止重复授权。
+     */
     private Set<Long> sanitizeIds(List<Long> ids) {
+        // 没有待处理编号时返回空集合
         if (CollUtils.isEmpty(ids)) {
             return Collections.emptySet();
         }

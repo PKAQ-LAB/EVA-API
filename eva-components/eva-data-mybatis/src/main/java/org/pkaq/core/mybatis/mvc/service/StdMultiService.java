@@ -27,14 +27,17 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
         L extends BaseMapper<S>,
         T extends StdMultiEntity<S>,
         S extends StdLineEntity> {
+    // 主记录数据访问接口
     @Autowired
     public M mapper;
 
+    // 明细数据访问接口
     @Autowired
     public L lineMapper;
 
     /**
      * 通用根据ID查询
+     * 先定位主记录，再按关联主键读取明细。
      *
      * @param id id
      * @return 实体类对象
@@ -44,6 +47,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
         LambdaQueryWrapper<S> q = Wrappers.lambdaQuery();
         q.eq(S::getMainId, id);
 
+        // 主记录不存在时无需再加载明细
         if (null == main) return null;
 
         List<S> line = this.lineMapper.selectList(q);
@@ -54,6 +58,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 根据条件获取一条记录
+     * 找到唯一主记录后再组装所属明细。
      *
      * @param entity
      * @return
@@ -63,6 +68,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
         LambdaQueryWrapper<S> q = Wrappers.lambdaQuery();
         q.eq(S::getMainId, main.getId());
 
+        // 未命中主表记录时不组装从表数据
         if (null == main) return null;
 
         List<S> line = this.lineMapper.selectList(q);
@@ -73,6 +79,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 获取主表明细
+     * 以主记录编号读取主表数据。
      *
      * @param id
      * @return
@@ -83,6 +90,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 查询子表数据
+     * 按主记录标识取回所属明细行。
      *
      * @param mainId
      * @return
@@ -95,6 +103,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 合并保存,如果不存在id执行插入,存在ID执行更新
+     * 按主键区分新增和更新，再处理关联明细行。
      *
      * @param entity 实体类对象
      */
@@ -103,12 +112,14 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
         long id = entity.getId();
         // 校验code唯一性
 
+        // 新增主记录时先分配供明细引用的主键
         if (0 == id) {
             // 保存主表
             long mainId = IdWorker.getId();
 
             entity.setId(mainId);
             this.mapper.insert(entity);
+
             // 保存子表
             if (CollUtils.isNotEmpty(entity.getLines())) {
                 entity.getLines().forEach(item -> {
@@ -118,6 +129,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
             }
         } else {
             this.mapper.updateById(entity);
+
             // 更新子表， 先删除再插入
             if (CollUtils.isNotEmpty(entity.getLines())) {
                 LambdaQueryWrapper<S> deleteWrapper = Wrappers.lambdaQuery();
@@ -134,6 +146,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 查询所有
+     * 按实体字段构造主表的筛选条件。
      *
      * @param entity 要进行查询的实体类
      * @return 返回结果
@@ -146,6 +159,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 按分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      *
      * @param entity 目标实体类
      * @param page   当前页码
@@ -166,6 +180,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 通用分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      *
      * @param entity 目标实体类
      * @param page   当前页码
@@ -183,6 +198,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
 
     /**
      * 通用删除
+     * 按主键集合限定主记录及关联明细的删除范围。
      *
      * @param param
      * @return

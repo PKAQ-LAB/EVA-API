@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.bo.StdBo;
 
 /**
+ * 接收角色的新增或编辑内容及数据范围配置。
  * @author PKAQ
  */
 @EqualsAndHashCode(callSuper = true)

@@ -28,6 +28,7 @@ import java.util.Enumeration;
 
 
 /**
+ * 提供当前 Web 请求和响应相关的辅助操作。
  * Miscellaneous utilities for web applications.
  */
 @Slf4j
@@ -51,6 +52,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 读取cookie
+     * 按名称定位请求 Cookie，不存在时保留空值。
      *
      * @param name cookie name
      * @return cookie value
@@ -64,6 +66,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 读取cookie
+     * 按名称定位请求 Cookie，不存在时保留空值。
      *
      * @param request HttpServletRequest
      * @param name    cookie name
@@ -77,6 +80,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 清除 某个指定的cookie
+     * 以零有效期覆盖对应名称的记录。
      *
      * @param response HttpServletResponse
      * @param key      cookie key
@@ -87,6 +91,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 设置cookie
+     * 按指定名称、值和期限生成浏览器记录。
      *
      * @param response        HttpServletResponse
      * @param name            cookie name
@@ -103,6 +108,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 HttpServletRequest
+     * 从 Spring 请求上下文读取 Servlet 请求。
      *
      * @return {HttpServletRequest}
      */
@@ -113,6 +119,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 返回json
+     * 设置响应编码和媒体类型后输出序列化内容。
      *
      * @param response HttpServletResponse
      * @param result   结果对象
@@ -123,6 +130,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 返回json
+     * 设置响应编码和媒体类型后输出序列化内容。
      *
      * @param response    HttpServletResponse
      * @param result      结果对象
@@ -140,6 +148,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取ip
+     * 从请求头与连接信息中提取客户端地址。
      *
      * @return {String}
      */
@@ -149,6 +158,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取ip
+     * 从请求头与连接信息中提取客户端地址。
      *
      * @param request HttpServletRequest
      * @return {String}
@@ -157,21 +167,33 @@ public class WebUtil extends WebUtils {
     public static String getIP(HttpServletRequest request) {
         Assert.notNull(request, "HttpServletRequest is null");
         String ip = request.getHeader("X-Requested-For");
+
+        // 真实地址缺失时尝试读取转发链
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("X-Forwarded-For");
         }
+
+        // 转发链为空时尝试代理客户端地址
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("Proxy-Client-IP");
         }
+
+        // 兼容应用服务器提供的代理客户端地址
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("WL-Proxy-Client-IP");
         }
+
+        // 代理来源不明时尝试客户端地址头
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("HTTP_CLIENT_IP");
         }
+
+        // 继续读取服务器转发的来源地址
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("HTTP_X_FORWARDED_FOR");
         }
+
+        // 所有来源头都无效时采用直连地址
         if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getRemoteAddr();
         }
@@ -181,6 +203,7 @@ public class WebUtil extends WebUtils {
 
     /***
      * 获取 request 中 json 字符串的内容
+     * 读取请求内容，无法解析时按缺省策略处理。
      *
      * @param request request
      * @return 字符串内容
@@ -195,6 +218,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 request 请求内容
+     * 按请求字符集转换底层字节。
      *
      * @param request request
      * @return String
@@ -202,6 +226,8 @@ public class WebUtil extends WebUtils {
      */
     public static String getRequestStr(HttpServletRequest request) throws IOException {
         String queryString = request.getQueryString();
+
+        // 查询串非空时优先读取地址参数
         if (StrUtils.isNotBlank(queryString)) {
             return new String(queryString.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("&amp;", "&").replaceAll("%22", "\"");
         }
@@ -210,6 +236,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 request 请求的 byte[] 数组
+     * 结合内容长度从输入流提取请求字节。
      *
      * @param request request
      * @return byte[]
@@ -217,13 +244,19 @@ public class WebUtil extends WebUtils {
      */
     public static byte[] getRequestBytes(HttpServletRequest request) throws IOException {
         int contentLength = request.getContentLength();
+
+        // 正文长度未知时跳过定长读取
         if (contentLength < 0) {
             return null;
         }
         byte[] buffer = new byte[contentLength];
+
+        // 持续读取直至满足声明的正文长度
         for (int i = 0; i < contentLength; ) {
 
             int readlen = request.getInputStream().read(buffer, i, contentLength - i);
+
+            // 输入流提前结束时停止读取
             if (readlen == -1) {
                 break;
             }
@@ -234,6 +267,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 request 请求内容
+     * 按请求字符集转换底层字节。
      *
      * @param request request
      * @param buffer  buffer
@@ -242,13 +276,19 @@ public class WebUtil extends WebUtils {
      */
     public static String getRequestStr(HttpServletRequest request, byte[] buffer) throws IOException {
         String charEncoding = request.getCharacterEncoding();
+
+        // 请求未声明编码时选用默认字符集
         if (charEncoding == null) {
             charEncoding = String.valueOf(StandardCharsets.UTF_8);
         }
         String str = new String(buffer, charEncoding).trim();
+
+        // 正文为空时尝试从表单参数还原请求内容
         if (StrUtils.isBlank(str)) {
             String sb = StringPool.EMPTY;
             Enumeration<String> parameterNames = request.getParameterNames();
+
+            // 逐项读取表单参数并拼接请求内容
             while (parameterNames.hasMoreElements()) {
                 String key = parameterNames.nextElement();
                 String value = request.getParameter(key);
@@ -261,6 +301,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 request 请求体
+     * 通过字符读取器汇总正文内容。
      *
      * @param servletInputStream servletInputStream
      * @return body
@@ -271,12 +312,15 @@ public class WebUtil extends WebUtils {
         try {
             reader = new BufferedReader(new InputStreamReader(servletInputStream, StandardCharsets.UTF_8));
             String line;
+
+            // 按行组装请求正文直至输入结束
             while ((line = reader.readLine()) != null) {
                 sb.append(line);
             }
         } catch (IOException e) {
             e.printStackTrace();
         } finally {
+            // 读取完成后释放已打开的请求输入流
             if (servletInputStream != null) {
                 try {
                     servletInputStream.close();
@@ -284,6 +328,8 @@ public class WebUtil extends WebUtils {
                     e.printStackTrace();
                 }
             }
+
+            // 读取完成后关闭字符读取器
             if (reader != null) {
                 try {
                     reader.close();
@@ -297,6 +343,7 @@ public class WebUtil extends WebUtils {
 
     /**
      * 获取 request 请求内容
+     * 结合查询字符串与请求体提取参数信息。
      *
      * @param request request
      * @return {String}
@@ -304,19 +351,27 @@ public class WebUtil extends WebUtils {
     public static String getRequestContent(HttpServletRequest request) {
         try {
             String queryString = request.getQueryString();
+
+            // 查询串非空时优先读取地址参数
             if (StrUtils.isNotBlank(queryString)) {
                 return new String(queryString.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("&amp;", "&").replaceAll("%22", "\"");
             }
             String charEncoding = request.getCharacterEncoding();
+
+            // 请求未声明编码时选用默认字符集
             if (charEncoding == null) {
                 charEncoding = String.valueOf(StandardCharsets.UTF_8);
             }
             byte[] buffer = getRequestBody(request.getInputStream()).getBytes();
             String str = new String(buffer, charEncoding).trim();
+
+            // 正文为空时尝试从表单参数还原请求内容
             if (StrUtils.isBlank(str)) {
                 String sb = StringPool.EMPTY;
 
                 Enumeration<String> parameterNames = request.getParameterNames();
+
+                // 逐项读取表单参数并拼接请求内容
                 while (parameterNames.hasMoreElements()) {
                     String key = parameterNames.nextElement();
                     String value = request.getParameter(key);

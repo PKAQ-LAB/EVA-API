@@ -15,9 +15,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class MybatisAccountRegistration implements IAccountRegistration {
+    // 账号创建服务
     private final IAccountCreation accountCreation;
 
-    /** 只转发账号、登录密码表示和昵称，不写管理资料或角色。 */
+    /**
+     * 只转发账号、登录密码表示和昵称，不写管理资料或角色。
+     * 保存已校验的账号与加密后的密码，不自动授予管理角色。
+     */
     @Override
     public Long create(String account, String loginPassword, String nickName) {
         AccountCreationCommand command = new AccountCreationCommand();

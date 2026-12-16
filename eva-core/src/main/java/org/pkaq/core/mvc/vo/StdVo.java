@@ -8,10 +8,12 @@ import org.pkaq.core.enums.FrozenEnumm;
 import java.time.LocalDateTime;
 
 /**
+ * 提供业务详情和列表视图共用的记录信息。
  * @author PKAQ
  */
 @Data
 public class StdVo implements Vo {
+    // 记录主键
     private Long id;
 
     @Schema(description = "乐观锁")

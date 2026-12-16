@@ -20,6 +20,10 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 public class CachedRequestUtil {
 
+    /**
+     * 限制请求缓存工具实例化。
+     * 由静态方法识别和读取包装请求。
+     */
     private CachedRequestUtil() {
         /* Utility class */
     }
@@ -37,6 +41,7 @@ public class CachedRequestUtil {
      */
     public static String getRequestBody(HttpServletRequest request) {
 
+        // 请求对象缺失时跳过正文读取
         if (request == null) {
             log.warn("Request 为 null");
             return "";
@@ -46,6 +51,7 @@ public class CachedRequestUtil {
         CachedBodyHttpServletRequest cachedRequest =
                 getNativeRequest(request, CachedBodyHttpServletRequest.class);
 
+        // 优先使用已缓存的原始请求正文
         if (cachedRequest != null) {
             String body = cachedRequest.getCachedBodyAsString();
             log.debug("从 CachedBodyHttpServletRequest 读取 Body - 长度: {}", body.length());
@@ -56,9 +62,11 @@ public class CachedRequestUtil {
         ContentCachingRequestWrapper wrapper =
                 getNativeRequest(request, ContentCachingRequestWrapper.class);
 
+        // 找不到专用缓存时尝试框架的正文缓存
         if (wrapper != null) {
             byte[] buf = wrapper.getContentAsByteArray();
 
+            // 仅解码实际缓存的请求字节
             if (buf.length > 0) {
                 String body = new String(buf, StandardCharsets.UTF_8);
                 log.debug("从 ContentCachingRequestWrapper 读取 Body - 长度: {}", body.length());
@@ -92,6 +100,7 @@ public class CachedRequestUtil {
     @SuppressWarnings("unchecked")
     public static <T> T getNativeRequest(HttpServletRequest request, Class<T> requiredType) {
 
+        // 请求链为空时结束底层请求查找
         if (request == null) {
             return null;
         }
@@ -107,6 +116,7 @@ public class CachedRequestUtil {
             ServletRequestWrapper wrapper = (ServletRequestWrapper) request;
             ServletRequest wrappedRequest = wrapper.getRequest();
 
+            // 只在底层仍为网页请求时继续递归
             if (wrappedRequest instanceof HttpServletRequest) {
                 log.trace("递归查找 - 当前: {}, 被包装: {}",
                         request.getClass().getSimpleName(),
@@ -125,6 +135,7 @@ public class CachedRequestUtil {
 
     /**
      * 检查请求是否被 CachedBodyHttpServletRequest 包装
+     * 识别包装链中可重复读取的请求对象。
      *
      * @param request HTTP 请求
      * @return true：已缓存 false：未缓存
@@ -146,6 +157,7 @@ public class CachedRequestUtil {
      */
     public static void printRequestChain(HttpServletRequest request) {
 
+        // 未启用调试日志时省略请求链遍历
         if (!log.isDebugEnabled()) {
             return;
         }
@@ -156,6 +168,7 @@ public class CachedRequestUtil {
         int level = 0;
         int maxLevel = 10;
 
+        // 限制诊断时遍历请求包装器的深度
         while (current != null && level < maxLevel) {
             String indent = "  ".repeat(level);
             String simpleName = current.getClass().getSimpleName();
@@ -167,10 +180,12 @@ public class CachedRequestUtil {
                 log.debug("{}└─ {}", indent, simpleName);
             }
 
+            // 包装请求还需检查其底层对象
             if (current instanceof ServletRequestWrapper) {
                 ServletRequestWrapper wrapper = (ServletRequestWrapper) current;
                 ServletRequest wrapped = wrapper.getRequest();
 
+                // 下层为网页请求时继续记录包装关系
                 if (wrapped instanceof HttpServletRequest) {
                     current = (HttpServletRequest) wrapped;
                     level++;
@@ -184,6 +199,7 @@ public class CachedRequestUtil {
             }
         }
 
+        // 达到遍历深度上限时提示包装链可能不完整
         if (level >= maxLevel) {
             log.warn("Request 包装层级过深 (>{})，可能存在循环", maxLevel);
         }
@@ -191,12 +207,14 @@ public class CachedRequestUtil {
 
     /**
      * 获取完整的请求信息（调试用）
+     * 提取请求类型与包装结构以辅助故障定位。
      *
      * @param request HTTP 请求
      * @return 请求信息字符串
      */
     public static String getRequestInfo(HttpServletRequest request) {
 
+        // 请求缺失时只输出诊断提示
         if (request == null) {
             return "Request is null";
         }
@@ -212,9 +230,12 @@ public class CachedRequestUtil {
         String body = getRequestBody(request);
         sb.append("  Body Length: ").append(body.length()).append("\n");
 
+        // 较短正文直接作为调试预览
         if (body.length() > 0 && body.length() <= 200) {
             sb.append("  Body Preview: ").append(body).append("\n");
-        } else if (body.length() > 200) {
+        }
+        // 较长正文仅保留前两百个字符
+        else if (body.length() > 200) {
             sb.append("  Body Preview: ").append(body, 0, 200).append("...\n");
         }
 

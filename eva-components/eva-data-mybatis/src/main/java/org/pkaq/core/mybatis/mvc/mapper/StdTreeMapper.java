@@ -18,6 +18,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 更改状态
+     * 按节点标识更新目标状态。
      *
      * @param entity
      */
@@ -25,6 +26,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 刷新子节点的上级节点名称
+     * 将上级名称的变更传播到关联子节点。
      *
      * @param name
      * @param id
@@ -33,6 +35,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 刷新子节点的路径
+     * 父节点位置变化后同步维护子树的路径信息。
      *
      * @param entity
      * @param origin
@@ -41,6 +44,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 子节点个数
+     * 按 StdTreeMapper.countPrantLeaf 对应的映射语句绑定参数并访问数据库。
      *
      * @param pid
      * @return
@@ -49,6 +53,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 查询子节点
+     * 按父节点标识查找下级节点。
      *
      * @param id
      * @param <T>
@@ -58,6 +63,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 根据id查询父节点
+     * 从节点关系中定位指定记录的上级。
      *
      * @param orgId
      * @param <T>
@@ -67,6 +73,7 @@ public interface StdTreeMapper<T> extends BaseMapper<T> {
 
     /**
      * 加载树结构
+     * 按 StdTreeMapper.listTree 对应的映射语句绑定参数并访问数据库。
      *
      * @param entity
      * @param <T>

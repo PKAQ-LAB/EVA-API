@@ -19,12 +19,12 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 public class DictItemEntity extends StdEntity implements Serializable {
 
-    /** 字典主表 ID */
+    // 字典主表 ID
     private Long mainId;
 
-    /** 字典提交值 */
+    // 字典提交值
     private String dCode;
 
-    /** 字典显示文本 */
+    // 字典显示文本
     private String dValue;
 }

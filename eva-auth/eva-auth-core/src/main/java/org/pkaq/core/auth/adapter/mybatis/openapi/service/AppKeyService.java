@@ -19,12 +19,18 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AppKeyService implements IAppCredentialQuery {
 
+    // 开放接口应用凭据数据访问接口
     private final AppCredentialMapper appCredentialMapper;
 
-    /** 获取无持久化依赖的应用认证快照。 */
+    /**
+     * 获取无持久化依赖的应用认证快照。
+     * 按应用键查询配置并转换为认证侧使用的快照。
+     */
     @Override
     public AppCredentialSnapshot findCredential(String appKey) {
         AppCredentialEntity entity = getCredential(appKey);
+
+        // 没有匹配的应用记录时不创建凭据快照
         if (entity == null) {
             return null;
         }
@@ -42,6 +48,7 @@ public class AppKeyService implements IAppCredentialQuery {
 
     /**
      * 获取AppKey凭证
+     * 通过应用键定位凭据及其访问限制。
      *
      * @param appKey AppKey
      * @return AppCredential对象, 不存在返回null
@@ -50,6 +57,8 @@ public class AppKeyService implements IAppCredentialQuery {
         log.debug("获取AppKey凭证 - appKey: {}", appKey);
 
         AppCredentialEntity credential = appCredentialMapper.findByAppKey(appKey);
+
+        // 查到应用凭据后记录加载结果
         if (credential != null) {
             log.debug("数据库加载凭证 - appKey: {}, appName: {}", appKey, credential.getAppName());
         } else {
@@ -61,6 +70,7 @@ public class AppKeyService implements IAppCredentialQuery {
 
     /**
      * 创建AppKey凭证
+     * 将新的调用方及鉴权配置写入凭据表。
      *
      * @param credential AppCredential对象
      * @return 创建后的对象
@@ -80,6 +90,7 @@ public class AppKeyService implements IAppCredentialQuery {
 
     /**
      * 更新AppKey凭证
+     * 按凭据标识保存调整后的认证和授权设置。
      *
      * @param credential AppCredential对象
      * @return 是否更新成功
@@ -89,6 +100,8 @@ public class AppKeyService implements IAppCredentialQuery {
 
         try {
             boolean success = appCredentialMapper.updateById(credential) > 0;
+
+            // 仅在凭据更新成功后记录变更
             if (success) {
                 log.info("凭证更新成功 - appKey: {}", credential.getAppKey());
             } else {
@@ -104,6 +117,7 @@ public class AppKeyService implements IAppCredentialQuery {
 
     /**
      * 检查AppKey是否存在
+     * 委托凭据查询判断该标识是否已经注册。
      *
      * @param appKey AppKey
      * @return 是否存在

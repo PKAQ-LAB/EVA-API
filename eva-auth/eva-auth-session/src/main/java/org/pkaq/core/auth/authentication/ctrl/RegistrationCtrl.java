@@ -18,9 +18,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 public class RegistrationCtrl extends Ctrl {
+    // 自助注册服务
     private final AccountRegistrationService registrationService;
 
-    /** 创建独立账号，返回字符串账号ID。 */
+    /**
+     * 创建独立账号，返回字符串账号ID。
+     * 依据注册策略和账号规则创建普通身份，不自动赋予管理权限。
+     */
     @PostMapping(value = "/auth/register", consumes = "application/json")
     public Response<String> register(@RequestBody RegistrationBo request) {
         return Response.success(registrationService.register(request));

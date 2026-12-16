@@ -11,6 +11,7 @@ import java.util.List;
 public interface IResourcePermissionQuery {
     /**
      * 查询角色是否允许访问资源。
+     * 将用户有效角色对应的授权与请求方法及路径比对。
      * @param tenantId 可信租户编号
      * @param roleIds 可信角色编号
      * @param method 请求方法

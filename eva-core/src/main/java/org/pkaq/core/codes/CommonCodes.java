@@ -116,14 +116,12 @@ public enum CommonCodes implements BizAssert {
     WEIXIN_JSTICKET_ERROR("获取jsapi_ticket失败", "4401"),
     WEIXIN_PAYSIGN_ERROR("支付回调验签失败", "4402");
 
-    /**
-     * 名称
-     */
+    // 名称
     private final String msg;
-    /**
-     * 索引
-     */
+
+    // 索引
     private final String code;
 
+    // 国际化消息编码前缀
     private final String prefix = "common";
 }

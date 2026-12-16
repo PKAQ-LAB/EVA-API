@@ -14,11 +14,13 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 @Getter
 public abstract class Ctrl {
+    // 多语言消息解析器
     @Autowired
     private I18NHelper i18NHelper;
 
     /**
      * 根据编码获取国际化字符串
+     * 把消息编码和替换参数交给国际化服务解析。
      *
      * @param code
      * @return
@@ -29,6 +31,7 @@ public abstract class Ctrl {
 
     /**
      * 操作成功
+     * 将成功结果封装成客户端约定的统一响应。
      *
      * @return
      */
@@ -45,6 +48,7 @@ public abstract class Ctrl {
 
     /**
      * 返回成功结果
+     * 将成功结果封装成客户端约定的统一响应。
      *
      * @param data
      * @return
@@ -55,6 +59,7 @@ public abstract class Ctrl {
 
     /**
      * 返回成功结果
+     * 将成功结果封装成客户端约定的统一响应。
      *
      * @param data
      * @return
@@ -65,6 +70,7 @@ public abstract class Ctrl {
 
     /**
      * 返回成功结果
+     * 将成功结果封装成客户端约定的统一响应。
      *
      * @param data
      * @param bizCode
@@ -76,6 +82,7 @@ public abstract class Ctrl {
 
     /**
      * 返回失败结果
+     * 在统一响应中返回失败状态和业务错误信息。
      *
      * @param msg
      * @return
@@ -91,6 +98,10 @@ public abstract class Ctrl {
      * @return
      */
 
+    /**
+     * 构建失败响应。
+     * 在统一响应中返回失败状态和业务错误信息。
+     */
     protected Response<Object> failure(BizCode failCode) {
         return Response.failure(failCode);
     }
@@ -103,12 +114,17 @@ public abstract class Ctrl {
      * @return
      */
 
+    /**
+     * 构建失败响应。
+     * 在统一响应中返回失败状态和业务错误信息。
+     */
     protected Response<Object> failure(BizCode failCode, Object... args) {
         return Response.failure(failCode, args);
     }
 
     /**
      * 返回失败结果
+     * 在统一响应中返回失败状态和业务错误信息。
      *
      * @param failCode
      * @return
@@ -119,6 +135,7 @@ public abstract class Ctrl {
 
     /**
      * 返回失败结果
+     * 在统一响应中返回失败状态和业务错误信息。
      *
      * @return
      */

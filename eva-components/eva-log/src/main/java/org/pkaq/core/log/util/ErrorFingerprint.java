@@ -18,11 +18,16 @@ public final class ErrorFingerprint {
             "(?i)\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b");
     private static final Pattern NUMBER_PATTERN = Pattern.compile("\\b\\d+\\b");
 
+    /**
+     * 初始化错误指纹。
+     * 限制外部实例化，调用方通过静态入口使用这些能力。
+     */
     private ErrorFingerprint() {
     }
 
     /**
      * 基于异常类型、代码位置和归一化摘要计算 SHA-256 指纹。
+     * 对异常类型、出现位置与规范化摘要计算 SHA-256 摘要。
      *
      * @param info 异常元数据
      * @return 稳定的错误指纹
@@ -41,11 +46,19 @@ public final class ErrorFingerprint {
         }
     }
 
+    /**
+     * 归一化错误摘要。
+     * 降低同类异常中动态值对错误聚合的影响。
+     */
     private static String normalize(String value) {
         String normalized = UUID_PATTERN.matcher(safe(value)).replaceAll("{uuid}");
         return NUMBER_PATTERN.matcher(normalized).replaceAll("{number}");
     }
 
+    /**
+     * 准备指纹输入文本。
+     * 统一缺省值，避免空引用中断指纹计算。
+     */
     private static String safe(String value) {
         return value == null ? "" : value.strip();
     }

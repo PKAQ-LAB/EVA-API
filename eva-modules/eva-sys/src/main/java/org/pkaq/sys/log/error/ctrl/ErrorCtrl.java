@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Date;
 
 /**
+ * 提供系统错误日志的检索与详情查询入口。
  * @author PKAQ
  */
 @RestController
@@ -25,8 +26,13 @@ import java.util.Date;
 @RequiredArgsConstructor
 public class ErrorCtrl extends Ctrl {
 
+    // 错误事件聚合仓库
     private final ErrorIncidentRepository errorIncidentRepository;
 
+    /**
+     * 获取单条日志详情。
+     * 按日志标识读取对应事件的完整信息。
+     */
     @GetMapping({"/get/{id}"})
     @Operation(summary = "根据id获取错误日志明细")
     public Response<Object> query(@Parameter(name = "id", description = "错误日志id")
@@ -34,12 +40,17 @@ public class ErrorCtrl extends Ctrl {
         return Response.success(this.errorIncidentRepository.get(id));
     }
 
+    /**
+     * 分页检索日志。
+     * 把筛选和分页参数交给当前日志服务处理。
+     */
     @GetMapping("/list")
     @Operation(summary = "获取错误日志列表")
     public Response<?> list(@Parameter(name = "dateRange", description = "查询区间") DateRangeBo dateRange,
                             @Parameter(name = "pageNo", description = "页码") Integer pageNo,
                             @Parameter(name = "pageCount", description = "条数") Integer pageCount) {
 
+        // 未提供起始时间时补齐默认的错误日志查询范围
         if (dateRange.getBegin() == null) {
             dateRange.setBegin(DateUtils.addDay(new Date(), -7));
         }

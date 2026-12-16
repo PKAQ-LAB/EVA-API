@@ -31,6 +31,8 @@ public class MinIOFileUtil implements FileProvider {
     private static final String THUMBNAIL_NAME = "thumbnail_";
     private static final String TEMP = "_temp";
     private static final String STORAGE = "_storage";
+
+    // MinIO 客户端
     private final MinioClient minioClient;
 
     /**
@@ -88,12 +90,14 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 将文件从缓存目录移动到storage目录
+     * 将临时上传内容转入正式存储。
      *
      * @param filenames
      * @return
      */
     @Override
     public List<String> storage(String... filenames) {
+        // 按文件名逐一定位待处理的存储对象
         for (String fileName : filenames) {
             try {
                 minioClient.copyObject(
@@ -118,6 +122,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 将文件从缓存目录移动到storage目录并生成缩略图
+     * 在保存原文件的同时处理缩略图。
      *
      * @param filenames
      */
@@ -150,6 +155,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param scale
@@ -161,6 +167,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 生成缩略图
+     * 按图像缩放要求处理原始文件。
      *
      * @param file
      * @param dest
@@ -173,6 +180,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 从持久目录删除文件
+     * 按存储路径定位需要移除的文件。
      */
     @Override
     public void delFromStorage(String fileName) {
@@ -188,6 +196,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 清除当前时间-2小时前的缓存图片
+     * 该存储实现未执行临时对象清理。
      */
     @Override
     public void tempClean() {
@@ -196,6 +205,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 默认从持久桶下载
+     * 按文件标识定位存储内容，提供给下载请求。
      */
     @Override
     public void downLoad(String fileName, OutputStream out) {
@@ -209,6 +219,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 查看存储桶是否存在
+     * 根据桶名检查目标存储空间是否已创建。
      */
     public boolean bucketExists(String bucketName) {
         try {
@@ -221,9 +232,11 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 创建桶
+     * 为后续文件写入准备指定名称的存储桶。
      */
     public void createBucket(String bucketName) {
         try {
+            // 存储桶已存在时不重复创建
             if (!bucketExists(bucketName))
                 this.minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
         } catch (Exception e) {
@@ -298,6 +311,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 删除文件
+     * 将存储桶和对象路径提交给 MinIO 客户端。
      */
     public void removeMinio(String bucketName, String fileName) {
         try {
@@ -309,6 +323,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 设置桶的权限
+     * 将访问策略应用到目标存储桶。
      */
     public void setBucketPolicy(String bucketName, String policyJson) {
         try {
@@ -321,6 +336,7 @@ public class MinIOFileUtil implements FileProvider {
 
     /**
      * 判断文件是否为图片
+     * 根据文件类型判断是否适合生成缩略图。
      */
     private boolean isPicture(MultipartFile file) throws IOException {
         String suffixStr = ".bmp .dib .gif .jfif .jpe .jpeg .jpg .png .tif .tiff .ico";

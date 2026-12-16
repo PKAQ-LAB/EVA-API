@@ -27,28 +27,42 @@ import java.util.Set;
 public class AccountCreationService implements IAccountCreation {
     private static final Set<String> ILLEGAL_ACCOUNTS =
             Set.of("null", "undefined", "true", "false", "admin", "root", "");
+
+    // 账号数据访问接口
     private final AccountMapper accountMapper;
 
-    /** 沿用管理端账号保留字校验。 */
+    /**
+     * 沿用管理端账号保留字校验。
+     * 检查账号是否满足创建要求，失败时阻止继续创建。
+     */
     @Override
     public void validateAccount(String account) {
+        // 阻止空账号和保留账号进入创建流程
         if (account == null || ILLEGAL_ACCOUNTS.contains(account.trim().toLowerCase(Locale.ROOT))) {
             throw new AccountCreationException(AccountCreationException.Reason.INVALID_ACCOUNT);
         }
     }
 
-    /** 在调用者已经选定的可信数据库范围内创建账号。 */
+    /**
+     * 创建登录账号。
+     * 检查账号、密码和重复记录，插入成功后返回账号标识。
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(AccountCreationCommand command) {
+        // 没有创建指令时拒绝写入
         if (command == null) {
             throw new AccountCreationException(AccountCreationException.Reason.INVALID_ACCOUNT);
         }
         validateAccount(command.getAccount());
+
+        // 缺少有效密码时不能创建登录凭据
         if (command.getPassword() == null || command.getPassword().isBlank()) {
             throw new AccountCreationException(AccountCreationException.Reason.MISSING_PASSWORD);
         }
         Long existing = accountMapper.countActiveAccount(command.getAccount());
+
+        // 已有有效同名账号时阻止重复创建
         if (existing != null && existing > 0L) {
             throw new AccountCreationException(AccountCreationException.Reason.DUPLICATE_ACCOUNT);
         }

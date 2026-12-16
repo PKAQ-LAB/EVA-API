@@ -21,14 +21,20 @@ import java.time.Instant;
 @Component
 public class SignatureValidator {
 
+    // EVA 应用配置
     private final EvaConfig evaConfig;
 
+    /**
+     * 限制签名工具实例化。
+     * 签名生成与校验不保存单次请求状态。
+     */
     public SignatureValidator(EvaConfig evaConfig) {
         this.evaConfig = evaConfig;
     }
 
     /**
      * 验证签名
+     * 按相同规则重算签名并与调用方传入值比较。
      *
      * @param appKey AppKey
      * @param appSecret AppSecret
@@ -41,6 +47,7 @@ public class SignatureValidator {
     public boolean validateSignature(String appKey, String appSecret,
                                      long timestamp, String requestPath,
                                      String requestBody, String signature) {
+        // 请求时间超出允许窗口时拒绝验签
         if (!validateTimestamp(timestamp)) {
             long currentTimestamp = Instant.now().getEpochSecond();
             long diff = Math.abs(currentTimestamp - timestamp);
@@ -59,8 +66,12 @@ public class SignatureValidator {
         }
 
         boolean valid = serverSignature.equalsIgnoreCase(signature);
+
+        // 签名不一致时记录校验失败
         if (!valid) {
             log.warn("签名不匹配 - AppKey: {}, 路径: {}", appKey, requestPath);
+
+            // 仅在调试模式下输出签名比对信息
             if (log.isDebugEnabled()) {
                 log.debug("期望签名: {}, 实际签名: {}", serverSignature, signature);
             }
@@ -74,6 +85,7 @@ public class SignatureValidator {
 
     /**
      * 生成签名
+     * 用应用密钥对约定签名内容计算摘要。
      *
      * @param appKey AppKey
      * @param appSecret AppSecret
@@ -108,6 +120,8 @@ public class SignatureValidator {
         sb.append(appKey);
         sb.append(timestamp);
         sb.append(requestPath);
+
+        // 有正文时将其加入待签名内容
         if (requestBody != null && !requestBody.isEmpty()) {
             sb.append(requestBody);
         }
@@ -116,12 +130,15 @@ public class SignatureValidator {
 
     /**
      * 验证时间戳有效性
+     * 比较请求时间与当前时间的偏差，拒绝超出容差的请求。
      */
     private boolean validateTimestamp(long timestamp) {
         long currentTimestamp = Instant.now().getEpochSecond();
         long diff = Math.abs(currentTimestamp - timestamp);
 
         boolean valid = diff <= getTimestampToleranceSeconds();
+
+        // 仅在调试模式记录超出容差的时间戳
         if (!valid && log.isDebugEnabled()) {
             log.debug("时间戳超出容忍度 - 差异: {}s, 容忍度: {}s", diff, getTimestampToleranceSeconds());
         }
@@ -129,16 +146,23 @@ public class SignatureValidator {
         return valid;
     }
 
+    /**
+     * 取得签名时间容差。
+     * 返回允许调用时间偏差的秒数。
+     */
     private long getTimestampToleranceSeconds() {
         return evaConfig.getAuth().getOpenApi().getSignatureTimestampToleranceSeconds();
     }
 
     /**
      * 字节数组转十六进制字符串
+     * 将摘要字节转换成便于传输和比对的十六进制文本。
      */
     private String toHex(byte[] bytes) {
         char[] hexChars = "0123456789abcdef".toCharArray();
         char[] result = new char[bytes.length * 2];
+
+        // 逐字节转换为十六进制签名
         for (int i = 0; i < bytes.length; i++) {
             int value = bytes[i] & 0xFF;
             result[i * 2] = hexChars[value >>> 4];

@@ -16,16 +16,21 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
 public class ErrorIncident extends ExceptionInfo {
-    /** 错误指纹 */
+    // 错误指纹
     private String fingerprint;
-    /** 首次发生时间 */
+
+    // 首次发生时间
     private LocalDateTime firstOccurredAt;
-    /** 最后发生时间 */
+
+    // 最后发生时间
     private LocalDateTime lastOccurredAt;
-    /** 发生次数 */
+
+    // 发生次数
     private long occurrenceCount;
-    /** 处置状态 */
+
+    // 处置状态
     private String status;
-    /** 请求耗时(ms) */
+
+    // 请求耗时(ms)
     private String spendTime;
 }

@@ -23,8 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 @ConditionalOnProperty(prefix = "eva", name = "mode", havingValue = "platform")
 @RequestMapping("/sys/platform/tenants")
 public class PlatformTenantInspectCtrl extends Ctrl {
+    // 平台跨租户只读查询服务
     private final PlatformTenantInspectService service;
 
+    /**
+     * 查询可供切换的租户。
+     * 返回平台查看页面所需的租户选项。
+     */
     @GetMapping("/options")
     @Operation(summary = "查询可查看的租户选项")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了平台租户选项")
@@ -32,6 +37,10 @@ public class PlatformTenantInspectCtrl extends Ctrl {
         return Response.success(this.service.listTenantOptions());
     }
 
+    /**
+     * 查看目标租户的组织。
+     * 将明确指定的租户交给平台只读访问服务。
+     */
     @GetMapping("/{tenantId}/organizations")
     @Operation(summary = "跨租户查询组织树")
     @BizLog(operateType = BizLogCodes.QUERY,
@@ -40,6 +49,10 @@ public class PlatformTenantInspectCtrl extends Ctrl {
         return Response.success(this.service.listOrganizations(tenantId));
     }
 
+    /**
+     * 查看目标租户的角色。
+     * 按选中的租户取得角色管理视图。
+     */
     @GetMapping("/{tenantId}/roles")
     @Operation(summary = "跨租户查询角色列表")
     @BizLog(operateType = BizLogCodes.QUERY,

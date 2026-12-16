@@ -40,12 +40,14 @@ public class FileTypeUtils {
 
     /**
      * 获取文件类型（扩展名）
+     * 读取文件头并与已登记的格式特征逐一匹配。
      *
      * @param inputStream 文件输入流
      * @return 扩展名，例如 "jpg", "png", "pdf"，无法识别返回 null
      * @throws IOException
      */
     public static String getType(InputStream inputStream) throws IOException {
+        // 缺少文件流时无法识别内容类型
         if (inputStream == null) {
             return null;
         }
@@ -54,16 +56,21 @@ public class FileTypeUtils {
         int read = inputStream.read(firstBytes);
         inputStream.reset();
 
+        // 文件头未读到数据时结束识别
         if (read <= 0) return null;
 
         StringBuilder sb = new StringBuilder();
+
+        // 仅将实际读到的字节转换为文件头特征
         for (int i = 0; i < read; i++) {
             sb.append(String.format("%02X", firstBytes[i]));
         }
 
         String fileHeader = sb.toString();
 
+        // 依次核对已知文件格式的特征码
         for (Map.Entry<String, String> entry : MAGIC_NUMBER_MAP.entrySet()) {
+            // 首次匹配文件头后返回对应类型
             if (fileHeader.startsWith(entry.getKey())) {
                 return entry.getValue();
             }

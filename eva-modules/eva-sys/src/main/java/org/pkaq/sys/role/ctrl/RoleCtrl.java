@@ -30,6 +30,10 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class RoleCtrl extends StdCtrl<RoleService> {
 
+    /**
+     * 查看角色详情。
+     * 按角色编号读取可回显的基础配置和数据范围。
+     */
     @Override
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping("/get/{id}")
@@ -40,6 +44,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success(this.service.getRole(id));
     }
 
+    /**
+     * 检查角色信息是否重复。
+     * 将角色编码或名称提交给唯一性查询。
+     */
     @Override
     @PostMapping("/checkUnique")
     @Operation(summary = "校验角色编码唯一性")
@@ -47,6 +55,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return this.service.isUnique(bo) ? failure() : success();
     }
 
+    /**
+     * 变更角色状态。
+     * 把目标角色和锁定值传给状态维护流程。
+     */
     @Override
     @PostMapping("/switch")
     @Operation(summary = "锁定/解锁角色")
@@ -57,6 +69,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success();
     }
 
+    /**
+     * 获取角色授权选项。
+     * 在允许分配的模块资源范围内标识该角色已有授权。
+     */
     @GetMapping({"/fetchResource"})
     @Operation(summary = "获得角色绑定的菜单资源列表")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了角色授权资源[{0}]", args = {"param:0"})
@@ -65,6 +81,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success(this.service.fetchResource(role));
     }
 
+    /**
+     * 保存角色资源授权。
+     * 核验资源范围并更新关联，使受影响用户的旧权限失效。
+     */
     @PostMapping({"/grantResource"})
     @Operation(summary = "保存角色模块关系")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "更新了角色资源授权[{0}]", args = {"param:0.roleId"})
@@ -74,6 +94,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success();
     }
 
+    /**
+     * 查询角色成员。
+     * 按角色和当前可见范围读取关联用户。
+     */
     @GetMapping({"/listUser"})
     @Operation(summary = "获得角色绑定的用户列表")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了角色授权用户[{0}]", args = {"param:0"})
@@ -83,6 +107,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success(this.service.listUser(roleId, deptId));
     }
 
+    /**
+     * 调整角色成员。
+     * 核对目标用户和角色资格，更新授权关系与权限版本。
+     */
     @PostMapping({"/grantUser"})
     @Operation(summary = "保存角色用户关系")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "更新了角色授权用户[{0}]", args = {"param:0.roleId"})
@@ -92,6 +120,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success();
     }
 
+    /**
+     * 提交角色删除请求。
+     * 传递选中角色编号并由业务层检查引用和只读限制。
+     */
     @Override
     @PostMapping("/del")
     @Operation(summary = "根据ID删除/批量删除角色")
@@ -106,6 +138,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success();
     }
 
+    /**
+     * 提交角色配置。
+     * 按新增或编辑场景校验角色编码和数据范围。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增记录", description = "新增/编辑记录")
     @BizLog(operateType = BizLogCodes.EDIT, description = "编辑了角色信息[{0}]", args = {"param:0"})
@@ -115,6 +151,10 @@ public class RoleCtrl extends StdCtrl<RoleService> {
         return success();
     }
 
+    /**
+     * 查询角色管理列表。
+     * 应用搜索条件和分页参数返回角色摘要。
+     */
     @org.pkaq.core.mybatis.permission.PostScopeRead
     @GetMapping("/list")
     @Operation(summary = "分页查询", description = "列表查询")

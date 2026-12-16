@@ -9,6 +9,9 @@ import java.util.function.Supplier;
  * @date 2026-10-08
  */
 public interface ITenantAuthRouter {
-    /** 在可信租户上下文执行并恢复调用前上下文。 */
+    /**
+     * 在可信租户上下文执行并恢复调用前上下文。
+     * 单体直接调用，按模式隔离时切换事务数据源并恢复上层上下文。
+     */
     <T> T execute(Long tenantId, Supplier<T> action);
 }

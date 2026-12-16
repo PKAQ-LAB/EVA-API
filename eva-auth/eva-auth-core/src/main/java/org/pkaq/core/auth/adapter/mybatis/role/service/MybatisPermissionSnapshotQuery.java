@@ -18,9 +18,16 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class MybatisPermissionSnapshotQuery implements IPermissionSnapshotQuery {
+    // 角色数据访问接口
     private final AuthRoleMapper roleMapper;
+
+    // 当前用户岗位准入条件查询接口
     private final MybatisPostEligibilityQuery postEligibility;
 
+    /**
+     * 查找用户可命中的岗位范围。
+     * 核对当前有效岗位与角色指定岗位，形成可用的读取范围。
+     */
     @Override
     public java.util.Map<Long, List<Long>> findEligiblePostScopes(Long userId) {
         return postEligibility.find(userId);
@@ -28,6 +35,7 @@ public class MybatisPermissionSnapshotQuery implements IPermissionSnapshotQuery 
 
     /**
      * 在已绑定的租户上下文中查询有效角色。
+     * 读取用户仍然有效的角色及数据范围，供本次请求授权。
      * @param userId 用户编号
      * @return 纯权限快照列表
      */
@@ -37,6 +45,10 @@ public class MybatisPermissionSnapshotQuery implements IPermissionSnapshotQuery 
         return null == roles ? List.of() : roles.stream().map(this::toSnapshot).toList();
     }
 
+    /**
+     * 生成角色权限快照。
+     * 将角色标识、编码和数据范围转换为认证侧对象。
+     */
     private RoleSnapshot toSnapshot(AuthRoleEntity role) {
         RoleSnapshot snapshot = new RoleSnapshot();
         snapshot.setId(role.getId());

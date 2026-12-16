@@ -5,6 +5,7 @@ import lombok.Data;
 import org.pkaq.core.mvc.vo.Vo;
 
 /**
+ * 为用户选择等场景提供精简资料。
  * @author PKAQ
  */
 @Data

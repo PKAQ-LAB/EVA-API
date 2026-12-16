@@ -23,8 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "接口调用日志")
 @RequiredArgsConstructor
 public class OpenApiCallLogCtrl extends Ctrl {
+    // 开放接口调用日志服务
     private final OpenApiCallLogService openApiCallLogService;
 
+    /**
+     * 查看开放接口调用明细。
+     * 由集中审计服务按编号读取授权记录。
+     */
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID获取接口调用日志详情")
     public Response<Object> get(@Parameter(name = "id", description = "接口调用日志ID")
@@ -32,6 +37,10 @@ public class OpenApiCallLogCtrl extends Ctrl {
         return success(this.openApiCallLogService.get(id));
     }
 
+    /**
+     * 分页检索开放接口调用。
+     * 将调用方及时间等筛选条件传入受保护的审计查询。
+     */
     @GetMapping("/list")
     @Operation(summary = "获取接口调用日志列表")
     public Response<Object> list(OpenApiCallLogQueryBo queryBo) {

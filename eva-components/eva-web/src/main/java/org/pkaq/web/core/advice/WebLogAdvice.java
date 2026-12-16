@@ -19,13 +19,19 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class WebLogAdvice {
 
-    /** 匹配 MVC 控制器。 */
+    /**
+     * 匹配 MVC 控制器。
+     * 声明请求日志的拦截范围，具体记录由通知执行。
+     */
     @Pointcut("@within(org.springframework.web.bind.annotation.RestController) || "
             + "@within(org.springframework.stereotype.Controller)")
     public void webLog() {
     }
 
-    /** 记录耗时，业务载荷和认证凭据只交给调用方。 */
+    /**
+     * 记录耗时，业务载荷和认证凭据只交给调用方。
+     * 围绕控制器调用计时并返回原始业务结果。
+     */
     @Around("webLog()")
     public Object around(ProceedingJoinPoint joinPoint) throws Throwable {
         long start = System.nanoTime();
@@ -35,7 +41,10 @@ public class WebLogAdvice {
         return result;
     }
 
-    /** 异常消息可能包含请求原文，通用访问日志只记录类型。 */
+    /**
+     * 异常消息可能包含请求原文，通用访问日志只记录类型。
+     * 保留方法与异常类型，供定位失败请求。
+     */
     @AfterThrowing(pointcut = "webLog()", throwing = "ex")
     public void doWhenThrowing(JoinPoint joinPoint, Throwable ex) {
         log.error("控制器 {} 抛出 {}", joinPoint.getSignature().toShortString(), ex.getClass().getName());

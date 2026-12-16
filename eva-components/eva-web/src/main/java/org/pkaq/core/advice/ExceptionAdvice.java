@@ -29,6 +29,7 @@ import java.util.Set;
 @Slf4j
 @RequiredArgsConstructor
 public class ExceptionAdvice {
+    // 应用事件发布器
     private final ApplicationEventPublisher eventPublisher;
 
     /**
@@ -44,6 +45,7 @@ public class ExceptionAdvice {
         Set<ConstraintViolation<?>> violations = e.getConstraintViolations();
         StringBuilder message = new StringBuilder();
 
+        // 逐条收集违反参数约束的原因
         for (ConstraintViolation<?> item : violations) {
             message.append(item.getMessage());
         }
@@ -56,6 +58,10 @@ public class ExceptionAdvice {
      *
      */
 
+    /**
+     * 处理方法参数检查异常。
+     * 汇总方法参数的校验错误并返回客户端可识别的失败信息。
+     */
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public Response<Object> handleMethodParamCheckException(MethodArgumentNotValidException e) {
@@ -86,6 +92,7 @@ public class ExceptionAdvice {
 
     /**
      * 业务异常
+     * 将请求绑定错误转换为统一的参数校验响应。
      *
      * @param e 异常类型
      * @return Response
@@ -98,6 +105,7 @@ public class ExceptionAdvice {
 
         publishExceptionInfo(e);
 
+        // 异常未关联业务码时使用通用错误响应
         if (null == e.getBizCode()) {
             return Response.failure(null, e.getMessage(), e.getData(), e.getArgs());
         } else {
@@ -107,6 +115,7 @@ public class ExceptionAdvice {
 
     /**
      * 500 - Internal Server Error.
+     * 识别异常类型并生成统一错误响应。
      *
      * @param e 异常类型
      * @return Response
@@ -146,6 +155,10 @@ public class ExceptionAdvice {
         }
     }
 
+    /**
+     * 安全获取用户名称。
+     * 从当前请求身份读取用户名，避免取值失败掩盖原始异常。
+     */
     private String safeGetUserName() {
         try {
             return ThreadUserHelper.getUserName();
@@ -154,6 +167,10 @@ public class ExceptionAdvice {
         }
     }
 
+    /**
+     * 安全获取租户编号。
+     * 记录异常所属租户时允许当前线程没有登录身份。
+     */
     private long safeGetTenantId() {
         try {
             return ThreadUserHelper.getTenantId();

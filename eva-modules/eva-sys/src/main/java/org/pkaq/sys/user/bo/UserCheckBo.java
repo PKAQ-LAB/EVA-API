@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.bo.Bo;
 
 /**
+ * 提供用户资料唯一性检查所需的输入。
  * @author PKAQ
  */
 @Data

@@ -17,12 +17,20 @@ import java.util.List;
  */
 @Configuration
 public class I18NInit {
+    /**
+     * 消息来源配置。
+     * 绑定消息资源的加载选项。
+     */
     @Bean
     @ConfigurationProperties(prefix = "spring.messages")
     public MessageSourceProperties messageSourceProperties() {
         return new MessageSourceProperties();
     }
 
+    /**
+     * 消息来源。
+     * 按配置的资源位置加载对应语言的消息。
+     */
     @Bean
     public MessageSource messageSource(MessageSourceProperties messageSourceProperties) {
         ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();

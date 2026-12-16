@@ -20,13 +20,19 @@ import java.util.List;
 @Mapper
 @Repository
 public interface DictItemMapper extends BaseMapper<DictItemEntity> {
-    /** 调用方必须先核验来源；查询条件仍经原数据权限拦截器。 */
+    /**
+     * 调用方必须先核验来源；查询条件仍经原数据权限拦截器。
+     * 按来源条件读取允许展示的有效数据。
+     */
     @Select("SELECT ID, REVISION, DELETED, FROZEN, SORT, CREATE_ID, CREATE_BY, UTC_CREATE, "
             + "MODIFY_ID, MODIFY_BY, UTC_MODIFY, REMARK, MAIN_ID, D_CODE, D_VALUE "
             + "FROM ${schema}.SYS_DICT_ITEM ${ew.customSqlSegment}")
     List<DictItemEntity> selectVisible(@Param("schema") String schema, @Param("ew") Wrapper<DictItemEntity> wrapper);
 
-    /** 服务端审计值与版本显式写入，避免基类租户列隐式展开。 */
+    /**
+     * 服务端审计值与版本显式写入，避免基类租户列隐式展开。
+     * 在已校验的业务模式内保存新数据。
+     */
     @Insert("INSERT INTO ${schema}.SYS_DICT_ITEM (ID, REVISION, DELETED, FROZEN, SORT, CREATE_ID, CREATE_BY, "
             + "UTC_CREATE, MODIFY_ID, MODIFY_BY, UTC_MODIFY, REMARK, MAIN_ID, D_CODE, D_VALUE) "
             + "VALUES (#{row.id}, 0, 0, #{row.frozen}, #{row.sort}, #{row.createId}, #{row.createBy}, "
@@ -34,7 +40,10 @@ public interface DictItemMapper extends BaseMapper<DictItemEntity> {
             + "#{row.mainId}, #{row.dCode}, #{row.dValue})")
     int insertPrivate(@Param("schema") String schema, @Param("row") DictItemEntity row);
 
-    /** 先按原scope锁定主项，再比较读取版本；零更新必须触发整批回滚。 */
+    /**
+     * 先按原scope锁定主项，再比较读取版本；零更新必须触发整批回滚。
+     * 只修改当前来源中满足更新条件的数据。
+     */
     @Update("UPDATE ${schema}.SYS_DICT_ITEM SET MAIN_ID = #{row.mainId}, D_CODE = #{row.dCode}, "
             + "D_VALUE = #{row.dValue}, "
             + "FROZEN = #{row.frozen}, SORT = #{row.sort}, REMARK = #{row.remark}, "
@@ -45,7 +54,10 @@ public interface DictItemMapper extends BaseMapper<DictItemEntity> {
     int updatePrivate(@Param("schema") String schema, @Param("row") DictItemEntity row,
                       @Param("revision") int revision);
 
-    /** 保留逻辑删除和版本条件，受影响行数由服务校验。 */
+    /**
+     * 保留逻辑删除和版本条件，受影响行数由服务校验。
+     * 限制在已选业务来源下处理目标记录。
+     */
     @Update("UPDATE ${schema}.SYS_DICT_ITEM SET "
             + "DELETED = CAST(FLOOR(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)) AS bigint), "
             + "REVISION = COALESCE(REVISION, 0) + 1, MODIFY_ID = #{row.modifyId}, "

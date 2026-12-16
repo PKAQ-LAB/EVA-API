@@ -23,16 +23,20 @@ public class BusinessLogEventHandler {
     private static final Logger FILE_LOG = LoggerFactory.getLogger("eva.audit.operation");
     public static final String FAILURE_PREFIX = "【操作失败】";
 
-    // 独立使用日志组件时允许仅输出脱敏后的文件日志。
+    // 业务日志读写仓库，未装配时仅输出脱敏后的文件日志。
     private final @Nullable BusinessLogRepository businessLogRepository;
 
-    /** 由宿主按需装配持久化实现。 */
+    /**
+     * 创建业务日志处理器。
+     * 由宿主按需提供持久化实现，独立使用日志组件时允许仓库为空。
+     */
     public BusinessLogEventHandler(@Nullable BusinessLogRepository businessLogRepository) {
         this.businessLogRepository = businessLogRepository;
     }
 
     /**
      * 事务提交后异步保存业务日志。
+     * 事务成功后记录本次已生效的业务操作。
      *
      * @param event 业务日志事件
      */
@@ -50,6 +54,7 @@ public class BusinessLogEventHandler {
 
     /**
      * 事务回滚后为业务日志标记失败并异步保存。
+     * 在事务回滚后记录本次未完成的操作。
      *
      * @param event 业务日志事件
      */
@@ -57,6 +62,8 @@ public class BusinessLogEventHandler {
     @Async("log_task")
     public void listenerRollback(BizLogEvent event) {
         BizLogEntity logEntity = (BizLogEntity) event.getSource();
+
+        // 缺少业务日志实体时结束事件处理
         if (logEntity == null) {
             return;
         }

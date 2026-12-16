@@ -38,16 +38,30 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "eva", name = "mode", havingValue = "platform")
 public class PlatformTenantInspectService {
+    // EVA 应用配置
     private final EvaConfig evaConfig;
+
+    // 租户数据访问接口
     private final TenantMapper tenantMapper;
+
+    // 组织数据访问接口
     private final OrganizationMapper organizationMapper;
+
+    // 组织模型转换器
     private final OrganizationConvert organizationConvert;
+
+    // 角色数据访问接口
     private final RoleMapper roleMapper;
+
+    // 角色模型转换器
     private final RoleConvert roleConvert;
+
+    // 目标租户独立数据库模式执行器
     private final TargetTenantExecutor targetTenantExecutor;
 
     /**
      * 查询当前可查看的有效租户选项。
+     * 核实平台操作人身份后筛选可用租户。
      */
     @Transactional(readOnly = true)
     public List<PlatformTenantOptionVo> listTenantOptions() {
@@ -66,6 +80,7 @@ public class PlatformTenantInspectService {
 
     /**
      * 查询指定租户的组织树。
+     * 核对目标租户后在其私有数据范围执行查询。
      */
     @Transactional(readOnly = true)
     public Collection<OrganizationListVo> listOrganizations(Long targetTenantId) {
@@ -79,6 +94,7 @@ public class PlatformTenantInspectService {
 
     /**
      * 查询指定租户的角色列表。
+     * 限制在平台可查看的目标租户内执行角色查询。
      */
     @Transactional(readOnly = true)
     public List<RoleListVo> listRoles(Long targetTenantId) {
@@ -89,8 +105,14 @@ public class PlatformTenantInspectService {
                         .orderByAsc(RoleEntity::getId))));
     }
 
+    /**
+     * 核实目标租户可供查看。
+     * 先校验平台身份，再检查目标编号和租户可用性。
+     */
     private void assertTargetTenantAvailable(Long targetTenantId) {
         assertPlatformInspector();
+
+        // 跨租户查看必须明确指定有效的业务租户
         if (targetTenantId == null || targetTenantId <= 0L) {
             throw new SecurityException("目标租户非法");
         }
@@ -98,17 +120,25 @@ public class PlatformTenantInspectService {
         boolean unavailable = tenant == null
                 || tenant.getFrozen() == FrozenEnumm.FROZEN
                 || tenant.getExpirationDate() != null && !tenant.getExpirationDate().after(new Date());
+
+        // 目标租户不可用时禁止平台代查
         if (unavailable) {
             throw new SecurityException("目标租户不可用");
         }
     }
 
+    /**
+     * 限制跨租户查看入口。
+     * 仅允许部署策略认可的可信平台管理身份。
+     */
     private void assertPlatformInspector() {
         ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
         boolean allowed = evaConfig.isPlatformMode()
                 && user != null
                 && Objects.equals(user.getTenantId(), 0L)
                 && ThreadUserHelper.hasCapability(PlatformCapabilities.TENANT_INSPECT);
+
+        // 仅具备平台查看资格的身份允许跨租户读取
         if (!allowed) {
             throw new SecurityException("无平台跨租户查看权限");
         }

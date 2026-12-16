@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 
 /**
+ * 组织接口文档分组及其展示配置。
  * @author PKAQ
  */
 @OpenAPIDefinition(

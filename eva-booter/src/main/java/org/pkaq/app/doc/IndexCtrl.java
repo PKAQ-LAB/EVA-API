@@ -17,6 +17,7 @@ import java.io.IOException;
 public class IndexCtrl {
     /**
      * 保持默认入口的相对重定向，兼容应用上下文路径。
+     * 将根路径访问重定向到本地文档页面。
      *
      * @param response HTTP 响应
      * @throws IOException 重定向写入异常

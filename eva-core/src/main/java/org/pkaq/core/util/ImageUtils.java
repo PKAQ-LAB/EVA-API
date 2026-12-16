@@ -15,6 +15,7 @@ public class ImageUtils {
 
     /**
      * 按比例缩放图片（文件版）
+     * 在处理前核验图像输入与输出，无法解码时报告错误。
      *
      * @param srcFile  源图片文件
      * @param destFile 目标输出文件
@@ -22,6 +23,7 @@ public class ImageUtils {
      * @throws IOException 读写异常
      */
     public static void scale(File srcFile, File destFile, double scale) throws IOException {
+        // 缩放前检查源文件和输出文件
         if (srcFile == null || destFile == null) {
             throw new BizException(CommonCodes.FILE_SRCORDESTNULL_ERROR);
         }
@@ -34,6 +36,7 @@ public class ImageUtils {
 
     /**
      * 按比例缩放图片（流版）
+     * 在处理前核验图像输入与输出，无法解码时报告错误。
      *
      * @param srcStream  源图片输入流
      * @param destStream 输出图片流
@@ -41,11 +44,14 @@ public class ImageUtils {
      * @throws IOException IO错误或图片格式错误
      */
     public static void scale(InputStream srcStream, OutputStream destStream, float scale) throws IOException {
+        // 缩放过程必须同时具备输入与输出流
         if (srcStream == null || destStream == null) {
             throw new BizException(CommonCodes.FILE_SRCORDESTNULL_ERROR);
         }
 
         BufferedImage srcImage = ImageIO.read(srcStream);
+
+        // 无法解码原图时停止生成缩略图
         if (srcImage == null) {
             throw new BizException(CommonCodes.FILE_CANNOT_READPIC);
         }
@@ -73,6 +79,7 @@ public class ImageUtils {
 
     /**
      * 获取文件扩展名（辅助方法）
+     * 从文件名的扩展部分提取文件类型标识。
      */
     private static String getFileExtension(String filename) {
         int dotIndex = filename.lastIndexOf('.');

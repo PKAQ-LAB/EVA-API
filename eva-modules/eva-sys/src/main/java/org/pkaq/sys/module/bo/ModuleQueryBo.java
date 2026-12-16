@@ -15,6 +15,7 @@ import org.pkaq.core.mvc.bo.Bo;
 @Schema(title = "模块管理詳情Bo")
 public class ModuleQueryBo implements Bo {
 
+    // 菜单模块 ID
     private Long id;
 
     @Schema(description = "编码")

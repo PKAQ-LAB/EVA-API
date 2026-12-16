@@ -23,6 +23,10 @@ import java.io.IOException;
 @Order(Ordered.HIGHEST_PRECEDENCE + 100)
 public class CachedBodyFilter extends OncePerRequestFilter {
 
+    /**
+     * 提供可重复读取的请求。
+     * 在下游处理前缓存原始请求体，便于校验和业务解析共用。
+     */
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -32,6 +36,7 @@ public class CachedBodyFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         String path = request.getRequestURI();
 
+        // 对可能携带正文的请求安装可重复读取的包装器
         if ("POST".equalsIgnoreCase(method)
                 || "PUT".equalsIgnoreCase(method)
                 || "PATCH".equalsIgnoreCase(method)) {
@@ -50,6 +55,10 @@ public class CachedBodyFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * 判定请求是否需要缓存。
+     * 跳过不适用请求体缓存的访问场景。
+     */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();

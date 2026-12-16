@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 @Aspect
 @Component
 public class PostScopeReadAspect {
-    /** 退出时恢复上层主体窗口，异常路径也不保留读取用途。 */
+    /**
+     * 限定指定岗位的读取范围。
+     * 仅在执行目标读取方法期间绑定岗位准入所需的身份。
+     */
     @Around("@annotation(org.pkaq.core.mybatis.permission.PostScopeRead)"
             + " && @within(org.springframework.web.bind.annotation.RestController)")
     public Object read(ProceedingJoinPoint invocation) throws Throwable {

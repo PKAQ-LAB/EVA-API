@@ -19,6 +19,7 @@ public interface TenantPackageConvert {
 
     /**
      * 将新增编辑参数转换为实体。
+     * 提取套餐标识、说明及可用状态。
      *
      * @param bo 新增编辑参数
      * @return 租户套餐实体
@@ -28,6 +29,7 @@ public interface TenantPackageConvert {
 
     /**
      * 将实体转换为视图对象。
+     * 整理套餐定义供平台查看和维护。
      *
      * @param entity 租户套餐实体
      * @return 租户套餐视图对象

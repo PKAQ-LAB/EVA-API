@@ -13,7 +13,9 @@ import org.apache.ibatis.type.Alias;
 @Alias("roleModule")
 @TableName("SYS_ROLERES_REF")
 public class RoleResourceEntity {
+    // 获授权限的角色 ID
     private Long roleId;
 
+    // 授权资源 ID
     private Long resourceId;
 }

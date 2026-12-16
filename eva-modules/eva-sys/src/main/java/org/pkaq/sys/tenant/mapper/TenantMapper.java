@@ -23,6 +23,7 @@ import org.springframework.stereotype.Repository;
 public interface TenantMapper extends BaseMapper<TenantEntity> {
     /**
      * 检查全历史编码归属，软删除记录仍占用编码。
+     * 统计全部同编码记录，防止误用已存在的数据库模式。
      *
      * @param code 原始租户编码
      * @param excludedId 编辑时排除当前租户 ID，新建传 null

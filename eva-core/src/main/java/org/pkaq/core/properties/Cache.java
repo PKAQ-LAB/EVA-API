@@ -13,18 +13,18 @@ import java.util.List;
 @Data
 public class Cache {
 
+    // 各个缓存空间及其过期策略
     private List<CacheObject> config;
 
+    /**
+     * 定义单个缓存空间的名称和数据存活时长。
+     */
     @Data
     public static class CacheObject {
-        /**
-         * 缓存名
-         **/
+        // 缓存名
         private String name = "default";
 
-        /**
-         * 缓存过期时间
-         **/
+        // 缓存过期时间
         private Duration ttl = Duration.ZERO;
     }
 }

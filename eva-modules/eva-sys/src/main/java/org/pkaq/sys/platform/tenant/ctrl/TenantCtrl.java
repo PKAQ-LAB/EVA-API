@@ -37,21 +37,31 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/sys/tenant")
 @RequiredArgsConstructor
 public class TenantCtrl extends Ctrl {
+    // 租户管理服务
     private final TenantService service;
 
+    /**
+     * 核验租户唯一性。
+     * 排除当前记录后检查编码等租户标识是否已被占用。
+     */
     @PostMapping("/checkUnique")
     @Operation(summary = "校验租户 code/name 唯一性")
     public Response<Object> checkUnique(@Parameter(name = "checkBo", description = "要进行校验的参数")
                                         @RequestBody TenantCheckBo checkBo) {
+        // 租户判重至少提供名称或编码
         if (null == checkBo.getCode() && null == checkBo.getName()) {
             CommonCodes.PARAM_LOST.newException();
         }
         var exist = this.service.checkUnique(checkBo);
 
+        // 发现冲突后按提交的字段返回明确的判重结果
         if (exist) {
+            // 仅按编码检查时提示租户编码已存在
             if (StrUtils.isBlank(checkBo.getName())) {
                 return failure(SysCodes.TENANT_CODE_ALREADY_EXIST);
-            } else if (StrUtils.isBlank(checkBo.getCode())) {
+            }
+            // 仅按名称检查时提示租户名称已存在
+            else if (StrUtils.isBlank(checkBo.getCode())) {
                 return failure(SysCodes.TENANT_NAME_ALREADY_EXIST);
             } else {
                 return failure(SysCodes.TENANT_CODE_OR_NAME_ALREADY_EXIST);
@@ -60,6 +70,10 @@ public class TenantCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 创建或修改租户。
+     * 校验授权期限和账号限额，维护租户资料及资源授权。
+     */
     @PostMapping("/edit")
     @Operation(summary = "新增/编辑记录")
     @BizLog(operateType = BizLogCodes.EDIT, description = "编辑了租户信息[{0}]", args = {"param:0"})
@@ -69,6 +83,10 @@ public class TenantCtrl extends Ctrl {
         return this.success();
     }
 
+    /**
+     * 检索租户列表。
+     * 按查询条件读取租户管理页面所需分页结果。
+     */
     @GetMapping("/list")
     @Operation(summary = "根据条件查询列表数据")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了租户列表[{0}]", args = {"param:0"})
@@ -77,6 +95,10 @@ public class TenantCtrl extends Ctrl {
         return success(this.service.listPage(queryBo));
     }
 
+    /**
+     * 读取租户授权详情。
+     * 以租户编号查询现有配置，供编辑页回填。
+     */
     @GetMapping("/get/{id}")
     @Operation(summary = "根据ID获得租户信息")
     @BizLog(operateType = BizLogCodes.QUERY, description = "查询了租户信息[{0}]", args = {"param:0"})
@@ -85,6 +107,10 @@ public class TenantCtrl extends Ctrl {
         return this.success(this.service.get(id));
     }
 
+    /**
+     * 切换租户状态。
+     * 按目标编号提交启用或冻结请求。
+     */
     @PostMapping("/switch")
     @BizLog(operateType = BizLogCodes.UPDATE, description = "调整了租户状态[{0}]", args = {"param:0"})
     @Operation(summary = "切换租户可用状态")
@@ -93,6 +119,10 @@ public class TenantCtrl extends Ctrl {
         return success();
     }
 
+    /**
+     * 提交租户删除请求。
+     * 将选定租户交给受保护的删除流程处理。
+     */
     @PostMapping("/del")
     @Operation(summary = "根据ID删除/批量删除记录")
     @BizLog(operateType = BizLogCodes.DELETE, description = "删除了租户信息[{0}]", args = {"param:0"})

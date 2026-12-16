@@ -20,6 +20,7 @@ import org.pkaq.core.log.base.ErrorIncident;
 @TableName("log_error")
 @Accessors(chain = true)
 public class ErrorIncidentEntity extends ErrorIncident {
+    // 记录主键
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
 }

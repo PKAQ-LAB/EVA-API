@@ -19,6 +19,7 @@ public class EvaPropertiesConfiguration {
 
     /**
      * 将 eva 命名空间绑定为业务配置门面。
+     * 使用当前配置创建 EvaConfig 实例。
      *
      * @return EVA 业务配置
      */
@@ -30,6 +31,7 @@ public class EvaPropertiesConfiguration {
 
     /**
      * 在配置绑定完成后执行 EVA 配置语义校验。
+     * 在业务配置完成绑定后统一验证依赖关系。
      *
      * @param evaConfig EVA 业务配置
      * @return 配置校验任务

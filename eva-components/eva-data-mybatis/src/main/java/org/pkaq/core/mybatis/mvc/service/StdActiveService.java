@@ -22,11 +22,13 @@ import java.util.Set;
  * @author S.PKAQ
  */
 public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model> {
+    // 主记录数据访问接口
     @Autowired
     protected M mapper;
 
     /**
      * 通用根据ID查询
+     * 将 mapper.selectById 的结果作为本次调用的返回值。
      *
      * @param id id
      * @return 实体类对象
@@ -37,6 +39,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 查询符合条件得记录条数
+     * 按给定的实体条件向数据层请求记录总数。
      *
      * @param entity
      */
@@ -47,6 +50,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 根据条件获取一条记录
+     * 将查询条件绑定到映射器的单条查询入口。
      *
      * @param entity
      */
@@ -57,6 +61,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 合并保存,如果不存在id执行插入,存在ID执行更新
+     * 由映射器根据主键决定执行插入还是更新。
      *
      * @param entity 实体类对象
      */
@@ -67,6 +72,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 查询所有
+     * 用查询对象构造条件并按指定字段降序排列。
      *
      * @param entity 要进行查询的实体类
      * @return 返回结果
@@ -80,6 +86,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 按分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      *
      * @param entity 目标实体类
      * @param page   当前页码
@@ -98,6 +105,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 通用分页查询
+     * 按请求中的过滤条件与分页参数获取本页记录。
      *
      * @param entity 目标实体类
      * @param page   当前页码
@@ -118,6 +126,7 @@ public abstract class StdActiveService<M extends BaseMapper<T>, T extends Model>
 
     /**
      * 通用删除
+     * 将目标主键集合提交给映射器一次处理。
      *
      * @param param
      */

@@ -16,10 +16,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class ModuleResourceChangedListener {
 
+    // 角色资源授权缓存服务
     private final RoleResourceCacheService roleResourceCacheService;
 
     /**
      * 业务事务提交后重建受影响角色的资源授权缓存。
+     * 重建受影响角色的资源权限缓存。
      *
      * @param event 模块资源变更事件
      */
