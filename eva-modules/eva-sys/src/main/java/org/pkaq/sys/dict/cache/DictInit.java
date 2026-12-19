@@ -3,7 +3,7 @@ package org.pkaq.sys.dict.cache;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.sys.dict.service.IDictService;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -27,7 +27,7 @@ public class DictInit implements CommandLineRunner {
     @Override
     public void run(String... args) {
         // 缺少用户上下文时不预加载字典
-        if (ThreadUserHelper.getCurrentUserOrNull() == null) {
+        if (UserContext.currentOrNull() == null) {
             return;
         }
         dictService.init();

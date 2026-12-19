@@ -1,8 +1,8 @@
 package org.pkaq.core.mybatis.log;
 
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.Set;
 import java.util.function.Supplier;
@@ -33,7 +33,7 @@ public final class LoginLogQueryScope {
      * 在回调期间绑定获准查询历史登录日志的身份与租户范围。
      */
     public static <T> T read(Long tenantId, Supplier<T> action) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 建立历史读取窗口前核实当前身份和租户边界
         if (user == null || user.getUserId() <= 0L || user.getTenantId() < 0L
@@ -80,7 +80,7 @@ public final class LoginLogQueryScope {
      */
     public static Long requireHistory(String statement) {
         ReadScope scope = READ.get();
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 拒绝在其他身份或未授权查询窗口中读取登录历史
         if (!isHistory(statement) || scope == null || user != scope.user()
@@ -124,7 +124,7 @@ public final class LoginLogQueryScope {
      */
     private record ReadScope(
             // 当前登录身份
-            ThreadUser user,
+            CurrentUser user,
             // 用户账号 ID
             long userId,
             // 执行查询的用户所属租户 ID

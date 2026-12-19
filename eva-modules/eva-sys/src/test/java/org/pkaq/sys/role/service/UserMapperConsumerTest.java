@@ -14,8 +14,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.BCryptUtils;
 import org.pkaq.sys.module.convert.ModuleConvert;
@@ -70,7 +70,7 @@ class UserMapperConsumerTest {
     @AfterEach
     void cleanContext() {
         TenantContext.clear();
-        assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        assertNull(UserContext.currentOrNull());
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertTrue(TransactionSynchronizationManager.getResourceMap().isEmpty());
     }
@@ -243,7 +243,7 @@ class UserMapperConsumerTest {
     }
 
     private void withUser(long identifier, Runnable operation) {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(identifier).setTenantId(0L), operation);
+        UserContext.runWith(new CurrentUser().setUserId(identifier).setTenantId(0L), operation);
     }
 
     /**

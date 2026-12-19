@@ -1,8 +1,8 @@
 package org.pkaq.core.mybatis.log;
 
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.Set;
 import java.util.function.Supplier;
@@ -13,7 +13,7 @@ import java.util.function.Supplier;
  * @date 2026-10-24
  */
 public final class OpenApiAuditQueryScope {
-    private static final ThreadLocal<ThreadUser> AUTHORIZED_USER = new ThreadLocal<>();
+    private static final ThreadLocal<CurrentUser> AUTHORIZED_USER = new ThreadLocal<>();
     private static final String MAPPER = "org.pkaq.core.auth.adapter.mybatis.audit.mapper.OpenApiCallLogMapper.";
     private static final Set<String> READ_METHODS = Set.of("selectById", "selectList", "selectPage", "selectCount",
             "selectList_mpCount", "selectPage_mpCount");
@@ -33,13 +33,13 @@ public final class OpenApiAuditQueryScope {
      * @return 读取结果
      */
     public static <T> T read(Supplier<T> action) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 建立集中审计窗口前验证当前管理员身份
         if (user == null || user.getUserId() <= 0L || user.getTenantId() != 0L) {
             CommonCodes.PERMISSION_DENY.newException();
         }
-        ThreadUser previous = AUTHORIZED_USER.get();
+        CurrentUser previous = AUTHORIZED_USER.get();
         AUTHORIZED_USER.set(user);
         try {
             return action.get();
@@ -59,7 +59,7 @@ public final class OpenApiAuditQueryScope {
      * @param statementId 实际Mapper语句标识
      */
     public static void requireAuthorized(String statementId) {
-        ThreadUser current = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser current = UserContext.currentOrNull();
 
         // 查询执行时再次核对调用者与已授权主体一致
         if (current == null || current.getUserId() <= 0L || current.getTenantId() != 0L

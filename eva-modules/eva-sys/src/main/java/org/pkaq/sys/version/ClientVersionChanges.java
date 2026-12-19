@@ -1,7 +1,7 @@
 package org.pkaq.sys.version;
 
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 
 /**
  * 在写入现场固定版本归属，避免事务结束后丢失租户上下文。共享范围与单体租户 0 分开计数。
@@ -87,7 +87,7 @@ public record ClientVersionChanges(
         if (null != tenantId) {
             return tenantId;
         }
-        var user = ThreadUserHelper.getCurrentUserOrNull();
+        var user = UserContext.currentOrNull();
         return null == user ? 0L : user.getTenantId();
     }
 }

@@ -8,8 +8,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
@@ -191,7 +191,7 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
      * 确认账号与角色关系表属于预期模式。
      */
     private void requireDetailSource() {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 读取用户角色详情必须具备有效身份和事务
         if (user == null || user.getUserId() <= 0L

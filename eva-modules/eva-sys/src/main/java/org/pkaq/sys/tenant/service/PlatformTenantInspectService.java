@@ -7,8 +7,8 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.util.TreeHelper;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.organization.bo.OrganizationQueryBo;
 import org.pkaq.sys.organization.convert.OrganizationConvert;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
@@ -132,11 +132,11 @@ public class PlatformTenantInspectService {
      * 仅允许部署策略认可的可信平台管理身份。
      */
     private void assertPlatformInspector() {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         boolean allowed = evaConfig.isPlatformMode()
                 && user != null
                 && Objects.equals(user.getTenantId(), 0L)
-                && ThreadUserHelper.hasCapability(PlatformCapabilities.TENANT_INSPECT);
+                && UserContext.hasCapability(PlatformCapabilities.TENANT_INSPECT);
 
         // 仅具备平台查看资格的身份允许跨租户读取
         if (!allowed) {

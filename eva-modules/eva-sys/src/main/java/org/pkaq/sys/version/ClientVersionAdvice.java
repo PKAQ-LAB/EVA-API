@@ -3,7 +3,7 @@ package org.pkaq.sys.version;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.user.ctrl.AuthCtrl;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
@@ -98,7 +98,7 @@ public class ClientVersionAdvice implements WebMvcConfigurer, HandlerInterceptor
      * 只为已认证用户读取其所属租户的版本信息。
      */
     private String currentVersion() {
-        var user = ThreadUserHelper.getCurrentUserOrNull();
+        var user = UserContext.currentOrNull();
         return null == user || user.getUserId() <= 0L ? null : store.getVersion(user.getTenantId());
     }
 }

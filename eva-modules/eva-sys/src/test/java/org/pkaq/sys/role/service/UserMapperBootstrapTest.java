@@ -11,8 +11,8 @@ import org.junit.jupiter.api.parallel.Isolated;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.enums.UniversalEnumTypeHandler;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.json.JacksonObjectMapper;
 import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.vo.UserDetailVo;
@@ -59,7 +59,7 @@ class UserMapperBootstrapTest {
         TenantContext.clear();
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertTrue(TransactionSynchronizationManager.getResourceMap().isEmpty());
-        assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        assertNull(UserContext.currentOrNull());
     }
 
     @Test
@@ -353,7 +353,7 @@ class UserMapperBootstrapTest {
         TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(fixture.dataSource));
         transaction.setReadOnly(true);
         AtomicReference<UserEntity> result = new AtomicReference<>();
-        ThreadUserHelper.runWithUser(user("0000"),
+        UserContext.runWith(user("0000"),
                 () -> result.set(transaction.execute(status -> fixture.users.selectById(fixture.target))));
         return result.get();
     }
@@ -372,13 +372,13 @@ class UserMapperBootstrapTest {
 
     private UserDetailVo readDetail(AssignedRoleDetailJdbcFixture fixture, String scope) {
         AtomicReference<UserDetailVo> result = new AtomicReference<>();
-        ThreadUserHelper.runWithUser(user(scope), () -> result.set(fixture.service.getUser(fixture.target)));
+        UserContext.runWith(user(scope), () -> result.set(fixture.service.getUser(fixture.target)));
         return result.get();
     }
 
-    private static ThreadUser user(String scope) {
-        return new ThreadUser().setUserId(7L).setTenantId(0L)
-                .setDataScopes(List.of(new ThreadUser.DataScope(scope, List.of())));
+    private static CurrentUser user(String scope) {
+        return new CurrentUser().setUserId(7L).setTenantId(0L)
+                .setDataScopes(List.of(new CurrentUser.DataScope(scope, List.of())));
     }
 
     private void assertMappedAccount(UserEntity entity, long identifier) {

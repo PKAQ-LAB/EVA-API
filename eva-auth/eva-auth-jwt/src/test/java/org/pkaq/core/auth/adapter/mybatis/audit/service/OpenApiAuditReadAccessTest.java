@@ -21,8 +21,8 @@ import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -97,8 +97,8 @@ class OpenApiAuditReadAccessTest {
             OpenApiAuditQueryScope.requireAuthorized(STATEMENT.replace("selectById", "selectList_mpCount"));
             return new Page<OpenApiCallLogEntity>();
         });
-        ThreadUser user = user(0L, resource ? Map.of(8L, "ROLE_ADMIN") : Map.of());
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = user(0L, resource ? Map.of(8L, "ROLE_ADMIN") : Map.of());
+        UserContext.runWith(user, () -> {
             assertNull(service.get(3L));
             assertEquals(0L, service.list(null).getTotal());
             assertThrows(RuntimeException.class, () -> OpenApiAuditQueryScope.requireAuthorized(STATEMENT));
@@ -112,7 +112,7 @@ class OpenApiAuditReadAccessTest {
     void switchesNeverAllowInactiveOrMissingAdmin(boolean data, boolean resource) {
         config.getDataPermission().setEnable(data);
         config.getResourcePermission().setEnable(resource);
-        ThreadUserHelper.runWithUser(user(0L, Map.of(8L, "ROLE_ADMIN")), () -> {
+        UserContext.runWith(user(0L, Map.of(8L, "ROLE_ADMIN")), () -> {
             assertThrows(RuntimeException.class, () -> service.get(3L));
             assertThrows(RuntimeException.class, () -> service.list(null));
         });
@@ -136,7 +136,7 @@ class OpenApiAuditReadAccessTest {
             assertEquals(data, plugins.getInterceptors().stream()
                     .anyMatch(DataPermissionInterceptor.class::isInstance));
             OpenApiAuditReadAccess bean = context.getBean(OpenApiAuditReadAccess.class);
-            ThreadUserHelper.runWithUser(user(0L, Map.of()), () ->
+            UserContext.runWith(user(0L, Map.of()), () ->
                     assertThrows(RuntimeException.class, () -> bean.read("/monitor/log/openapi/list", () -> {
                         throw new AssertionError("资格拒绝后不应读取日志");
                     })));
@@ -151,9 +151,9 @@ class OpenApiAuditReadAccessTest {
         config.setMode("platform");
         config.getTenant().setEnable(true);
         config.getTenant().setMode("schema");
-        ThreadUser user = user(12L, Map.of(8L, role));
-        user.setDataScopes(List.of(new ThreadUser.DataScope("0000", List.of())));
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = user(12L, Map.of(8L, role));
+        user.setDataScopes(List.of(new CurrentUser.DataScope("0000", List.of())));
+        UserContext.runWith(user, () -> {
             assertThrows(RuntimeException.class, () -> service.get(3L));
             assertThrows(RuntimeException.class, () -> service.list(null));
         });
@@ -163,10 +163,10 @@ class OpenApiAuditReadAccessTest {
     @Test
     void missingIdentityAndUnsupportedModesFailBeforeAuthorityQuery() {
         assertThrows(RuntimeException.class, () -> service.get(3L));
-        ThreadUserHelper.runWithUser(user(0L, Map.of()).setUserId(0L), () ->
+        UserContext.runWith(user(0L, Map.of()).setUserId(0L), () ->
                 assertThrows(RuntimeException.class, () -> service.get(3L)));
         config.setMode("saas");
-        ThreadUserHelper.runWithUser(user(0L, Map.of()), () ->
+        UserContext.runWith(user(0L, Map.of()), () ->
                 assertThrows(RuntimeException.class, () -> service.get(3L)));
         verifyNoInteractions(administrators, mapper, core);
     }
@@ -175,7 +175,7 @@ class OpenApiAuditReadAccessTest {
     void resourceOnStillRequiresExistingRbacAfterAdminQualification() {
         config.getResourcePermission().setEnable(true);
         when(administrators.isActiveAdministrator(7L)).thenReturn(true);
-        ThreadUserHelper.runWithUser(user(0L, Map.of(8L, "ROLE_ADMIN")), () -> {
+        UserContext.runWith(user(0L, Map.of(8L, "ROLE_ADMIN")), () -> {
             assertThrows(RuntimeException.class, () -> service.get(3L));
             assertThrows(RuntimeException.class, () -> service.list(null));
         });
@@ -188,7 +188,7 @@ class OpenApiAuditReadAccessTest {
     void qualificationFailureRestoresPreviousContextAndNeverReadsLogs() {
         when(administrators.isActiveAdministrator(7L)).thenThrow(new IllegalStateException("模拟查询失败"));
         TenantContext.bind(0L, config.getTenant().getStandaloneSchema());
-        ThreadUserHelper.runWithUser(user(0L, Map.of()), () ->
+        UserContext.runWith(user(0L, Map.of()), () ->
                 assertThrows(IllegalStateException.class, () -> service.get(3L)));
         assertEquals(0L, TenantContext.tenantId());
         assertEquals(config.getTenant().getStandaloneSchema(), TenantContext.schemaName());
@@ -198,7 +198,7 @@ class OpenApiAuditReadAccessTest {
     @Test
     void standaloneRejectsConflictingSchemaContext() {
         TenantContext.bind(12L, "tenant_12");
-        ThreadUserHelper.runWithUser(user(0L, Map.of()), () ->
+        UserContext.runWith(user(0L, Map.of()), () ->
                 assertThrows(RuntimeException.class, () -> service.get(3L)));
         assertEquals("tenant_12", TenantContext.schemaName());
         verifyNoInteractions(administrators, mapper);
@@ -221,9 +221,9 @@ class OpenApiAuditReadAccessTest {
         verifyNoInteractions(administrators, resources, core);
     }
 
-    private ThreadUser user(long tenant, Map<Long, String> roles) {
-        Map<Long, ThreadUser.GrantedRoles> granted = new java.util.HashMap<>();
-        roles.forEach((id, code) -> granted.put(id, new ThreadUser.GrantedRoles(code, code)));
-        return new ThreadUser().setUserId(7L).setTenantId(tenant).setRolesMap(granted).setDataScopes(List.of());
+    private CurrentUser user(long tenant, Map<Long, String> roles) {
+        Map<Long, CurrentUser.GrantedRoles> granted = new java.util.HashMap<>();
+        roles.forEach((id, code) -> granted.put(id, new CurrentUser.GrantedRoles(code, code)));
+        return new CurrentUser().setUserId(7L).setTenantId(tenant).setRolesMap(granted).setDataScopes(List.of());
     }
 }

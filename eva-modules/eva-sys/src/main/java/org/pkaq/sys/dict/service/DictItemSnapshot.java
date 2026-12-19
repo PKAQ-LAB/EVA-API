@@ -8,8 +8,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.dict.entity.DictEntity;
 import org.pkaq.sys.dict.entity.DictItemEntity;
@@ -51,7 +51,7 @@ class DictItemSnapshot {
      * 核对主项、身份及来源后返回对应编码映射。
      */
     Snapshot load(Long mainId) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 加载明细快照前核实主项、用户和事务上下文
         if (mainId == null || mainId <= 0L || user == null || user.getUserId() <= 0L

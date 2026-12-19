@@ -12,11 +12,11 @@ import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
 import org.pkaq.core.auth.adapter.mybatis.audit.entity.LoginLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper;
 import org.pkaq.core.auth.audit.vo.LoginLogVo;
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.tenant.TenantLogContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.StrUtils;
 import org.pkaq.web.core.client.ClientInfo;
 import org.pkaq.web.core.client.ClientInfoResolver;
@@ -157,7 +157,7 @@ public class LoginLogService implements ILoginAudit {
      * @param request 请求对象
      */
     public void saveLogout(HttpServletRequest request, String sessionId, String logoutReason) {
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
 
         // 缺少登录身份时不生成退出记录
         if (currentUser == null) {

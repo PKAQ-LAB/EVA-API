@@ -7,8 +7,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
 import org.pkaq.sys.dict.entity.DictEntity;
@@ -57,7 +57,7 @@ class DictBusinessAccess {
      * 核实用户及模式来源后合并系统与业务条目。
      */
     DictSnapshot snapshotProjection() {
-        ThreadUser user = requireSource();
+        CurrentUser user = requireSource();
         String local = localSchema(user);
         String system = config.getTenant().isSchemaMode() ? config.getTenant().getCoreSchema() : local;
         List<Owner> owners = List.of(new Owner(system, SYSTEM), new Owner(local, BUSINESS));
@@ -128,7 +128,7 @@ class DictBusinessAccess {
      * 根据部署方式分别定位系统分类和本地业务分类。
      */
     List<Owner> sources() {
-        ThreadUser user = requireSource();
+        CurrentUser user = requireSource();
         String local = localSchema(user);
         String system = config.getTenant().isSchemaMode() ? config.getTenant().getCoreSchema() : local;
         List<Owner> owners = List.of(new Owner(system, SYSTEM), new Owner(local, BUSINESS));
@@ -152,7 +152,7 @@ class DictBusinessAccess {
     }
 
     /**
-     * 临时只使用一个schema，finally恢复调用方search_path，不改ThreadUser/TenantContext。
+     * 临时只使用一个schema，finally恢复调用方search_path，不改CurrentUser/TenantContext。
      * 要求处于事务中并限定数据库模式，防止错误回退。
      */
     <T> T inSource(Owner owner, Supplier<T> action) {
@@ -218,7 +218,7 @@ class DictBusinessAccess {
      */
     boolean businessWritable() {
         sources();
-        ThreadUser user = requireSource();
+        CurrentUser user = requireSource();
         boolean schemaMode = config.getTenant().isSchemaMode();
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (
@@ -253,7 +253,7 @@ class DictBusinessAccess {
         if (permits != null && java.util.Arrays.stream(permits).anyMatch(value -> matcher.match(value, path))) {
             return;
         }
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         boolean schemaMode = config.getTenant().isSchemaMode();
         List<Long> ids = jdbc.queryForList("""
                 SELECT DISTINCT reference.RESOURCE_ID
@@ -397,8 +397,8 @@ class DictBusinessAccess {
      * 确认访问字典的身份来源。
      * 要求请求用户和租户上下文可信且一致。
      */
-    private ThreadUser requireSource() {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+    private CurrentUser requireSource() {
+        CurrentUser user = UserContext.currentOrNull();
 
         // 字典来源校验要求有效用户和活动事务
         if (user == null || user.getUserId() <= 0L
@@ -439,7 +439,7 @@ class DictBusinessAccess {
      * 确定本地业务数据位置。
      * 按部署模式及当前租户选取合法的数据库模式。
      */
-    private String localSchema(ThreadUser user) {
+    private String localSchema(CurrentUser user) {
         String schema;
 
         // 单体零租户直接使用配置的业务库

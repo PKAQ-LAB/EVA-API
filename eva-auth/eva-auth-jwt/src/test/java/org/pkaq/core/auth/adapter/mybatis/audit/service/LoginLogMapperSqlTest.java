@@ -19,8 +19,8 @@ import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper;
 import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
 import org.pkaq.core.mybatis.log.LoginLogQueryScope;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import javax.sql.DataSource;
 import java.util.HashMap;
@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 class LoginLogMapperSqlTest {
     private static final String MAPPER = LoginLogMapper.class.getName() + ".";
     private final MybatisConfiguration configuration = new MybatisConfiguration();
-    private final ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(23L);
+    private final CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(23L);
 
     @BeforeEach
     void initialize() {
@@ -72,7 +72,7 @@ class LoginLogMapperSqlTest {
         MappedStatement detail = configuration.getMappedStatement(MAPPER + "selectHistoryDetail");
         assertEquals(LoginLogEntity.class, detail.getResultMaps().getFirst().getType());
         assertThrows(RuntimeException.class, () -> detail.getBoundSql(Map.of("id", 3L)));
-        ThreadUserHelper.runWithUser(user, () -> LoginLogQueryScope.read(23L, () -> {
+        UserContext.runWith(user, () -> LoginLogQueryScope.read(23L, () -> {
             String sql = detail.getBoundSql(Map.of("id", 3L)).getSql();
             assertTrue(sql.contains("TENANT_ID = 23"));
             return null;
@@ -90,7 +90,7 @@ class LoginLogMapperSqlTest {
         Page<LoginLogEntity> page = new Page<>(1, 10);
         Map<String, Object> parameters = new HashMap<>(Map.of("page", page, "query", query));
         Executor executor = mock(Executor.class);
-        ThreadUserHelper.runWithUser(user, () -> LoginLogQueryScope.read(23L, () -> {
+        UserContext.runWith(user, () -> LoginLogQueryScope.read(23L, () -> {
             BoundSql original = statement.getBoundSql(parameters);
             try {
                 when(executor.query(any(), eq(parameters), eq(RowBounds.DEFAULT), any(), any(), any()))
@@ -126,7 +126,7 @@ class LoginLogMapperSqlTest {
         MybatisPlusDataPermissionHandler handler = new MybatisPlusDataPermissionHandler(config);
         assertThrows(RuntimeException.class,
                 () -> handler.getSqlSegment(new Table("SYS_LOGIN_LOG"), null, MAPPER + "selectHistoryDetail"));
-        ThreadUserHelper.runWithUser(user, () -> LoginLogQueryScope.read(23L, () -> {
+        UserContext.runWith(user, () -> LoginLogQueryScope.read(23L, () -> {
             assertNull(handler.getSqlSegment(new Table("SYS_LOGIN_LOG"), null, MAPPER + "selectHistoryDetail"));
             assertNull(handler.getSqlSegment(new Table("SYS_LOGIN_LOG"), null, MAPPER + "selectHistoryPage_mpCount"));
             assertThrows(RuntimeException.class,
@@ -143,7 +143,7 @@ class LoginLogMapperSqlTest {
 
     @Test
     void nestedFailureRestoresScopeAndChangedIdentityCannotReuseIt() {
-        ThreadUserHelper.runWithUser(user, () -> LoginLogQueryScope.read(23L, () -> {
+        UserContext.runWith(user, () -> LoginLogQueryScope.read(23L, () -> {
             assertThrows(IllegalStateException.class, () -> LoginLogQueryScope.read(23L, () -> {
                 throw new IllegalStateException("synthetic");
             }));

@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 
 
 /**
- * 原始请求头读取工具。认证身份以请求内绑定的 ThreadUser 为准，外部请求头只能作为普通输入。
+ * 原始请求头读取工具。认证身份以请求内绑定的 CurrentUser 为准，外部请求头只能作为普通输入。
  */
 public class HeaderUtil {
     /**

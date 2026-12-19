@@ -6,8 +6,8 @@ import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.BCryptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -43,7 +43,7 @@ class TenantPrivateAccountSchemaPostgresTest {
             TransactionTemplate transaction = new TransactionTemplate(
                     new DataSourceTransactionManager(dataSource));
 
-            ThreadUserHelper.runWithUser(platformAdministrator(), () -> transaction.executeWithoutResult(status ->
+            UserContext.runWith(platformAdministrator(), () -> transaction.executeWithoutResult(status ->
                     service.createRootOrganizationAndAdministrator(101L, 1011L, "T101", "测试租户",
                             "tenant-admin", "ChangeMe123!")));
 
@@ -89,7 +89,7 @@ class TenantPrivateAccountSchemaPostgresTest {
             TransactionTemplate transaction = new TransactionTemplate(
                     new DataSourceTransactionManager(dataSource));
 
-            ThreadUserHelper.runWithUser(platformAdministrator(), () -> transaction.executeWithoutResult(status -> {
+            UserContext.runWith(platformAdministrator(), () -> transaction.executeWithoutResult(status -> {
                 assertEquals(Set.of(1011L), service.incrementAllPermVersions(101L));
                 service.pruneRoleResources(101L, Set.of(5001L));
             }));
@@ -101,7 +101,7 @@ class TenantPrivateAccountSchemaPostgresTest {
             assertEquals(2, count(jdbcTemplate, "tenant_102", "SYS_ROLERES_REF"));
             assertEquals(2, count(jdbcTemplate, "public", "SYS_ROLERES_REF"));
 
-            ThreadUserHelper.runWithUser(platformAdministrator(), () -> transaction.executeWithoutResult(status ->
+            UserContext.runWith(platformAdministrator(), () -> transaction.executeWithoutResult(status ->
                     assertEquals(Set.of(1011L), service.softDeleteTenantAccounts(101L))));
             assertEquals(1011L, deleted(jdbcTemplate, "tenant_101", 1011L));
             assertEquals(0L, deleted(jdbcTemplate, "tenant_102", 1011L));
@@ -204,8 +204,8 @@ class TenantPrivateAccountSchemaPostgresTest {
         return config;
     }
 
-    private ThreadUser platformAdministrator() {
-        return new ThreadUser().setTenantId(0L).setRolesMap(Map.of(
-                1L, new ThreadUser.GrantedRoles("Platform admin", "ROLE_ADMIN")));
+    private CurrentUser platformAdministrator() {
+        return new CurrentUser().setTenantId(0L).setRolesMap(Map.of(
+                1L, new CurrentUser.GrantedRoles("Platform admin", "ROLE_ADMIN")));
     }
 }

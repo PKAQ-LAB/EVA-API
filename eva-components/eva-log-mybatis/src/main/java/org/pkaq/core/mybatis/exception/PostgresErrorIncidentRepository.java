@@ -12,8 +12,8 @@ import org.pkaq.core.mybatis.exception.mapper.ErrorIncidentMapper;
 import org.pkaq.core.mybatis.util.PageResult;
 import org.pkaq.core.mybatis.log.LogQueryAccess;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.BeanUtils;
 import org.pkaq.core.util.DateUtils;
 import org.pkaq.core.util.DatePatterns;
@@ -128,7 +128,7 @@ public class PostgresErrorIncidentRepository implements ErrorIncidentRepository 
             wrapper.eq("tenant_id", 0L);
             return;
         }
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
         wrapper.eq("tenant_id", currentUser == null ? -1L : currentUser.getTenantId());
     }
 }

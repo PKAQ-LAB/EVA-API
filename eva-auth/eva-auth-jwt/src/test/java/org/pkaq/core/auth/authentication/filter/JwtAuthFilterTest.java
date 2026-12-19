@@ -24,7 +24,7 @@ import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.properties.Auth;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -152,11 +152,11 @@ class JwtAuthFilterTest {
         when(permissionQuery.findRoles(1001L)).thenReturn(List.of(adminRole));
         when(authUserService.getAccountState(1001L)).thenReturn(authState);
         doAnswer(invocation -> {
-            assertEquals("admin-account", ThreadUserHelper.getAccount());
-            assertEquals("管理员", ThreadUserHelper.getUserName());
-            assertEquals(8L, ThreadUserHelper.getTenantId());
-            assertTrue(ThreadUserHelper.isAdmin());
-            assertTrue(ThreadUserHelper.getUsetGrantedRoles().containsKey(10L));
+            assertEquals("admin-account", UserContext.getAccount());
+            assertEquals("管理员", UserContext.getUserName());
+            assertEquals(8L, UserContext.getTenantId());
+            assertTrue(UserContext.isAdmin());
+            assertTrue(UserContext.getGrantedRoles().containsKey(10L));
             return null;
         }).when(filterChain).doFilter(request, response);
 

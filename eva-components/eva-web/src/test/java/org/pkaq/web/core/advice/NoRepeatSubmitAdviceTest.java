@@ -8,8 +8,8 @@ import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.SecureUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -85,11 +85,11 @@ class NoRepeatSubmitAdviceTest {
     /** 当前租户标识仍参与原有防重哈希键。 */
     @Test
     void tenantIdentityRemainsInRequestKey() {
-        ThreadUser user = new ThreadUser();
+        CurrentUser user = new CurrentUser();
         user.setTenantId(17L);
         when(store.acquire(anyString(), any())).thenReturn(true);
 
-        ThreadUserHelper.runWithUser(user, () -> advice.arround(joinPoint));
+        UserContext.runWith(user, () -> advice.arround(joinPoint));
 
         verify(store).acquire(SecureUtils.md5("17:POST:device-session-/sys/user"), config.getNorepeatTtl());
     }

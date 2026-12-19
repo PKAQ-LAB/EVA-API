@@ -8,8 +8,8 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.role.bo.RoleAoeBo;
 import org.pkaq.sys.role.entity.RoleEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,7 +43,7 @@ class RoleCustomScopeStandaloneTest {
         TenantContext.clear();
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertTrue(TransactionSynchronizationManager.getResourceMap().isEmpty());
-        assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        assertNull(UserContext.currentOrNull());
     }
 
     @Test
@@ -204,7 +204,7 @@ class RoleCustomScopeStandaloneTest {
     @Test
     void rejectsWithoutActualTransactionOrWithUnboundJdbcDatasource() throws Exception {
         CustomScopeJdbcFixture direct = new CustomScopeJdbcFixture(true);
-        ThreadUserHelper.runWithUser(user("0000"), () -> assertThrows(RuntimeException.class,
+        UserContext.runWith(user("0000"), () -> assertThrows(RuntimeException.class,
                 () -> direct.unproxied.editUniqueCode(bo("12"))));
         assertNoWrites(direct);
         CustomScopeJdbcFixture other = new CustomScopeJdbcFixture(true);
@@ -263,7 +263,7 @@ class RoleCustomScopeStandaloneTest {
         RoleAoeBo edit = bo(null);
         edit.setId(5L);
         edit.setFrozen(0);
-        ThreadUserHelper.runWithUser(user("0007"), () -> fixture.service.editUniqueCode(edit));
+        UserContext.runWith(user("0007"), () -> fixture.service.editUniqueCode(edit));
         ArgumentCaptor<RoleEntity> saved = ArgumentCaptor.forClass(RoleEntity.class);
         verify(fixture.roleMapper).insertOrUpdate(saved.capture());
         assertEquals("12,13", saved.getValue().getDataOrgIds());
@@ -281,14 +281,14 @@ class RoleCustomScopeStandaloneTest {
         when(fixture.roleMapper.selectById(5L)).thenReturn(origin);
         RoleAoeBo edit = bo("12,16");
         edit.setId(5L);
-        ThreadUserHelper.runWithUser(user("0007"), () -> assertThrows(RuntimeException.class,
+        UserContext.runWith(user("0007"), () -> assertThrows(RuntimeException.class,
                 () -> fixture.service.editUniqueCode(edit)));
         assertNoWrites(fixture);
         assertEquals("12", origin.getDataOrgIds());
         verify(fixture.connection).rollback();
     }
 
-    private void reject(CustomScopeJdbcFixture fixture, ThreadUser user, String ids) throws Exception {
+    private void reject(CustomScopeJdbcFixture fixture, CurrentUser user, String ids) throws Exception {
         assertThrows(RuntimeException.class, () -> run(fixture, user, ids));
         assertNoWrites(fixture);
         verify(fixture.connection).rollback();
@@ -300,13 +300,13 @@ class RoleCustomScopeStandaloneTest {
         verifyNoInteractions(fixture.roleUserMapper, fixture.roleResourceMapper, fixture.userMapper);
     }
 
-    private void run(CustomScopeJdbcFixture fixture, ThreadUser user, String ids) {
-        ThreadUserHelper.runWithUser(user, () -> fixture.service.editUniqueCode(bo(ids)));
+    private void run(CustomScopeJdbcFixture fixture, CurrentUser user, String ids) {
+        UserContext.runWith(user, () -> fixture.service.editUniqueCode(bo(ids)));
     }
 
-    private ThreadUser user(String scope) {
-        return new ThreadUser().setUserId(7L).setTenantId(0L).setDataScopes(scope == null ? List.of()
-                : List.of(new ThreadUser.DataScope(scope, List.of())));
+    private CurrentUser user(String scope) {
+        return new CurrentUser().setUserId(7L).setTenantId(0L).setDataScopes(scope == null ? List.of()
+                : List.of(new CurrentUser.DataScope(scope, List.of())));
     }
 
     private RoleAoeBo bo(String ids) {

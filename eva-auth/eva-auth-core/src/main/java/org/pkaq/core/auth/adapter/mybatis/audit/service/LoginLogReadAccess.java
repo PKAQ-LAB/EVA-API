@@ -8,8 +8,8 @@ import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.mybatis.log.LoginLogQueryScope;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -47,7 +47,7 @@ public class LoginLogReadAccess {
      * 核实管理员资格和资源访问权，再按可信租户范围执行查询。
      */
     public <T> T read(String path, Long targetTenantId, Supplier<T> action) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         boolean standalone = evaConfig.isStandaloneMode() && !evaConfig.getTenant().isSchemaMode();
         boolean schema = evaConfig.getTenant().isSchemaMode()
                 && (evaConfig.isPlatformMode() || evaConfig.isSaasMode());
@@ -127,7 +127,7 @@ public class LoginLogReadAccess {
      * 校验登录日志接口权限。
      * 按当前身份和请求路径检查读取资格，拒绝越权查询。
      */
-    private void requireResource(ThreadUser user, String path) {
+    private void requireResource(CurrentUser user, String path) {
         List<Long> roles = user.getRolesMap() == null ? List.of() : List.copyOf(user.getRolesMap().keySet());
 
         // 开启资源鉴权后还须具备当前日志接口的访问权

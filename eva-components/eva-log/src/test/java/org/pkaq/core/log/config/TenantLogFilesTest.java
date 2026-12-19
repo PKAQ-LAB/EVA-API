@@ -5,8 +5,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.pkaq.core.tenant.TenantLogContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.boot.logging.LoggingInitializationContext;
@@ -92,9 +92,9 @@ class TenantLogFilesTest {
     void asyncCapturesTenantAndRestoresContext() throws Exception {
         ThreadPoolTaskExecutor executor = (ThreadPoolTaskExecutor) new LogAsyncConfig().logTaskExecutor();
         try {
-            ThreadUser user = new ThreadUser();
+            CurrentUser user = new CurrentUser();
             user.setTenantId(11L);
-            ThreadUserHelper.runWithUser(user, () -> {
+            UserContext.runWith(user, () -> {
                 try {
                     assertEquals("11", executor.submit(TenantLogContext::getTenantId).get(5, TimeUnit.SECONDS));
                 } catch (Exception exception) {
@@ -102,7 +102,7 @@ class TenantLogFilesTest {
                 }
             });
             assertNull(executor.submit(TenantLogContext::getTenantId).get(5, TimeUnit.SECONDS));
-            assertNull(executor.submit(ThreadUserHelper::getCurrentUserOrNull).get(5, TimeUnit.SECONDS));
+            assertNull(executor.submit(UserContext::currentOrNull).get(5, TimeUnit.SECONDS));
             MDC.put(TenantLogContext.KEY, "99");
             TenantLogContext.runWithTenant(22L, () -> assertEquals("22", TenantLogContext.getTenantId()));
             assertEquals("99", MDC.get(TenantLogContext.KEY));

@@ -13,8 +13,8 @@ import org.mybatis.spring.transaction.SpringManagedTransactionFactory;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.entity.ModuleResources;
 import org.pkaq.sys.module.mapper.AuthorizedMenuMapper;
 import org.pkaq.sys.module.mapper.ModuleResourceMapper;
@@ -92,14 +92,14 @@ class ActionKeyPostgresTest {
                     new CoreSchemaExecutor(jdbc, config), jdbc);
             TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
             transaction.setReadOnly(true);
-            ThreadUser actor = new ThreadUser().setUserId(1000000000000000005L).setTenantId(0L);
-            ThreadUserHelper.runWithUser(actor, () -> transaction.executeWithoutResult(status -> {
+            CurrentUser actor = new CurrentUser().setUserId(1000000000000000005L).setTenantId(0L);
+            UserContext.runWith(actor, () -> transaction.executeWithoutResult(status -> {
                 ModuleMenuVo role = find(service.fetchCurrentMenus(), "sys.role");
                 assertTrue(role.getResources().containsAll(List.of("list", "read", "create", "update", "delete")));
                 assertEquals(role.getResources().size(), role.getResources().stream().distinct().count());
             }));
             transaction.setReadOnly(false);
-            ThreadUserHelper.runWithUser(actor, () -> transaction.executeWithoutResult(status -> {
+            UserContext.runWith(actor, () -> transaction.executeWithoutResult(status -> {
                 ModuleResources resource = new ModuleResources();
                 resource.setId(1000000000000060001L);
                 resource.setActionKey(null);
@@ -109,7 +109,7 @@ class ActionKeyPostgresTest {
                     + "WHERE id=1000000000000060001", String.class));
             assertEquals("/sys/account/list", jdbc.queryForObject("SELECT resource_url FROM sys_module_resources "
                     + "WHERE id=1000000000000060001", String.class));
-            ThreadUserHelper.runWithUser(actor, () -> transaction.executeWithoutResult(status -> {
+            UserContext.runWith(actor, () -> transaction.executeWithoutResult(status -> {
                 for (String action : List.of("create", "update")) {
                     ModuleResources resource = new ModuleResources();
                     resource.setMainId(1000000000000000101L);

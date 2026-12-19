@@ -8,8 +8,8 @@ import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,7 +46,7 @@ public class OpenApiAuditReadAccess {
      */
     @Transactional(readOnly = true)
     public <T> T read(String path, Supplier<T> action) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         boolean standalone = evaConfig.isStandaloneMode() && !evaConfig.getTenant().isSchemaMode();
         boolean platform = evaConfig.isPlatformMode() && evaConfig.getTenant().isSchemaMode();
 
@@ -74,7 +74,7 @@ public class OpenApiAuditReadAccess {
      * 在指定模式下核验审计资格。
      * 确认访问来源及有效管理员角色后执行只读查询。
      */
-    private <T> T readInSchema(ThreadUser user, String path, Supplier<T> action, String schema) {
+    private <T> T readInSchema(CurrentUser user, String path, Supplier<T> action, String schema) {
         Long previousTenant = TenantContext.tenantId();
         String previousSchema = TenantContext.schemaName();
         TenantContext.bind(0L, schema);

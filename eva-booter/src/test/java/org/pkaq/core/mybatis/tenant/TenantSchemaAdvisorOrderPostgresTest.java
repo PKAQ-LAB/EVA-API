@@ -4,8 +4,8 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.test.PostgresInstanceEvidence;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -48,8 +48,8 @@ class TenantSchemaAdvisorOrderPostgresTest {
                 context.refresh();
                 ProbeService service = context.getBean(ProbeService.class);
                 ProbeResult[] result = new ProbeResult[1];
-                ThreadUser user = new ThreadUser().setTenantId(101L);
-                ThreadUserHelper.runWithUser(user, () -> result[0] = service.probe());
+                CurrentUser user = new CurrentUser().setTenantId(101L);
+                UserContext.runWith(user, () -> result[0] = service.probe());
 
                 assertTrue(result[0].transactionActive());
                 assertEquals("tenant_101", result[0].schema());

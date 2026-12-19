@@ -14,8 +14,8 @@ import org.pkaq.core.mybatis.permission.PostReadScope;
 import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.properties.DataPermission;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -92,7 +92,7 @@ public class MybatisPlusDataPermissionHandler implements MultiDataPermissionHand
         if (!config.isEnable() || shouldIgnore(table, mappedStatementId, config)) {
             return null;
         }
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
 
         // 缺少当前身份时不在此处构造用户范围表达式
         if (currentUser == null) {
@@ -115,8 +115,8 @@ public class MybatisPlusDataPermissionHandler implements MultiDataPermissionHand
      * 构造权限SQL。
      * 按角色授予的数据范围拼接可访问记录的条件。
      */
-    private String buildPermissionSql(Table table, ThreadUser currentUser, String statementId) {
-        List<ThreadUser.DataScope> scopes = currentUser.getDataScopes();
+    private String buildPermissionSql(Table table, CurrentUser currentUser, String statementId) {
+        List<CurrentUser.DataScope> scopes = currentUser.getDataScopes();
 
         // 没有可用数据范围时拒绝访问全部记录
         if (scopes == null || scopes.isEmpty()) {
@@ -137,7 +137,7 @@ public class MybatisPlusDataPermissionHandler implements MultiDataPermissionHand
         Set<String> conditions = new HashSet<>();
 
         // 合并各角色允许访问的数据范围
-        for (ThreadUser.DataScope scope : scopes) {
+        for (CurrentUser.DataScope scope : scopes) {
             // 忽略未提供的范围项
             if (scope == null) {
                 continue;

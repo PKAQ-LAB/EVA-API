@@ -7,8 +7,8 @@ import org.pkaq.core.log.bo.LogQueryBo;
 import org.pkaq.core.mybatis.log.mapper.BusinessLogMapper;
 import org.pkaq.core.mybatis.log.entity.MybatisBizLogEntity;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.Arrays;
 import java.util.List;
@@ -39,15 +39,15 @@ class PostgresBusinessLogRepositoryTest {
         assertThrows(RuntimeException.class, () -> repository.get("invalid"));
         assertThrows(RuntimeException.class, () -> repository.list(null));
         for (String code : Arrays.asList(null, "", "unknown", "0001", "0002", "0003", "0004", "0005", "0006", "0007")) {
-            ThreadUser user = user().setDataScopes(List.of(new ThreadUser.DataScope(code, List.of())));
-            ThreadUserHelper.runWithUser(user, () -> {
+            CurrentUser user = user().setDataScopes(List.of(new CurrentUser.DataScope(code, List.of())));
+            UserContext.runWith(user, () -> {
                 assertThrows(RuntimeException.class, () -> repository.get("1"));
                 assertThrows(RuntimeException.class, () -> repository.list(new LogQueryBo()));
             });
         }
-        for (ThreadUser user : List.of(user().setUserId(0L), user().setTenantId(-1L),
+        for (CurrentUser user : List.of(user().setUserId(0L), user().setTenantId(-1L),
                 user().setDataScopes(null), user().setDataScopes(List.of()))) {
-            ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> repository.list(null)));
+            UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> repository.list(null)));
         }
         verifyNoInteractions(mapper);
     }
@@ -60,7 +60,7 @@ class PostgresBusinessLogRepositoryTest {
             LogQueryBo query = new LogQueryBo();
             query.setTargetTenantId(99L);
             query.setIncludeArchived(archived);
-            ThreadUserHelper.runWithUser(user(), () -> {
+            UserContext.runWith(user(), () -> {
                 repository.list(query);
                 repository.get("1");
             });
@@ -76,19 +76,19 @@ class PostgresBusinessLogRepositoryTest {
     @Test
     void keepsStandaloneAndExistingPlatformTargetRulesWithMixedAllScope() {
         config.setMode(CommonConstant.MODE_STANDALONE);
-        ThreadUserHelper.runWithUser(user(), () -> repository.get("1"));
+        UserContext.runWith(user(), () -> repository.get("1"));
         verify(mapper).selectLogById(1L, 0L);
         reset(mapper);
         config.setMode(CommonConstant.MODE_PLATFORM);
-        ThreadUser admin = user().setRolesMap(java.util.Map.of(1L,
-                        new ThreadUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
-                .setDataScopes(Arrays.asList(null, new ThreadUser.DataScope("0007", List.of()),
-                        new ThreadUser.DataScope("0000", List.of())));
+        CurrentUser admin = user().setRolesMap(java.util.Map.of(1L,
+                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
+                .setDataScopes(Arrays.asList(null, new CurrentUser.DataScope("0007", List.of()),
+                        new CurrentUser.DataScope("0000", List.of())));
         for (Long target : Arrays.asList(null, 23L)) {
             reset(mapper);
             LogQueryBo query = new LogQueryBo();
             query.setTargetTenantId(target);
-            ThreadUserHelper.runWithUser(admin, () -> repository.list(query));
+            UserContext.runWith(admin, () -> repository.list(query));
             verify(mapper).countLogs(eq(target), anyString(), anyString(), eq(false),
                     isNull(), isNull(), isNull(), isNull(), eq(true));
         }
@@ -100,8 +100,8 @@ class PostgresBusinessLogRepositoryTest {
         verify(mapper).insert(any(MybatisBizLogEntity.class));
     }
 
-    private ThreadUser user() {
-        return new ThreadUser().setUserId(11L).setTenantId(12L)
-                .setDataScopes(List.of(new ThreadUser.DataScope("0000", List.of())));
+    private CurrentUser user() {
+        return new CurrentUser().setUserId(11L).setTenantId(12L)
+                .setDataScopes(List.of(new CurrentUser.DataScope("0000", List.of())));
     }
 }

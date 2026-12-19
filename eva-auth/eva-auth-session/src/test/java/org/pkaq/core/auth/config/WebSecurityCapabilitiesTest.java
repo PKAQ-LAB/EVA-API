@@ -24,7 +24,7 @@ import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.properties.Auth;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.webmvc.autoconfigure.DispatcherServletPath;
 import org.springframework.context.annotation.Configuration;
@@ -81,7 +81,7 @@ class WebSecurityCapabilitiesTest {
                     .andExpect(status().isOk()).andExpect(content().string(
                             org.hamcrest.Matchers.containsString("\"data\":\"7\"")));
             verifyNoInteractions(context.getBean(IAuthSessionStore.class));
-            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+            assertNull(UserContext.currentOrNull());
             assertTrue(mvc.perform(get("/auth/register")).andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString().contains("\"success\":false"));
         }
@@ -96,7 +96,7 @@ class WebSecurityCapabilitiesTest {
                     .getContentAsString().contains("\"success\":false"));
             assertTrue(mvc.perform(get("/auth/getAlpha")).andExpect(status().isOk()).andReturn().getResponse()
                     .getContentAsString().contains("\"success\":false"));
-            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+            assertNull(UserContext.currentOrNull());
         }
     }
 
@@ -116,7 +116,7 @@ class WebSecurityCapabilitiesTest {
             when(context.getBean(IAccountQuery.class).getAccountState(7L)).thenReturn(user);
             mvc.perform(get("/sys/user/list").header("Authorization", "Bearer " + key.wireValue()))
                     .andExpect(status().isOk()).andExpect(content().string("ok"));
-            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+            assertNull(UserContext.currentOrNull());
         }
     }
 

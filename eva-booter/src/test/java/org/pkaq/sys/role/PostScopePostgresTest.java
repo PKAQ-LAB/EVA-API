@@ -21,8 +21,8 @@ import org.pkaq.core.mybatis.permission.PostScopeDataPermissionInterceptor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.AbstractDataSource;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -286,9 +286,9 @@ public class PostScopePostgresTest {
         mybatis.addInterceptor(plugins);
         mybatis.addMapper(Records.class);
         SqlSessionFactory factory = new MybatisSqlSessionFactoryBuilder().build(mybatis);
-        ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(0L).setDataScopes(
-                List.of(new ThreadUser.DataScope("0006", List.of(), List.of(101L), true)));
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(0L).setDataScopes(
+                List.of(new CurrentUser.DataScope("0006", List.of(), List.of(101L), true)));
+        UserContext.runWith(user, () -> {
             transaction(data, factory, true, mapper -> assertNull(mapper.selectById(2L)));
             try (PostReadScope.Window ignored = PostReadScope.read()) {
                 transaction(data, factory, true, mapper -> {
@@ -303,8 +303,8 @@ public class PostScopePostgresTest {
                     assertEquals(0, mapper.deleteById(2L));
                 });
             }
-            user.setDataScopes(List.of(new ThreadUser.DataScope("0006", List.of(), List.of(101L), true),
-                    new ThreadUser.DataScope("0007", List.of())));
+            user.setDataScopes(List.of(new CurrentUser.DataScope("0006", List.of(), List.of(101L), true),
+                    new CurrentUser.DataScope("0007", List.of())));
             transaction(data, factory, false, mapper -> {
                 assertEquals(1, mapper.update(null, Wrappers.<RecordRow>lambdaUpdate()
                         .eq(RecordRow::getId, 1L).set(RecordRow::getLabel, "allowed")));

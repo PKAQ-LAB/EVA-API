@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.pkaq.core.log.bo.LogQueryBo;
 import org.pkaq.core.mybatis.log.mapper.BusinessLogMapper;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.beans.MutablePropertyValues;
 import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.validation.DataBinder;
@@ -149,9 +149,9 @@ class BusinessLogDateRangeTest {
             }
             return null;
         });
-        ThreadUser user = new ThreadUser().setUserId(11L).setTenantId(12L)
-                .setDataScopes(List.of(new ThreadUser.DataScope("0000", List.of())));
-        ThreadUserHelper.runWithUser(user, () -> new PostgresBusinessLogRepository(mapper, new EvaConfig()).list(bo));
+        CurrentUser user = new CurrentUser().setUserId(11L).setTenantId(12L)
+                .setDataScopes(List.of(new CurrentUser.DataScope("0000", List.of())));
+        UserContext.runWith(user, () -> new PostgresBusinessLogRepository(mapper, new EvaConfig()).list(bo));
         assertEquals(2, calls.size());
         for (int index = 0; index < 4; index++) {
             assertEquals(calls.get(0)[index], calls.get(1)[index]);

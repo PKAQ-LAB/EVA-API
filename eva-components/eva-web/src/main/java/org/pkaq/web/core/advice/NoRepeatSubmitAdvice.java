@@ -10,8 +10,8 @@ import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.SecureUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -49,7 +49,7 @@ public class NoRepeatSubmitAdvice {
             HttpServletRequest request = attributes.getRequest();
             // 请求类型
             String method = request.getMethod();
-            ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+            CurrentUser currentUser = UserContext.currentOrNull();
             long tenantId = currentUser == null ? 0L : currentUser.getTenantId();
             // 同一设备轮换凭据后仍共享防重窗口；请求属性只由认证过滤器绑定。
             var key = tenantId + ":" + method + ":" + request.getAttribute("eva.auth.sessionId")

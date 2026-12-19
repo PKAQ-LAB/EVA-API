@@ -1,8 +1,8 @@
 package org.pkaq.core.mybatis.log;
 
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 /**
  * 日志读取的身份与数据范围守卫。
@@ -31,7 +31,7 @@ public final class LogQueryAccess {
      * 检查查询者是否具备访问全部目标记录的资格。
      */
     public static void requireAll(boolean dataPermissionEnabled) {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 无论权限开关如何，都必须有已认证的用户和租户
         if (user == null || user.getUserId() <= 0L || user.getTenantId() < 0L) {

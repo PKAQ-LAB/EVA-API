@@ -17,8 +17,8 @@ import org.pkaq.core.auth.adapter.mybatis.audit.entity.OpenApiCallLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.OpenApiCallLogMapper;
 import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ class OpenApiAuditMapperSqlTest {
                     return List.of(1L);
                 });
         String mapper = OpenApiCallLogMapper.class.getName() + ".";
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of()), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of()), () -> {
             for (String method : List.of("selectById", "selectList", "selectCount")) {
                 MappedStatement statement = configuration.getMappedStatement(mapper + method);
                 Map<String, Object> parameters = new java.util.HashMap<>();

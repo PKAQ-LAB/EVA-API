@@ -4,8 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.Map;
 
@@ -20,24 +20,24 @@ class TargetTenantExecutorSecurityTest {
     @Test
     void tenantRoleAdminCannotInspectAnotherTenant() {
         TargetTenantExecutor executor = new TargetTenantExecutor(platformSchemaConfig(), null);
-        ThreadUser tenantAdmin = new ThreadUser()
+        CurrentUser tenantAdmin = new CurrentUser()
                 .setTenantId(101L)
                 .setRolesMap(Map.of(1L,
-                        new ThreadUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                        new CurrentUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
 
-        ThreadUserHelper.runWithUser(tenantAdmin, () -> assertThrows(SecurityException.class,
+        UserContext.runWith(tenantAdmin, () -> assertThrows(SecurityException.class,
                 () -> executor.execute(102L, () -> "denied")));
     }
 
     @Test
     void rejectsInvalidTargetTenantBeforeRouting() {
         TargetTenantExecutor executor = new TargetTenantExecutor(platformSchemaConfig(), null);
-        ThreadUser platformAdmin = new ThreadUser()
+        CurrentUser platformAdmin = new CurrentUser()
                 .setTenantId(0L)
                 .setRolesMap(Map.of(1L,
-                        new ThreadUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
 
-        ThreadUserHelper.runWithUser(platformAdmin, () -> assertThrows(SecurityException.class,
+        UserContext.runWith(platformAdmin, () -> assertThrows(SecurityException.class,
                 () -> executor.execute(0L, () -> "denied")));
     }
 

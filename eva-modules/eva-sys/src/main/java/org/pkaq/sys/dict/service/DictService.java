@@ -7,7 +7,7 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
 import org.pkaq.core.properties.EvaConfig;
@@ -82,7 +82,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     @Transactional(readOnly = true)
     public void init() {
         // 启动没有可信请求主体时保持冷缓存，不扫描租户或清理旧键。
-        if (ThreadUserHelper.getCurrentUserOrNull() == null) {
+        if (UserContext.currentOrNull() == null) {
             return;
         }
         this.warmFromDatabase();
@@ -872,8 +872,8 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
      * 用当前操作人及系统时间填写创建或修改信息。
      */
     private void audit(StdEntity entity, boolean insert) {
-        long userId = ThreadUserHelper.getUserId();
-        String name = ThreadUserHelper.getUserName();
+        long userId = UserContext.getUserId();
+        String name = UserContext.getUserName();
         LocalDateTime now = LocalDateTime.now();
 
         // 新增字典时记录创建身份和时间

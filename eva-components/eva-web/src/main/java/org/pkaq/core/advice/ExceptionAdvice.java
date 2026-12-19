@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.DateUtils;
 import org.pkaq.core.util.StrUtils;
 import org.slf4j.MDC;
@@ -161,7 +161,7 @@ public class ExceptionAdvice {
      */
     private String safeGetUserName() {
         try {
-            return ThreadUserHelper.getUserName();
+            return UserContext.getUserName();
         } catch (Exception e) {
             return "";
         }
@@ -173,7 +173,7 @@ public class ExceptionAdvice {
      */
     private long safeGetTenantId() {
         try {
-            return ThreadUserHelper.getTenantId();
+            return UserContext.getTenantId();
         } catch (Exception e) {
             return 0;
         }

@@ -13,8 +13,8 @@ import org.pkaq.core.mvc.bo.DateRangeBo;
 import org.pkaq.core.mybatis.exception.entity.ErrorIncidentEntity;
 import org.pkaq.core.mybatis.exception.mapper.ErrorIncidentMapper;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,7 +55,7 @@ class PostgresErrorIncidentRepositoryTest {
     void shouldFilterGetByCurrentTenant() {
         this.evaConfig.setMode(CommonConstant.MODE_SAAS);
 
-        ThreadUserHelper.runWithUser(allUser(12L), () -> this.repository.get("error-1"));
+        UserContext.runWith(allUser(12L), () -> this.repository.get("error-1"));
 
         assertTenantValue(captureGetWrapper(), 12L);
     }
@@ -79,7 +79,7 @@ class PostgresErrorIncidentRepositoryTest {
     void shouldUseTenantZeroInStandaloneMode() {
         this.evaConfig.setMode(CommonConstant.MODE_STANDALONE);
 
-        ThreadUserHelper.runWithUser(allUser(9L), () -> this.repository.get("error-1"));
+        UserContext.runWith(allUser(9L), () -> this.repository.get("error-1"));
 
         assertTenantValue(captureGetWrapper(), 0L);
     }
@@ -91,7 +91,7 @@ class PostgresErrorIncidentRepositoryTest {
     void shouldFilterListByCurrentTenant() {
         this.evaConfig.setMode(CommonConstant.MODE_SAAS);
 
-        ThreadUserHelper.runWithUser(allUser(34L),
+        UserContext.runWith(allUser(34L),
                 () -> this.repository.list(new DateRangeBo(), 1, 10));
 
         @SuppressWarnings({"rawtypes", "unchecked"})
@@ -103,8 +103,8 @@ class PostgresErrorIncidentRepositoryTest {
     @Test
     void shouldRejectRestrictedAndUnknownScopesBeforeAnyQuery() {
         for (String code : List.of("0001", "0002", "0003", "0004", "0005", "0006", "0007", "unknown")) {
-            ThreadUser user = allUser(12L).setDataScopes(List.of(new ThreadUser.DataScope(code, List.of())));
-            ThreadUserHelper.runWithUser(user, () -> {
+            CurrentUser user = allUser(12L).setDataScopes(List.of(new CurrentUser.DataScope(code, List.of())));
+            UserContext.runWith(user, () -> {
                 assertThrows(RuntimeException.class, () -> repository.get("1"));
                 assertThrows(RuntimeException.class, () -> repository.list(new DateRangeBo(), 1, 10));
             });
@@ -112,9 +112,9 @@ class PostgresErrorIncidentRepositoryTest {
         verifyNoInteractions(errorIncidentMapper);
     }
 
-    private ThreadUser allUser(long tenantId) {
-        return new ThreadUser().setUserId(11L).setTenantId(tenantId)
-                .setDataScopes(List.of(new ThreadUser.DataScope("0000", List.of())));
+    private CurrentUser allUser(long tenantId) {
+        return new CurrentUser().setUserId(11L).setTenantId(tenantId)
+                .setDataScopes(List.of(new CurrentUser.DataScope("0000", List.of())));
     }
 
     @Test
@@ -125,7 +125,7 @@ class PostgresErrorIncidentRepositoryTest {
         bo.setBegin(format.parse("2026-12-31"));
         bo.setEnd(format.parse("2026-12-31"));
 
-        ThreadUserHelper.runWithUser(allUser(34L), () -> repository.list(bo, 1, 10));
+        UserContext.runWith(allUser(34L), () -> repository.list(bo, 1, 10));
 
         @SuppressWarnings({"rawtypes", "unchecked"})
         ArgumentCaptor<QueryWrapper<ErrorIncidentEntity>> captor = ArgumentCaptor.forClass(QueryWrapper.class);

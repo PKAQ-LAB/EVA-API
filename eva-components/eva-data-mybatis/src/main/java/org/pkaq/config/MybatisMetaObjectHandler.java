@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.reflection.MetaObject;
 import org.pkaq.core.enums.DelEnumm;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -32,8 +32,8 @@ public class MybatisMetaObjectHandler implements MetaObjectHandler {
     @Override
     public void insertFill(MetaObject metaObject) {
         log.debug("#EVA-DEBUG....自动填充Insert字段");
-        var uid = Optional.of(ThreadUserHelper.getUserId()).orElse(-1L);
-        var uname = Optional.ofNullable(ThreadUserHelper.getUserName()).orElse(ANONYMOUS);
+        var uid = Optional.of(UserContext.getUserId()).orElse(-1L);
+        var uname = Optional.ofNullable(UserContext.getUserName()).orElse(ANONYMOUS);
 
         this.strictInsertFill(metaObject, "createId", Long.class, uid);
         this.strictInsertFill(metaObject, "createBy", String.class, uname);
@@ -51,8 +51,8 @@ public class MybatisMetaObjectHandler implements MetaObjectHandler {
     @Override
     public void updateFill(MetaObject metaObject) {
         log.debug("#EVA-DEBUG....自动填充Update字段");
-        var uid = Optional.of(ThreadUserHelper.getUserId()).orElse(-1L);
-        var uname = Optional.ofNullable(ThreadUserHelper.getUserName()).orElse(ANONYMOUS);
+        var uid = Optional.of(UserContext.getUserId()).orElse(-1L);
+        var uname = Optional.ofNullable(UserContext.getUserName()).orElse(ANONYMOUS);
 
         this.strictInsertFill(metaObject, "modifyId", Long.class, uid);
         this.strictUpdateFill(metaObject, "modifyBy", String.class, uname);

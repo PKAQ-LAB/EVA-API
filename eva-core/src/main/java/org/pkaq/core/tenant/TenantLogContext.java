@@ -1,7 +1,7 @@
 package org.pkaq.core.tenant;
 
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.slf4j.MDC;
 
 /**
@@ -32,7 +32,7 @@ public final class TenantLogContext {
         if (explicit != null) {
             return explicit;
         }
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         Long tenantId = user == null ? TenantContext.tenantId() : Long.valueOf(user.getTenantId());
         return tenantId == null ? null : tenantId.toString();
     }

@@ -10,8 +10,8 @@ import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.session.RowBounds;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.io.InputStream;
 import java.util.List;
@@ -48,10 +48,10 @@ class LogQueryPermissionInterceptorTest {
             parameters.put("offset", 0L);
             parameters.put("limit", 10L);
             assertThrows(RuntimeException.class, () -> intercept(statement, statement.getBoundSql(parameters)));
-            ThreadUser restricted = user("0007");
-            ThreadUserHelper.runWithUser(restricted, () ->
+            CurrentUser restricted = user("0007");
+            UserContext.runWith(restricted, () ->
                     assertThrows(RuntimeException.class, () -> intercept(statement, statement.getBoundSql(parameters))));
-            ThreadUserHelper.runWithUser(user("0000"), () -> {
+            UserContext.runWith(user("0000"), () -> {
                 BoundSql sql = statement.getBoundSql(parameters);
                 intercept(statement, sql);
                 assertTrue(sql.getSql().contains("LOG_BIZ_ARCHIVE"));
@@ -71,9 +71,9 @@ class LogQueryPermissionInterceptorTest {
                     new StaticSqlSource(configuration, "SELECT * FROM LOG_ERROR e WHERE e.TENANT_ID = 12"),
                     SqlCommandType.SELECT).build();
             assertThrows(RuntimeException.class, () -> intercept(statement, statement.getBoundSql(null)));
-            ThreadUserHelper.runWithUser(user("unknown"), () ->
+            UserContext.runWith(user("unknown"), () ->
                     assertThrows(RuntimeException.class, () -> intercept(statement, statement.getBoundSql(null))));
-            ThreadUserHelper.runWithUser(user("0000"), () -> intercept(statement, statement.getBoundSql(null)));
+            UserContext.runWith(user("0000"), () -> intercept(statement, statement.getBoundSql(null)));
         }
     }
 
@@ -85,8 +85,8 @@ class LogQueryPermissionInterceptorTest {
         }
     }
 
-    private ThreadUser user(String scope) {
-        return new ThreadUser().setUserId(11L).setTenantId(12L)
-                .setDataScopes(List.of(new ThreadUser.DataScope(scope, List.of())));
+    private CurrentUser user(String scope) {
+        return new CurrentUser().setUserId(11L).setTenantId(12L)
+                .setDataScopes(List.of(new CurrentUser.DataScope(scope, List.of())));
     }
 }

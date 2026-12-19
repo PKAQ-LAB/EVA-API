@@ -9,8 +9,8 @@ import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.organization.convert.OrganizationConvert;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
 import org.pkaq.sys.role.convert.RoleConvert;
@@ -62,23 +62,23 @@ class PlatformTenantInspectServiceTest {
     void permitsPlatformTenantInspector() {
         when(this.tenantMapper.selectList(any())).thenReturn(Collections.emptyList());
 
-        ThreadUserHelper.runWithUser(platformInspector(), () ->
+        UserContext.runWith(platformInspector(), () ->
                 assertDoesNotThrow(() -> this.service.listTenantOptions()));
     }
 
     @Test
     void rejectsPlatformUserWithoutCapability() {
-        ThreadUser user = platformInspector().setCapabilities(Collections.emptySet());
+        CurrentUser user = platformInspector().setCapabilities(Collections.emptySet());
 
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(SecurityException.class,
+        UserContext.runWith(user, () -> assertThrows(SecurityException.class,
                 () -> this.service.listTenantOptions()));
     }
 
     @Test
     void rejectsTenantRoleAdminEvenWithCapability() {
-        ThreadUser tenantAdmin = platformInspector().setTenantId(101L);
+        CurrentUser tenantAdmin = platformInspector().setTenantId(101L);
 
-        ThreadUserHelper.runWithUser(tenantAdmin, () -> assertThrows(SecurityException.class,
+        UserContext.runWith(tenantAdmin, () -> assertThrows(SecurityException.class,
                 () -> this.service.listTenantOptions()));
     }
 
@@ -86,15 +86,15 @@ class PlatformTenantInspectServiceTest {
     void rejectsInspectorOutsidePlatformMode() {
         this.evaConfig.setMode(CommonConstant.MODE_STANDALONE);
 
-        ThreadUserHelper.runWithUser(platformInspector(), () -> assertThrows(SecurityException.class,
+        UserContext.runWith(platformInspector(), () -> assertThrows(SecurityException.class,
                 () -> this.service.listTenantOptions()));
     }
 
-    private ThreadUser platformInspector() {
-        return new ThreadUser()
+    private CurrentUser platformInspector() {
+        return new CurrentUser()
                 .setTenantId(0L)
                 .setRolesMap(Map.of(1L,
-                        new ThreadUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
+                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
                 .setCapabilities(Set.of(PlatformCapabilities.TENANT_INSPECT));
     }
 }

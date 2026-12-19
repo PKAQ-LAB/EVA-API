@@ -19,7 +19,7 @@ import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.auth.util.JwtCookies;
 import org.pkaq.core.auth.authentication.vo.LoginUserInfoVo;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -149,7 +149,7 @@ public class TokenCtrl {
     @GetMapping("/auth/session")
     public Response<?> getSession(HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
-        var user = ThreadUserHelper.getCurrentUserOrNull();
+        var user = UserContext.currentOrNull();
 
         // 未建立登录身份时返回会话失效
         if (user == null) {
@@ -161,7 +161,7 @@ public class TokenCtrl {
         info.setUsername(user.getAccount());
         info.setName(user.getName());
         info.setDeptId(user.getDeptId());
-        info.setAuthorities(java.util.Arrays.asList(ThreadUserHelper.getUserRoles()));
+        info.setAuthorities(java.util.Arrays.asList(UserContext.getUserRoles()));
         info.setCapabilities(user.getCapabilities());
         return AuthBootstrapResponse.fromSuccess(Response.success(Map.of("user_info", info)),
                 evaConfig.getResourcePermission().isEnable(), evaConfig.getDataPermission().isEnable());

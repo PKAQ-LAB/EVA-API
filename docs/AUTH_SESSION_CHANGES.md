@@ -44,7 +44,7 @@
 - **期限。** 在 `web-booter/src/main/resources/config/eva/eva.yaml` 的 `eva.auth.session` 下配置 `rotation-interval: 10m`、`idle-timeout: 7d`、`absolute-timeout: 30d`。空闲时间按通过授权的活动滑动续期；首次登录起的绝对期限固定。空闲期限以整秒配置。多台后端连接同一 Redis 可识别同一设备会话。[Spring Session Redis 官方说明](https://docs.spring.io/spring-session/reference/configuration/redis.html)
 - **Redis 部署。** 当前适配器用单个可写 Redis 主节点上的 WATCH/MULTI 仲裁并发换 ID、续期和撤销，支持多个 EVA 后端实例共享该节点。Spring Data Redis 4.1.2 的 Lettuce 分片 Cluster 连接不支持这条事务路径。
 - **JWT。** `JwtAuthFilter` 只验证 AT，`TokenCtrl` 校验 RT、账号和租户状态。Redis 同键比较并更新两枚签名令牌的摘要、活动时间和设备通道。刷新保持首次登录的 sessionId 和 RT 截止时间，AT 到期前拒绝刷新；并发失败响应不覆写赢家的 Cookie。配置项 `eva.jwt.alpha-ttl`、`eva.jwt.bravo-ttl` 使用毫秒，默认分别为 30 分钟、30 天。JWT 仍需签名密钥。
-- **请求内身份。** 保留 `ThreadUserHelper.runWithUser`。身份在认证过滤器验证后绑定到 JDK `ScopedValue`；业务、租户路由、数据权限和审计读取当前请求身份，无需每次再查 Redis。删除没有绑定执行范围的旧 setter。新的 HTTP 请求仍重新校验当前会话。防重复提交改用可信租户和稳定会话编号关联请求，跨轮换依然有效。
+- **请求内身份。** 通过 `UserContext.runWith` 绑定 `CurrentUser`。身份在认证过滤器验证后绑定到 JDK `ScopedValue`；业务、租户路由、数据权限和审计读取当前请求身份，无需每次再查 Redis。删除没有绑定执行范围的旧 setter。新的 HTTP 请求仍重新校验当前会话。防重复提交改用可信租户和稳定会话编号关联请求，跨轮换依然有效。
 - **日志。** 返回对象、控制器调试日志及错误路径避免写入凭据、密码或原始认证响应。普通退出只撤本设备。冻结、强制下线、权限变化及登录审计保留各自的服务端校验。
 
 ## JWT 正式版 1.1.2.1 相对 1.1.3

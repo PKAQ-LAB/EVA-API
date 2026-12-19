@@ -20,7 +20,7 @@ import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.tenant.TenantLoginIdentity;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -60,7 +60,7 @@ class SessionHttpRedisTest {
             when(accounts.getAccountState(7L)).thenReturn(new AccountSnapshot());
             var permissions = mock(AuthPermissionContextService.class);
             when(permissions.buildUser(eq(7L), eq(0L), eq("test"), any()))
-                    .thenReturn(new ThreadUser().setUserId(7L).setRolesMap(Map.of()));
+                    .thenReturn(new CurrentUser().setUserId(7L).setRolesMap(Map.of()));
             var handler = new UrlAuthenticationSuccessHandler(config, audit, store, resolver,
                     mock(ClientInfoResolver.class), transport);
             var login = new LoginRequestFilter("/auth/login", supplied ->

@@ -2,7 +2,7 @@ package org.pkaq.sys.tenant;
 
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.constant.PlatformCapabilities;
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.sys.platform.tenant.ctrl.PlatformTenantInspectCtrl;
 import org.pkaq.sys.tenant.service.PlatformTenantInspectService;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +43,7 @@ class PlatformTenantInspectContractTest {
 
     @Test
     void loginUserModelExposesCapabilities() throws Exception {
-        assertNotNull(ThreadUser.class.getMethod("getCapabilities"));
+        assertNotNull(CurrentUser.class.getMethod("getCapabilities"));
         assertTrue(PlatformCapabilities.TENANT_INSPECT.startsWith("PLATFORM_"));
     }
 

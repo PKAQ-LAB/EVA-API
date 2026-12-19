@@ -11,7 +11,7 @@ import org.pkaq.core.auth.spi.model.RoleSnapshot;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.util.StrUtils;
 import org.springframework.stereotype.Service;
 
@@ -99,22 +99,22 @@ public class AuthPermissionContextService {
      * @param authState 可信服务端状态
      * @return 请求上下文
      */
-    public ThreadUser buildUser(long userId, long tenantId, String account, AccountSnapshot authState) {
+    public CurrentUser buildUser(long userId, long tenantId, String account, AccountSnapshot authState) {
         List<RoleSnapshot> roles = findRoles(userId, tenantId);
         AccountProfileSnapshot profile = findProfile(userId, tenantId);
-        Map<Long, ThreadUser.GrantedRoles> rolesMap = roles.stream()
+        Map<Long, CurrentUser.GrantedRoles> rolesMap = roles.stream()
                 .filter(Objects::nonNull)
                 .filter(role -> null != role.getId())
                 .collect(Collectors.toMap(RoleSnapshot::getId,
-                        role -> new ThreadUser.GrantedRoles(role.getName(), role.getCode()),
+                        role -> new CurrentUser.GrantedRoles(role.getName(), role.getCode()),
                         (first, second) -> first, LinkedHashMap::new));
         boolean platformAdmin = evaConfig.isPlatformMode() && 0L == tenantId
                 && rolesMap.values().stream()
                 .anyMatch(role -> CommonConstant.ADMIN_ROLE_NAME.equals(role.getCode()));
         List<RoleSnapshot> scopedRoles = roles.stream().filter(Objects::nonNull).toList();
-        List<ThreadUser.DataScope> dataScopes = evaConfig.getDataPermission().isEnable()
+        List<CurrentUser.DataScope> dataScopes = evaConfig.getDataPermission().isEnable()
                 ? scopedRoles.stream()
-                .map(role -> new ThreadUser.DataScope(role.getDataScope(), parseOrgIds(role.getDataOrgIds()))).toList()
+                .map(role -> new CurrentUser.DataScope(role.getDataScope(), parseOrgIds(role.getDataOrgIds()))).toList()
                 : List.of();
 
         // 存在指定岗位范围时批量核对登录人的岗位资格
@@ -136,7 +136,7 @@ public class AuthPermissionContextService {
 
                 // 仅指定岗位角色使用实际命中的岗位授权
                 if (role != null && "0006".equals(role.getDataScope())) {
-                    ThreadUser.DataScope scope = dataScopes.get(index);
+                    CurrentUser.DataScope scope = dataScopes.get(index);
                     List<Long> posts = eligible == null ? null : eligible.get(role.getId());
                     scope.setPostIds(posts == null ? List.of() : posts);
                     scope.setPostEligible(role.getDeleted() != null && role.getDeleted() == 0L
@@ -144,7 +144,7 @@ public class AuthPermissionContextService {
                 }
             }
         }
-        return new ThreadUser().setUserId(userId).setTenantId(tenantId).setAccount(account)
+        return new CurrentUser().setUserId(userId).setTenantId(tenantId).setAccount(account)
                 .setName(null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName()
                         : StrUtils.isNotBlank(authState.getNickName()) ? authState.getNickName() : account)
                 .setDeptId(null == profile || null == profile.getDeptId() ? 0L : profile.getDeptId())

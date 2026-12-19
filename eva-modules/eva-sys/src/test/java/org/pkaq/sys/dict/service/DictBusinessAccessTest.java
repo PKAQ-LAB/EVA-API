@@ -17,8 +17,8 @@ import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.cache.DictCacheHelper;
 import org.pkaq.sys.dict.convert.DictConvert;
@@ -69,7 +69,7 @@ class DictBusinessAccessTest {
     private final DictItemSnapshot snapshot = mock(DictItemSnapshot.class);
     private final DictService service = new DictService(mock(DictCacheHelper.class), items,
             Mappers.getMapper(DictConvert.class), config, snapshot, access, event -> { });
-    private final ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(0L);
+    private final CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(0L);
     private boolean administrator = true;
     private boolean version = true;
     private boolean incomplete;
@@ -128,9 +128,9 @@ class DictBusinessAccessTest {
         administrator = false;
         config.getResourcePermission().setEnable(enabled);
         config.getDataPermission().setEnable(enabled);
-        user.setRolesMap(Map.of(9L, new ThreadUser.GrantedRoles("伪资格", "ROLE_ADMIN")));
-        user.setDataScopes(List.of(new ThreadUser.DataScope("0000", List.of())));
-        ThreadUserHelper.runWithUser(user, () -> {
+        user.setRolesMap(Map.of(9L, new CurrentUser.GrantedRoles("伪资格", "ROLE_ADMIN")));
+        user.setDataScopes(List.of(new CurrentUser.DataScope("0000", List.of())));
+        UserContext.runWith(user, () -> {
             assertFalse(access.businessWritable());
             assertThrows(RuntimeException.class, () -> access.requireWrite("POST", "/sys/dictionary/edit"));
         });
@@ -139,7 +139,7 @@ class DictBusinessAccessTest {
     @Test
     void emptyClassifiedListCarriesFreshTrueOrFalseCapability() {
         when(mapper.selectVisible(eq("eva"), any(Wrapper.class))).thenReturn(List.of());
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             assertTrue(service.listWithCapability().businessWritable());
             assertTrue(service.listWithCapability().data().isEmpty());
             administrator = false;
@@ -156,7 +156,7 @@ class DictBusinessAccessTest {
         main.setRemark("数据库备注");
         when(mapper.selectById(1L)).thenReturn(main);
         when(items.selectVisible(eq("eva"), any(Wrapper.class))).thenReturn(List.of());
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             DictAoeBo input = bo();
             if ("unclassified".equals(category)) {
                 assertThrows(RuntimeException.class, () -> service.getDict(input));
@@ -182,7 +182,7 @@ class DictBusinessAccessTest {
         when(mapper.selectById(1L)).thenReturn(main);
         SingleArray<Long> ids = new SingleArray<>();
         ids.setParam(Set.of(1L));
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             assertThrows(RuntimeException.class, () -> service.edit(bo()));
             assertThrows(RuntimeException.class, () -> service.delDict(1L));
             assertThrows(RuntimeException.class, () -> service.switchFrozen(ids));
@@ -194,7 +194,7 @@ class DictBusinessAccessTest {
 
     @Test
     void createForcesBusinessAndRejectsSystemInputWithoutWrite() {
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             DictAoeBo input = bo();
             input.setId(null);
             service.edit(input);
@@ -217,7 +217,7 @@ class DictBusinessAccessTest {
     @Test
     void sourceVersionContextAndMissingIdentityFailClosed() {
         assertThrows(RuntimeException.class, access::businessWritable);
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             version = false;
             assertThrows(IllegalStateException.class, access::businessWritable);
             version = true;
@@ -240,7 +240,7 @@ class DictBusinessAccessTest {
             assertTrue(sql.contains("module.FROZEN IN (0, 9999)"));
             return List.of(Map.of("resource_type", parts[0], "resource_url", parts[1]));
         });
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             access.requireWrite("POST", "/sys/dictionary/edit");
             assertThrows(RuntimeException.class, () -> access.requireWrite("POST", "/sys/dictionaryOther/edit"));
         });
@@ -254,7 +254,7 @@ class DictBusinessAccessTest {
         source.put("relation_schema_name", "missing".equals(relation) ? null : relation);
         when(jdbc.queryForObject(anyString(), eq(String.class), eq("sys_dict_item")))
                 .thenReturn("missing".equals(relation) ? null : relation);
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             assertThrows(RuntimeException.class, access::businessWritable);
             assertThrows(RuntimeException.class, service::listWithCapability);
             assertThrows(RuntimeException.class, () -> service.getDict(bo()));
@@ -268,7 +268,7 @@ class DictBusinessAccessTest {
         main.setFrozen(FrozenEnumm.FROZEN);
         when(snapshot.load(1L)).thenReturn(new DictItemSnapshot.Snapshot(main, List.of()));
         when(items.selectList(any(Wrapper.class))).thenReturn(List.of());
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             assertFalse(access.readOnly(main, true));
             service.edit(bo());
             org.mockito.ArgumentCaptor<DictEntity> updated = org.mockito.ArgumentCaptor.forClass(DictEntity.class);
@@ -290,7 +290,7 @@ class DictBusinessAccessTest {
         });
         SingleArray<Long> ids = new SingleArray<>();
         ids.setParam(Set.of(1L, 2L));
-        ThreadUserHelper.runWithUser(user, () ->
+        UserContext.runWith(user, () ->
                 assertThrows(RuntimeException.class, () -> service.switchFrozen(ids)));
         verify(mapper, never()).updatePrivate(eq("eva"), any(DictEntity.class), anyInt());
     }
@@ -299,7 +299,7 @@ class DictBusinessAccessTest {
     void globalReservedCodeCannotBeHiddenByPersonalDataScope() {
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), anyString(), eq("status"), nullable(Long.class),
                 nullable(Long.class))).thenReturn(true);
-        ThreadUserHelper.runWithUser(user, () ->
+        UserContext.runWith(user, () ->
                 assertThrows(RuntimeException.class, () -> service.edit(bo())));
         org.mockito.Mockito.verifyNoInteractions(snapshot, items);
         verify(mapper, never()).insertPrivate(eq("eva"), any(DictEntity.class));
@@ -310,7 +310,7 @@ class DictBusinessAccessTest {
     void effectiveAdministratorStillNeedsAnOperationGrantWhenEnabled() {
         config.getResourcePermission().setEnable(true);
         when(jdbc.queryForList(anyString(), eq(new Object[0]))).thenReturn(List.of());
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             assertTrue(access.businessWritable());
             assertThrows(RuntimeException.class, () -> service.edit(bo()));
             assertThrows(RuntimeException.class, () -> service.delDict(1L));
@@ -326,7 +326,7 @@ class DictBusinessAccessTest {
         String[] parts = grant.split(":", 2);
         when(jdbc.queryForList(anyString(), eq(new Object[0]))).thenReturn(
                 List.of(Map.of("resource_type", parts[0], "resource_url", parts[1])));
-        ThreadUserHelper.runWithUser(user, () ->
+        UserContext.runWith(user, () ->
                 assertThrows(RuntimeException.class, () -> access.requireWrite("POST", "/sys/dictionary/edit")));
     }
 

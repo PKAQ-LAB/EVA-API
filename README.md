@@ -77,6 +77,24 @@ gradle :eva-booter:bootRun
 
 ## 从旧版升级
 
+### 1.2.0.3 用户上下文
+
+使用过旧版 Java 用户上下文的应用需要迁移源码后重新编译。类型统一移到 `org.pkaq.core.context`，Session 和 JWT 的客户端凭据格式保持不变。
+
+| 旧入口 | 新入口 |
+| --- | --- |
+| `ThreadUser`、`ThreadUserHelper` | `CurrentUser`、`UserContext` |
+| `getCurrentUser()` | `UserContext.current()`，必须有身份，未绑定时抛出 `NoSuchElementException` |
+| `getCurrentUserOrNull()` | `UserContext.currentOrNull()`，未绑定时返回 `null` |
+| `runWithUser(user, action)` | `UserContext.runWith(user, action)` |
+| `getUsetGrantedRoles()`、`getUsetGrantedRoleList()` | `getGrantedRoles()`、`getGrantedRoleList()` |
+
+Session 和 JWT 在认证通过后绑定身份。非 Web 任务可用 `UserContext.runWith(systemUser, () -> orderService.calculate())` 显式指定可信执行人。`runWith` 拒绝空身份。嵌套调用结束或抛出异常时恢复外层身份，普通线程池任务需要自行绑定。
+
+未绑定时，用户、租户和模块 ID 均为 `-1`，其中 `getMid()` 已修复空值拆箱异常。`getRolePermission()` 在未加载权限映射时返回空映射。需要身份的操作应先调用 `current()`，再按业务规则校验权限。
+
+### 旧模块对应关系
+
 | 原模块 | 新模块 |
 | --- | --- |
 | `eva-core-common`、`eva-core-contract` | `eva-core`，HTTP 功能另加 `eva-web` |

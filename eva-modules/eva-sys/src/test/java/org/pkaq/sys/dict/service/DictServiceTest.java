@@ -18,8 +18,8 @@ import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.bo.DictLineBo;
 import org.pkaq.sys.dict.cache.DictCacheHelper;
 import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -58,7 +58,7 @@ class DictServiceTest {
     @org.junit.jupiter.params.provider.ValueSource(strings = {"key", "value", "sort", "remark", "frozen",
             "omit", "foreign", "duplicate", "ordinary9999", "new9999", "main9999", "unknown", "null", "blank"})
     void rejectsWholeEditBeforeAnyWrite(String change) {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity main = new DictEntity();
             main.setId(1L);
             main.setFrozen(FrozenEnumm.UN_FROZEN);
@@ -106,7 +106,7 @@ class DictServiceTest {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
     void unchangedProtectedLineIsRetainedWithoutUpdateAndRemarkReadsBack(boolean explicit) {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity main = new DictEntity();
             main.setId(1L);
             main.setCode("status");
@@ -146,7 +146,7 @@ class DictServiceTest {
 
     @Test
     void deletingMainWithProtectedLineIsRejected() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity main = new DictEntity();
             main.setId(1L);
             main.setFrozen(FrozenEnumm.UN_FROZEN);
@@ -173,7 +173,7 @@ class DictServiceTest {
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"missing", "readonly", "null", "zero", "negative"})
     void rejectsWholeSwitchBeforeAnyWrite(String invalid) {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity normal = new DictEntity();
             normal.setId(1L);
             normal.setFrozen(FrozenEnumm.UN_FROZEN);
@@ -290,7 +290,7 @@ class DictServiceTest {
      */
     @Test
     void shouldDiffSaveItemsWhenEditingDict() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity oldDict = new DictEntity();
             oldDict.setId(1L);
             oldDict.setCode("status");
@@ -340,7 +340,7 @@ class DictServiceTest {
      */
     @Test
     void shouldReloadCacheOnlyAfterCommit() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity oldDict = new DictEntity();
             oldDict.setId(1L);
             oldDict.setCode("old-status");
@@ -370,7 +370,7 @@ class DictServiceTest {
      */
     @Test
     void shouldNotReloadCacheAfterRollback() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity oldDict = new DictEntity();
             oldDict.setId(1L);
             oldDict.setCode("status");
@@ -398,7 +398,7 @@ class DictServiceTest {
      */
     @Test
     void shouldDeleteAllItemsWhenLinesAreEmpty() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity oldDict = new DictEntity();
             oldDict.setId(1L);
             oldDict.setCode("status");
@@ -427,7 +427,7 @@ class DictServiceTest {
 
     @Test
     void shouldRejectEditingReadOnlyDict() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity readOnly = new DictEntity();
             readOnly.setId(1L);
             readOnly.setCode("status");
@@ -447,7 +447,7 @@ class DictServiceTest {
 
     @Test
     void shouldRejectDeletingReadOnlyDict() {
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setName("synthetic"), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setName("synthetic"), () -> {
             DictEntity readOnly = new DictEntity();
             readOnly.setId(1L);
             readOnly.setCode("status");

@@ -1,8 +1,8 @@
 package org.pkaq.sys.version;
 
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -54,7 +54,7 @@ class ClientVersionStoreTest {
     @Test
     void repeatedChangesAndSharedCountersNeverMaskEachOther() {
         var store = store();
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setTenantId(2L), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setTenantId(2L), () -> {
             store.onChange(ClientVersionChanges.dictionary());
             store.onChange(ClientVersionChanges.dictionary());
             store.onChange(ClientVersionChanges.permissions());

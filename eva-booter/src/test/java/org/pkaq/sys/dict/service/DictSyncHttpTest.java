@@ -6,7 +6,7 @@ import org.pkaq.core.auth.spi.IAccountQuery;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.service.AuthorizedMenuService;
 import org.pkaq.sys.version.ClientVersionAdvice;
 import org.pkaq.sys.version.ClientVersionStore;
@@ -112,7 +112,7 @@ public abstract class DictSyncHttpTest {
             verifyNoInteractions(service, context.getBean(ClientVersionStore.class));
             authenticate(context);
             when(service.snapshot()).thenAnswer(call -> {
-                assertTrue(ThreadUserHelper.getCurrentUserOrNull().getUserId() == 7L);
+                assertTrue(UserContext.currentOrNull().getUserId() == 7L);
                 return new DictSnapshot(etag, Map.of("DATA_SCOPE", Map.of("0006", "指定岗位")));
             });
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.ORIGIN, "https://example.test"))
@@ -154,7 +154,7 @@ public abstract class DictSyncHttpTest {
                             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
                             .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "If-None-Match"))
                     .andExpect(status().isOk());
-            assertNull(ThreadUserHelper.getCurrentUserOrNull());
+            assertNull(UserContext.currentOrNull());
         }
     }
 }

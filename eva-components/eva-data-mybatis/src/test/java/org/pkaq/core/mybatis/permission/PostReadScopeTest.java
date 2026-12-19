@@ -9,8 +9,8 @@ import org.apache.ibatis.session.RowBounds;
 import org.junit.jupiter.api.Test;
 import org.pkaq.config.MybatisPlusDataPermissionHandler;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,12 +39,12 @@ public class PostReadScopeTest {
     void requiresControllerWindowReadonlyTransactionAndActualSelect() {
         EvaConfig config = new EvaConfig();
         config.getDataPermission().setEnable(true);
-        ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(0L)
-                .setDataScopes(List.of(new ThreadUser.DataScope("0006", List.of(), List.of(11L), true)));
+        CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(0L)
+                .setDataScopes(List.of(new CurrentUser.DataScope("0006", List.of(), List.of(11L), true)));
         AspectJProxyFactory proxy = new AspectJProxyFactory(new Reader());
         proxy.addAspect(new PostScopeReadAspect());
         Reader reader = proxy.getProxy();
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             try {
                 assertTrue(sql(config).contains("1 = 0"));
                 TransactionSynchronizationManager.setActualTransactionActive(true);
@@ -57,11 +57,11 @@ public class PostReadScopeTest {
                 user.getDataScopes().getFirst().setPostEligible(false);
                 TransactionSynchronizationManager.setCurrentTransactionReadOnly(true);
                 reader.read(() -> assertTrue(sql(config).contains("1 = 0")));
-                user.setDataScopes(List.of(new ThreadUser.DataScope("0006", List.of()),
-                        new ThreadUser.DataScope("0007", List.of())));
+                user.setDataScopes(List.of(new CurrentUser.DataScope("0006", List.of()),
+                        new CurrentUser.DataScope("0007", List.of())));
                 reader.read(() -> assertTrue(sql(config).contains("CREATE_ID = 7")));
-                user.setDataScopes(List.of(new ThreadUser.DataScope("0006", List.of()),
-                        new ThreadUser.DataScope("0000", List.of())));
+                user.setDataScopes(List.of(new CurrentUser.DataScope("0006", List.of()),
+                        new CurrentUser.DataScope("0000", List.of())));
                 assertTrue(sql(config).contains("1 = 1"));
             } finally {
                 TransactionSynchronizationManager.clear();
@@ -71,15 +71,15 @@ public class PostReadScopeTest {
 
     @Test
     void bindsSubjectAndRestoresWindowOnFailureWithoutAsyncInheritance() {
-        ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(1L);
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(1L);
+        UserContext.runWith(user, () -> {
             TransactionSynchronizationManager.setActualTransactionActive(true);
             TransactionSynchronizationManager.setCurrentTransactionReadOnly(true);
             try (PostReadScope.Window ignored = PostReadScope.select("query")) {
                 assertThrows(IllegalStateException.class, () -> {
                     try (PostReadScope.Window read = PostReadScope.read()) {
                         assertTrue(PostReadScope.allows("query"));
-                        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setTenantId(1L),
+                        UserContext.runWith(new CurrentUser().setUserId(7L).setTenantId(1L),
                                 () -> assertFalse(PostReadScope.allows("query")));
                         Thread thread = new Thread(() -> assertFalse(PostReadScope.allows("query")));
                         thread.start();

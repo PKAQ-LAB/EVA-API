@@ -5,8 +5,8 @@ import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.List;
 import java.util.Map;
@@ -77,7 +77,7 @@ class OnlineUserServiceTest {
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
 
         final List<?>[] result = new List<?>[1];
-        ThreadUserHelper.runWithUser(new ThreadUser().setTenantId(7L),
+        UserContext.runWith(new CurrentUser().setTenantId(7L),
                 () -> result[0] = service.list(null, 99L));
 
         assertEquals(1, result[0].size());
@@ -95,11 +95,11 @@ class OnlineUserServiceTest {
         EvaConfig config = new EvaConfig();
         config.setMode(CommonConstant.MODE_PLATFORM);
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
-        ThreadUser admin = new ThreadUser().setTenantId(0L).setRolesMap(Map.of(1L,
-                new ThreadUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+        CurrentUser admin = new CurrentUser().setTenantId(0L).setRolesMap(Map.of(1L,
+                new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
 
         final List<?>[] result = new List<?>[1];
-        ThreadUserHelper.runWithUser(admin, () -> result[0] = service.list(null, null));
+        UserContext.runWith(admin, () -> result[0] = service.list(null, null));
 
         assertEquals(2, result[0].size());
         verify(tokenUtil).getTokens(null);

@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.auth.spi.IRoleResourceQuery;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
@@ -117,7 +117,7 @@ public class DynamicSecurityMetadataSource implements AuthorizationManager<Reque
 
             // 严格模式：根据用户角色匹配URL
             if (evaConfig.getResourcePermission().isStrict()) {
-                String[] userRoles = ThreadUserHelper.getUserRoles();
+                String[] userRoles = UserContext.getUserRoles();
 
                 // 严格模式拒绝没有角色的身份
                 if (userRoles == null || userRoles.length == 0) {

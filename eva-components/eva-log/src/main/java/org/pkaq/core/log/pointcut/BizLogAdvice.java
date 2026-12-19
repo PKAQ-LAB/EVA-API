@@ -15,8 +15,8 @@ import org.pkaq.core.log.base.BizLogEntity;
 import org.pkaq.core.log.events.BizLogEvent;
 import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.util.LogSanitizer;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.ArrayUtils;
 import org.pkaq.core.util.CollUtils;
 import org.pkaq.core.util.DateUtils;
@@ -122,7 +122,7 @@ public class BizLogAdvice {
             operatorType = processOperatorType(bizlog.distinguishParam(), joinPoint.getArgs());
         }
         BizLogEntity bizLogEntity = new BizLogEntity();
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
         long tenantId = currentUser == null ? 0L : currentUser.getTenantId();
         long userId = currentUser == null ? 0L : currentUser.getUserId();
         bizLogEntity.setTenantId(tenantId)
@@ -133,8 +133,8 @@ public class BizLogAdvice {
                 .setClassName(className)
                 .setMethod(methodName)
                 .setParams(args)
-                .setMCode(ThreadUserHelper.getMcode())
-                .setDevice(ThreadUserHelper.getDevice())
+                .setMCode(UserContext.getMcode())
+                .setDevice(UserContext.getDevice())
                 .setVersion(currentUser == null ? "" : currentUser.getVersion())
                 .setSuccess(Boolean.FALSE);
 

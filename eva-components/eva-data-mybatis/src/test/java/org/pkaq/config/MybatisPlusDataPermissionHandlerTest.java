@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.pkaq.core.annotation.Ignore;
 import org.pkaq.core.properties.DataPermission;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -77,7 +77,7 @@ class MybatisPlusDataPermissionHandlerTest {
     /** 指定部门范围只允许结构化的正整数 ID。 */
     @Test
     void shouldBuildSpecifiedDepartmentScope() {
-        ThreadUser.DataScope scope = new ThreadUser.DataScope("0003", List.of(31L, 32L));
+        CurrentUser.DataScope scope = new CurrentUser.DataScope("0003", List.of(31L, 32L));
         String sql = expressionOf(List.of(scope)).toString();
         assertTrue(sql.contains("dp_user.DEPT_ID IN (31, 32)"));
     }
@@ -85,7 +85,7 @@ class MybatisPlusDataPermissionHandlerTest {
     /** 档案没有审计列，应跳过档案表但继续约束主账号表。 */
     @Test
     void shouldSkipProfileWithoutSkippingAccount() {
-        ThreadUserHelper.runWithUser(user(List.of(scope("0007"))), () -> {
+        UserContext.runWith(user(List.of(scope("0007"))), () -> {
             Table profile = new Table("SYS_ACCOUNT_PROFILE");
             profile.setAlias(new Alias("profile"));
             assertNull(handler.getSqlSegment(profile, null, "example.Mapper.selectList"));
@@ -101,24 +101,24 @@ class MybatisPlusDataPermissionHandlerTest {
     @Test
     void shouldHonorIgnoreAnnotation() {
         AtomicReference<Expression> result = new AtomicReference<>();
-        ThreadUserHelper.runWithUser(user(List.of(scope("0007"))), () -> result.set(this.handler.getSqlSegment(
+        UserContext.runWith(user(List.of(scope("0007"))), () -> result.set(this.handler.getSqlSegment(
                 table(), null, IgnoredMapper.class.getName() + ".selectList")));
         assertNull(result.get());
     }
 
-    private Expression expressionOf(List<ThreadUser.DataScope> scopes) {
+    private Expression expressionOf(List<CurrentUser.DataScope> scopes) {
         AtomicReference<Expression> result = new AtomicReference<>();
-        ThreadUserHelper.runWithUser(user(scopes), () -> result.set(this.handler.getSqlSegment(
+        UserContext.runWith(user(scopes), () -> result.set(this.handler.getSqlSegment(
                 table(), null, "example.Mapper.selectList")));
         return result.get();
     }
 
-    private ThreadUser user(List<ThreadUser.DataScope> scopes) {
-        return new ThreadUser().setUserId(11L).setDeptId(22L).setDataScopes(scopes);
+    private CurrentUser user(List<CurrentUser.DataScope> scopes) {
+        return new CurrentUser().setUserId(11L).setDeptId(22L).setDataScopes(scopes);
     }
 
-    private ThreadUser.DataScope scope(String code) {
-        return new ThreadUser.DataScope(code, List.of());
+    private CurrentUser.DataScope scope(String code) {
+        return new CurrentUser.DataScope(code, List.of());
     }
 
     private Table table() {

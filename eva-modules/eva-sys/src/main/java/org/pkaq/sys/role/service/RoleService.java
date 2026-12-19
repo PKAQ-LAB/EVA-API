@@ -23,8 +23,8 @@ import org.pkaq.core.mybatis.util.TreeHelper;
 import org.pkaq.core.mybatis.enums.DataPermissionEnumm;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
 import org.pkaq.sys.organization.entity.OrganizationEntity;
-import org.pkaq.core.threaduser.ThreadUserHelper;
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.UserContext;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.tenant.TenantContext;
 import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
@@ -351,7 +351,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
             return fetchSchemaModeResources(roleId);
         }
 
-        Long curUid = ThreadUserHelper.getUserId();
+        Long curUid = UserContext.getUserId();
         Map<Long, ModuleEntity> moduleEntities = this.moduleMapper.listGrantedModules(curUid);
         Map<Long, ModuleDetailVo> moduleMap = this.moduleConvert
                 .entityToDetailVo(new java.util.ArrayList<>(moduleEntities.values()))
@@ -651,7 +651,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
                 query.and(ownership -> ownership.isNull(OrganizationEntity::getTenantId)
                         .or().eq(OrganizationEntity::getTenantId, 0L));
             } else {
-                query.eq(OrganizationEntity::getTenantId, ThreadUserHelper.getTenantId());
+                query.eq(OrganizationEntity::getTenantId, UserContext.getTenantId());
             }
             Set<Long> visibleIds = this.organizationMapper.selectList(query)
                     .stream().map(OrganizationEntity::getId).collect(Collectors.toSet());
@@ -718,7 +718,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         }
         String schema = this.evaConfig.getTenant().isSchemaMode()
                 ? TenantContext.schemaName() : this.evaConfig.getTenant().getStandaloneSchema();
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 无法核实登录身份或岗位来源时拒绝配置
         if (user == null || user.getUserId() <= 0L || schema == null
@@ -776,7 +776,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      * 确保部门范围校验使用当前单体模式内的组织表。
      */
     private void requireStandaloneOrgSource() {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         String schema = this.evaConfig.getTenant().getStandaloneSchema();
 
         // 单体部门校验不得在租户隔离开启时执行
@@ -860,7 +860,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         if (CollUtils.isEmpty(resourceIds)) {
             return;
         }
-        long tenantId = ThreadUserHelper.getTenantId();
+        long tenantId = UserContext.getTenantId();
 
         // 非业务租户无需核验租户资源配额
         if (tenantId <= 0L) {
@@ -909,7 +909,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
                 .stream()
                 .map(RoleResourceEntity::getResourceId)
                 .collect(Collectors.toSet());
-        long tenantId = ThreadUserHelper.getTenantId();
+        long tenantId = UserContext.getTenantId();
         CoreGrantOptions options = this.coreSchemaExecutor.execute(jdbcTemplate -> {
             Set<Long> authorizedIds = safeSet(this.tenantResourceMapper.selectAuthorizedResourceIds(tenantId));
             List<ModuleResources> resources = authorizedIds.isEmpty()
@@ -988,7 +988,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         if (CollUtils.isEmpty(resourceIds)) {
             return;
         }
-        long tenantId = ThreadUserHelper.getTenantId();
+        long tenantId = UserContext.getTenantId();
         this.coreSchemaExecutor.execute(jdbcTemplate -> {
             Set<Long> authorizedIds = safeSet(this.tenantResourceMapper.selectAuthorizedResourceIds(tenantId));
 

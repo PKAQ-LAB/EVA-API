@@ -26,8 +26,8 @@ import org.pkaq.core.mybatis.tenant.TrustedTenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.SpringUtils;
 import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.bo.DictLineBo;
@@ -82,7 +82,7 @@ public class DictSchemaIsolationPostgresTest {
     private DictCacheHelper cache;
     private ConcurrentMapCacheManager caches;
     private TransactionTemplate transaction;
-    private ThreadUser user;
+    private CurrentUser user;
 
     @Configuration
     @EnableAspectJAutoProxy(proxyTargetClass = true)
@@ -127,18 +127,18 @@ public class DictSchemaIsolationPostgresTest {
                 assertTrue(nativeCache().isEmpty());
                 assertEquals("\"k\"", translate("k"));
                 user = actor(101, "0000");
-                ThreadUserHelper.runWithUser(user, () -> {
+                UserContext.runWith(user, () -> {
                     readsAndAmbiguity();
                     cacheAndConflict();
                     permissionsAndProtection();
                     writesAndTransactions();
                     missingSources();
                 });
-                ThreadUserHelper.runWithUser(actor(102, "0000"), () -> {
+                UserContext.runWith(actor(102, "0000"), () -> {
                     assertEquals("two", service.queryDict("BUS_CODE").get("k"));
                     assertEquals("core", service.queryDict("SYS_CODE").get("k"));
                 });
-                ThreadUserHelper.runWithUser(actor(0, "0000"), () ->
+                UserContext.runWith(actor(0, "0000"), () ->
                         assertThrows(RuntimeException.class, () -> service.queryDict("SYS_CODE")));
                 standalone();
                 assertNull(TenantContext.schemaName());
@@ -241,7 +241,7 @@ public class DictSchemaIsolationPostgresTest {
                     }
                     return schema;
                 }).when(jdbc).queryForObject("SELECT current_schema()", String.class);
-                ThreadUserHelper.runWithUser(actor(101, "0000"), () -> {
+                UserContext.runWith(actor(101, "0000"), () -> {
                     statementCount.set(0);
                     DictSnapshot initial = service.snapshot();
                     int baselineStatements = statementCount.get();
@@ -285,13 +285,13 @@ public class DictSchemaIsolationPostgresTest {
                     jdbc.update("ALTER TABLE tenant_one.SYS_DICT_ITEM RENAME TO hidden_items");
                     assertThrows(DictSourceException.class, service::snapshot);
                     jdbc.update("ALTER TABLE tenant_one.hidden_items RENAME TO SYS_DICT_ITEM");
-                    ThreadUserHelper.runWithUser(actor(102, "0000"), () -> {
+                    UserContext.runWith(actor(102, "0000"), () -> {
                         assertEquals("two", service.snapshot().data().get("BUS_CODE").get("k"));
                         assertNotEquals(changed.etag(), service.snapshot().etag());
                     });
-                    ThreadUserHelper.runWithUser(actor(101, "0000").setUserId(8L), () ->
+                    UserContext.runWith(actor(101, "0000").setUserId(8L), () ->
                             assertNotEquals(changed.etag(), service.snapshot().etag()));
-                    ThreadUserHelper.runWithUser(actor(101, "0000").setUserId(999L), () ->
+                    UserContext.runWith(actor(101, "0000").setUserId(999L), () ->
                             assertThrows(RuntimeException.class, service::snapshot));
                     assertEquals("stale", cache.get(new Owner("tenant_one", "BUSINESS"), "BUS_CODE").get("k"));
                 });
@@ -390,7 +390,7 @@ public class DictSchemaIsolationPostgresTest {
     }
 
     private void permissionsAndProtection() {
-        ThreadUserHelper.runWithUser(actor(101, "0007").setUserId(8), () -> {
+        UserContext.runWith(actor(101, "0007").setUserId(8), () -> {
             assertEquals("one", service.queryDict("BUS_CODE").get("k"));
             assertEquals("\"one\"", translate("k"));
             assertTrue(service.listWithCapability().data().isEmpty());
@@ -518,7 +518,7 @@ public class DictSchemaIsolationPostgresTest {
         config.setMode("standalone");
         config.getTenant().setEnable(false);
         config.getTenant().setStandaloneSchema("public");
-        ThreadUserHelper.runWithUser(actor(0, "0000"), () -> {
+        UserContext.runWith(actor(0, "0000"), () -> {
             assertEquals("core", service.queryDict("SYS_CODE").get("k"));
             assertTrue(service.listWithCapability().businessWritable());
             assertTrue(service.getDict(query(100L, "SYSTEM")).isReadOnly());
@@ -532,9 +532,9 @@ public class DictSchemaIsolationPostgresTest {
         return (Map<Object, Object>) caches.getCache(CommonConstant.CACHE_DICTDATA).getNativeCache();
     }
 
-    private static ThreadUser actor(long tenant, String scope) {
-        return new ThreadUser().setUserId(7L).setName("synthetic").setTenantId(tenant)
-                .setDataScopes(List.of(new ThreadUser.DataScope(scope, List.of())));
+    private static CurrentUser actor(long tenant, String scope) {
+        return new CurrentUser().setUserId(7L).setName("synthetic").setTenantId(tenant)
+                .setDataScopes(List.of(new CurrentUser.DataScope(scope, List.of())));
     }
 
     private static DictAoeBo query(Long id, String category) {

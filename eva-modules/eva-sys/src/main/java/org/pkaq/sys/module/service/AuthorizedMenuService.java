@@ -5,8 +5,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.mapper.AuthorizedMenuMapper;
 import org.pkaq.sys.module.mapper.AuthorizedMenuRow;
 import org.pkaq.sys.module.vo.ModuleMenuVo;
@@ -54,7 +54,7 @@ public class AuthorizedMenuService {
      */
     @Transactional(readOnly = true)
     public Collection<ModuleMenuVo> fetchCurrentMenus() {
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
 
         // 加载菜单前确认存在有效登录身份和事务
         if (null == user || user.getUserId() <= 0L
@@ -115,7 +115,7 @@ public class AuthorizedMenuService {
      * 读取授权菜单行。
      * 取得当前有效资源，再按授权范围加载菜单配置。
      */
-    private Collection<ModuleMenuVo> loadMenus(ThreadUser user, boolean schemaMode) {
+    private Collection<ModuleMenuVo> loadMenus(CurrentUser user, boolean schemaMode) {
         Set<Long> resourceIds = mapper.selectCurrentResourceIds(user.getUserId(), !schemaMode);
 
         // 当前身份没有资源授权时返回空菜单
@@ -137,7 +137,7 @@ public class AuthorizedMenuService {
      * 确认单体菜单来源。
      * 校验单体模式使用的数据库范围。
      */
-    private void requireStandaloneSource(ThreadUser user, String previousSchema) {
+    private void requireStandaloneSource(CurrentUser user, String previousSchema) {
         String schema = config.getTenant().getStandaloneSchema();
 
         // 单体菜单仅允许在禁用租户隔离的零租户下读取

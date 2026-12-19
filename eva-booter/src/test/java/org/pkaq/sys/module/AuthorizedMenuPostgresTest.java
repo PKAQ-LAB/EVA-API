@@ -21,8 +21,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.entity.ModuleEntity;
 import org.pkaq.sys.module.mapper.AuthorizedMenuMapper;
 import org.pkaq.sys.module.mapper.ModuleMapper;
@@ -173,7 +173,7 @@ class AuthorizedMenuPostgresTest {
     void refusesMissingIdentityTransactionAndConflictingTenant() throws Exception {
         try (Fixture fixture = new Fixture("menu-identity")) {
             assertThrows(SecurityException.class, () -> fixture.service.fetchCurrentMenus());
-            ThreadUserHelper.runWithUser(new ThreadUser().setUserId(9L).setTenantId(0L), () ->
+            UserContext.runWith(new CurrentUser().setUserId(9L).setTenantId(0L), () ->
                     assertThrows(SecurityException.class, () -> fixture.service.fetchCurrentMenus()));
             fixture.transaction.executeWithoutResult(status ->
                     assertThrows(SecurityException.class, () -> fixture.service.fetchCurrentMenus()));
@@ -267,9 +267,9 @@ class AuthorizedMenuPostgresTest {
         }
 
         private void withUser(long tenantId, String scope, Runnable action) {
-            ThreadUser user = new ThreadUser().setUserId(9L).setTenantId(tenantId).setDeptId(0L)
-                    .setDataScopes(List.of(new ThreadUser.DataScope(scope, List.of())));
-            ThreadUserHelper.runWithUser(user, () -> transaction.executeWithoutResult(status -> action.run()));
+            CurrentUser user = new CurrentUser().setUserId(9L).setTenantId(tenantId).setDeptId(0L)
+                    .setDataScopes(List.of(new CurrentUser.DataScope(scope, List.of())));
+            UserContext.runWith(user, () -> transaction.executeWithoutResult(status -> action.run()));
         }
 
         @Override

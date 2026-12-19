@@ -11,8 +11,8 @@ import org.pkaq.core.mybatis.exception.PostgresErrorIncidentRepository;
 import org.pkaq.core.mybatis.exception.entity.ErrorIncidentEntity;
 import org.pkaq.core.mybatis.exception.mapper.ErrorIncidentMapper;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.DatePatterns;
 import org.pkaq.core.util.DateUtils;
 import org.springframework.beans.MutablePropertyValues;
@@ -55,7 +55,7 @@ class ErrorCtrlDateRangeTest {
         DateRangeBo range = bind(Map.of());
         Date before = new Date();
 
-        ThreadUserHelper.runWithUser(user("0000"), () -> controller.list(range, null, null));
+        UserContext.runWith(user("0000"), () -> controller.list(range, null, null));
 
         assertNull(range.getEnd());
         QueryWrapper<ErrorIncidentEntity> wrapper = wrapper(1, 10);
@@ -69,7 +69,7 @@ class ErrorCtrlDateRangeTest {
         DateRangeBo range = bind(Map.of("begin", "2026-10-23"));
         Date before = new Date();
 
-        ThreadUserHelper.runWithUser(user("0000"), () -> controller.list(range, 3, 7));
+        UserContext.runWith(user("0000"), () -> controller.list(range, 3, 7));
 
         assertNull(range.getEnd());
         QueryWrapper<ErrorIncidentEntity> wrapper = wrapper(3, 7);
@@ -81,7 +81,7 @@ class ErrorCtrlDateRangeTest {
     void explicitEndUsesNextDayExclusiveAndPreservesInclusiveBegin() {
         DateRangeBo range = bind(Map.of("begin", "2026-12-31", "end", "2026-12-31"));
 
-        ThreadUserHelper.runWithUser(user("0000"), () -> controller.list(range, null, null));
+        UserContext.runWith(user("0000"), () -> controller.list(range, null, null));
 
         QueryWrapper<ErrorIncidentEntity> wrapper = wrapper(1, 10);
         assertTrue(wrapper.getSqlSegment().contains("request_time < "));
@@ -94,7 +94,7 @@ class ErrorCtrlDateRangeTest {
     @Test
     void actualControllerChainRejectsAnonymousAndRestrictedIdentityBeforeMapper() {
         assertThrows(RuntimeException.class, () -> controller.list(bind(Map.of()), null, null));
-        ThreadUserHelper.runWithUser(user("0007"), () -> assertThrows(RuntimeException.class,
+        UserContext.runWith(user("0007"), () -> assertThrows(RuntimeException.class,
                 () -> controller.list(bind(Map.of("end", "2026-10-23")), 1, 10)));
         verifyNoInteractions(mapper);
     }
@@ -134,8 +134,8 @@ class ErrorCtrlDateRangeTest {
         return range;
     }
 
-    private ThreadUser user(String code) {
-        return new ThreadUser().setUserId(11L).setTenantId(34L)
-                .setDataScopes(List.of(new ThreadUser.DataScope(code, List.of())));
+    private CurrentUser user(String code) {
+        return new CurrentUser().setUserId(11L).setTenantId(34L)
+                .setDataScopes(List.of(new CurrentUser.DataScope(code, List.of())));
     }
 }

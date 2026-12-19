@@ -33,8 +33,8 @@ import org.pkaq.core.properties.Auth;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.util.json.JsonUtil;
 import org.pkaq.config.MybatisPlusDataPermissionHandler;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import net.sf.jsqlparser.schema.Table;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -125,7 +125,7 @@ public abstract class RegistrationAccountPostgresTest {
             assertEquals(0L, database.queryForObject("SELECT PERM_VER FROM SYS_ACCOUNT", Long.class));
             config.getDataPermission().setEnable(true);
             Long accountId = database.queryForObject("SELECT ID FROM SYS_ACCOUNT", Long.class);
-            ThreadUserHelper.runWithUser(new ThreadUser().setUserId(accountId)
+            UserContext.runWith(new CurrentUser().setUserId(accountId)
                     .setDataScopes(java.util.List.of()), () -> assertEquals("1 = 0",
                     new MybatisPlusDataPermissionHandler(config).getSqlSegment(new Table("BIZ_ORDER"), null,
                             "example.Mapper.selectList").toString()));

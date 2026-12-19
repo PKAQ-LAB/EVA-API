@@ -7,8 +7,8 @@ import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,7 +37,7 @@ class PlatformTenantInspectSchemaPostgresTest {
             TargetTenantExecutor executor = new TargetTenantExecutor(config, router);
             TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
 
-            ThreadUserHelper.runWithUser(platformAdministrator(), () -> transaction.executeWithoutResult(status -> {
+            UserContext.runWith(platformAdministrator(), () -> transaction.executeWithoutResult(status -> {
                 String original = jdbcTemplate.queryForObject(
                         "SELECT current_setting('search_path')", String.class);
                 assertEquals("Org A", executor.execute(101L, () -> jdbcTemplate.queryForObject(
@@ -56,7 +56,7 @@ class PlatformTenantInspectSchemaPostgresTest {
                         "SELECT current_setting('search_path')", String.class));
             }));
 
-            ThreadUserHelper.runWithUser(tenantAdministrator(), () ->
+            UserContext.runWith(tenantAdministrator(), () ->
                     assertThrows(SecurityException.class, () -> transaction.execute(status ->
                             executor.execute(102L, () -> "denied"))));
         }
@@ -89,13 +89,13 @@ class PlatformTenantInspectSchemaPostgresTest {
         return config;
     }
 
-    private ThreadUser platformAdministrator() {
-        return new ThreadUser().setTenantId(0L).setRolesMap(Map.of(1L,
-                new ThreadUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+    private CurrentUser platformAdministrator() {
+        return new CurrentUser().setTenantId(0L).setRolesMap(Map.of(1L,
+                new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
     }
 
-    private ThreadUser tenantAdministrator() {
-        return new ThreadUser().setTenantId(101L).setRolesMap(Map.of(1L,
-                new ThreadUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
+    private CurrentUser tenantAdministrator() {
+        return new CurrentUser().setTenantId(101L).setRolesMap(Map.of(1L,
+                new CurrentUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
     }
 }

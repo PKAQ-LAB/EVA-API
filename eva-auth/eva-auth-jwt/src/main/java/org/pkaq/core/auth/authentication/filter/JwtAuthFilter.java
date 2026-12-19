@@ -23,8 +23,8 @@ import org.pkaq.core.exception.BizException;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.StrUtils;
 import org.pkaq.web.core.utils.ResponseUtil;
 import org.pkaq.web.core.utils.TokenUtils;
@@ -198,7 +198,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     return;
                 }
 
-                ThreadUser currentUser = permissionContextService.buildUser(uid, tenantId, account, authState);
+                CurrentUser currentUser = permissionContextService.buildUser(uid, tenantId, account, authState);
                 List<Long> roleIds = currentUser.getRolesMap().keySet().stream().toList();
 
                 // 除会话探测外，业务请求还需通过角色资源鉴权
@@ -218,7 +218,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
 
-                ThreadUserHelper.runWithUser(currentUser, () -> {
+                UserContext.runWith(currentUser, () -> {
                     try {
                         chain.doFilter(request, response);
                     } catch (IOException | ServletException e) {

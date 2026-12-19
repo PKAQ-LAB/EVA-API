@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| GroupId / Version | `org.pkaq` / `1.2.0.2`（本地开发版本） |
+| GroupId / Version | `org.pkaq` / `1.2.0.3` |
 | JDK | **Java 25**（`languageVersion = 25`，启用 `-parameters`） |
 | 构建 | Gradle 多模块 + `libs.versions.toml` 版本目录 |
 | 核心框架 | Spring Boot **4.2.0** + Spring Security |
@@ -16,7 +16,7 @@
 | 鉴权 | 默认 Spring Session Redis，JWT 按构建参数选择 |
 | 对象映射 | MapStruct **1.6.3**（`defaultComponentModel = spring`） |
 | 文件存储 | MinIO 9.0.4 / Ali OSS / FastDFS / 本地目录（Condition 切换） |
-| 接口文档 | SpringDoc **3.2.1** + Knife4j 4.5.0（`!prod` Profile） |
+| 接口文档 | SpringDoc **3.3.0** + Knife4j 5.0.0（`!prod` Profile） |
 | License | TrueLicense 1.33（独立 server + 拦截器） |
 | 私服 | `http://dev.jm-sk.com:12081/` |
 
@@ -55,7 +55,7 @@
 - **i18n**：`I18NHelper` + `I18NInit`（`spring.messages.basename` 多文件聚合）
 - **异常**：`BizException` + `BizAssert.newException(...)` + `Exceptions`
 - JWT 实现位于 eva-auth-jwt。
-- **线程上下文**：`ThreadUser` / `ThreadUserHelper`（请求维度的用户上下文，配合 TransmittableThreadLocal）
+- **用户上下文**由 `UserContext` 使用 JDK 25 的 `ScopedValue` 绑定 `CurrentUser`。请求或任务结束后自动恢复外层身份。
 - HTTP 响应与异常处理由 eva-web 提供。
 - **工具类**：`SecureUtils`、`Snowflake`、`SpringUtils`、`DateUtils`、`Json/JacksonObjectMapper`、`Reflect*`、`FileUtils`、`Bean/Coll/Str/Array/Object/IO/Image/Net Utils`
 - **依赖来源**：`agent/transmittable-thread-local-2.12.6.jar`（JVM Agent，在启动脚本中通过 `-javaagent` 注入）

@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 import org.pkaq.core.util.SpringUtils;
 import org.pkaq.sys.dict.annotation.Dict;
 import org.pkaq.sys.dict.service.IDictService;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
@@ -51,7 +51,7 @@ public class JacksonCodeSerializer extends JsonSerializer<String> implements Con
     @Override
     public void serialize(String value, JsonGenerator gen, SerializerProvider serializers) throws IOException {
         // 字典值为空或没有登录上下文时直接输出原值
-        if (!StringUtils.hasText(value) || ThreadUserHelper.getCurrentUserOrNull() == null) {
+        if (!StringUtils.hasText(value) || UserContext.currentOrNull() == null) {
             gen.writeString(value);
             return;
         }

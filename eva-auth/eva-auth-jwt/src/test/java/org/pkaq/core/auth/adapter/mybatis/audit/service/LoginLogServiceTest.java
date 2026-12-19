@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.pkaq.core.context.UserContext;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.auth.adapter.mybatis.audit.entity.LoginLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper;
 import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
@@ -101,7 +103,7 @@ class LoginLogServiceTest {
 
     @Test
     void logoutOverloadKeepsCurrentTrustedIdentity() {
-        org.pkaq.core.threaduser.ThreadUser subject = new org.pkaq.core.threaduser.ThreadUser()
+        CurrentUser subject = new CurrentUser()
                 .setUserId(67L).setTenantId(45L).setAccount("synthetic");
         doAnswer(invocation -> {
             LoginLogEntity entity = invocation.getArgument(0);
@@ -110,7 +112,7 @@ class LoginLogServiceTest {
             assertEquals("synthetic", entity.getAccount());
             return 1;
         }).when(mapper).insert(any(LoginLogEntity.class));
-        org.pkaq.core.threaduser.ThreadUserHelper.runWithUser(subject,
+        UserContext.runWith(subject,
                 () -> service.saveLogout(new MockHttpServletRequest()));
         verify(storage).write(any());
         verify(mapper).insert(any(LoginLogEntity.class));

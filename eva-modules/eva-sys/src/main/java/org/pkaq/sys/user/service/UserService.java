@@ -18,7 +18,7 @@ import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.util.PageResult;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.BCryptUtils;
 import org.pkaq.core.util.CollUtils;
@@ -149,7 +149,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     @TenantSchema
     public void repwd(RePwdBo rePwdBo) {
-        Long uid = ThreadUserHelper.getUserId();
+        Long uid = UserContext.getUserId();
 
         UserEntity userEntity = this.mapper.selectById(uid);
 
@@ -171,7 +171,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         this.mapper.updateById(updateE);
 
         this.eventPublisher.publishEvent(new UserOfflineEvent(
-                this, ThreadUserHelper.getTenantId(), uid, OfflineReason.PASSWORD_CHANGED));
+                this, UserContext.getTenantId(), uid, OfflineReason.PASSWORD_CHANGED));
     }
 
     /**
@@ -197,7 +197,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         this.postUserMapper.delete(new LambdaQueryWrapper<PostUserEntity>().in(PostUserEntity::getUserId, userIds));
         this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
         this.eventPublisher.publishEvent(new UserOfflineEvent(
-                this, ThreadUserHelper.getTenantId(), userIds, OfflineReason.USER_DELETED));
+                this, UserContext.getTenantId(), userIds, OfflineReason.USER_DELETED));
     }
 
     /**
@@ -287,7 +287,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         // 用户即将被冻结时通知其会话下线
         if (!willBeFrozen.isEmpty()) {
             this.eventPublisher.publishEvent(new UserOfflineEvent(
-                    this, ThreadUserHelper.getTenantId(), willBeFrozen, OfflineReason.USER_FROZEN));
+                    this, UserContext.getTenantId(), willBeFrozen, OfflineReason.USER_FROZEN));
         }
     }
 
@@ -573,7 +573,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         if (!this.evaConfig.getTenant().isSchemaMode()) {
             throw new IllegalStateException("租户模式必须启用 Schema 隔离");
         }
-        Long tenantId = ThreadUserHelper.getTenantId();
+        Long tenantId = UserContext.getTenantId();
         Long userCount = this.mapper.selectCount(new LambdaQueryWrapper<UserEntity>());
         Integer limit = this.coreSchemaExecutor.execute(template -> template.queryForObject(
                 "SELECT AUTH_USER_COUNT FROM SYS_TENANT WHERE ID = ? AND COALESCE(DELETED, 0) = 0",

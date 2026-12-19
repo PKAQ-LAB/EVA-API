@@ -12,8 +12,8 @@ import org.apache.ibatis.session.Configuration;
 import org.apache.ibatis.session.RowBounds;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -38,7 +38,7 @@ class DataPermissionCompositionReviewTest {
     void shouldFilterWithoutResourcePermission() {
         EvaConfig config = configuration(true);
         config.getResourcePermission().setEnable(false);
-        String sql = scopedSql(config, List.of(new ThreadUser.DataScope("0007", List.of())));
+        String sql = scopedSql(config, List.of(new CurrentUser.DataScope("0007", List.of())));
         assertTrue(sql.contains("biz.CREATE_ID = 11"));
         assertTrue(sql.contains("biz.MODIFY_ID = 11"));
         assertTrue(sql.contains("biz.DELETED = 0"));
@@ -49,7 +49,7 @@ class DataPermissionCompositionReviewTest {
     void shouldLeaveSqlUntouchedWhenDisabled() {
         EvaConfig config = configuration(false);
         config.getResourcePermission().setEnable(true);
-        assertEquals(QUERY_SQL, scopedSql(config, List.of(new ThreadUser.DataScope("0007", List.of()))));
+        assertEquals(QUERY_SQL, scopedSql(config, List.of(new CurrentUser.DataScope("0007", List.of()))));
         assertFalse(new MybatisPlusConfig(config).mybatisPlusInterceptor().getInterceptors().stream()
                 .anyMatch(DataPermissionInterceptor.class::isInstance));
     }
@@ -63,7 +63,7 @@ class DataPermissionCompositionReviewTest {
     /** 无法识别的范围编码不能隐式放行。 */
     @Test
     void shouldDenyUnknownScope() {
-        String sql = scopedSql(configuration(true), List.of(new ThreadUser.DataScope("unknown", List.of())));
+        String sql = scopedSql(configuration(true), List.of(new CurrentUser.DataScope("unknown", List.of())));
         assertTrue(sql.contains("1 = 0"));
     }
 
@@ -75,7 +75,7 @@ class DataPermissionCompositionReviewTest {
         assertInstanceOf(DataPermissionInterceptor.class, interceptor.getInterceptors().get(0));
         PaginationInnerInterceptor pagination = assertInstanceOf(
                 PaginationInnerInterceptor.class, interceptor.getInterceptors().get(1));
-        String dataSql = scopedSql(config, List.of(new ThreadUser.DataScope("0007", List.of())));
+        String dataSql = scopedSql(config, List.of(new CurrentUser.DataScope("0007", List.of())));
         String countSql = pagination.autoCountSql(new Page<>(1, 20), dataSql);
         assertTrue(countSql.contains("biz.CREATE_ID = 11"));
         assertTrue(countSql.contains("biz.MODIFY_ID = 11"));
@@ -88,15 +88,15 @@ class DataPermissionCompositionReviewTest {
         return config;
     }
 
-    private String scopedSql(EvaConfig config, List<ThreadUser.DataScope> scopes) {
+    private String scopedSql(EvaConfig config, List<CurrentUser.DataScope> scopes) {
         Configuration mybatis = new Configuration();
         StaticSqlSource source = new StaticSqlSource(mybatis, QUERY_SQL);
         MappedStatement statement = new MappedStatement.Builder(
                 mybatis, "review.BusinessMapper.selectList", source, SqlCommandType.SELECT).build();
         BoundSql boundSql = statement.getBoundSql(null);
         AtomicReference<String> sql = new AtomicReference<>();
-        ThreadUser user = new ThreadUser().setUserId(11L).setDeptId(22L).setDataScopes(scopes);
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = new CurrentUser().setUserId(11L).setDeptId(22L).setDataScopes(scopes);
+        UserContext.runWith(user, () -> {
             new MybatisPlusConfig(config).mybatisPlusInterceptor().getInterceptors().forEach(interceptor -> {
                 try {
                     if (interceptor instanceof DataPermissionInterceptor) {

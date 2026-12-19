@@ -12,8 +12,8 @@ import org.pkaq.core.util.BeanUtils;
 import org.pkaq.core.util.DatePatterns;
 import org.pkaq.core.util.DateUtils;
 import org.pkaq.core.util.json.JsonUtil;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.properties.EvaConfig;
 import org.springframework.stereotype.Component;
 
@@ -130,10 +130,10 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         if (evaConfig.isStandaloneMode()) {
             return 0L;
         }
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
 
         // 仅允许符合平台身份条件的请求选择目标租户
-        if (evaConfig.isPlatformMode() && currentUser != null && ThreadUserHelper.isAdmin()) {
+        if (evaConfig.isPlatformMode() && currentUser != null && UserContext.isAdmin()) {
             // 拒绝使用负数作为日志租户编号
             if (targetTenantId != null && targetTenantId < 0L) {
                 throw new IllegalArgumentException("目标租户ID不能为负数");

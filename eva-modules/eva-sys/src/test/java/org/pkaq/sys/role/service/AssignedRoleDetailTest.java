@@ -6,8 +6,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.json.JacksonObjectMapper;
 import org.pkaq.sys.user.vo.UserDetailVo;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,7 +37,7 @@ class AssignedRoleDetailTest {
     @AfterEach
     void cleanup() {
         TenantContext.clear();
-        assertNull(ThreadUserHelper.getCurrentUserOrNull());
+        assertNull(UserContext.currentOrNull());
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
         assertTrue(TransactionSynchronizationManager.getResourceMap().isEmpty());
     }
@@ -210,7 +210,7 @@ class AssignedRoleDetailTest {
         AssignedRoleDetailJdbcFixture fixture = new AssignedRoleDetailJdbcFixture(false);
         assertThrows(RuntimeException.class, () -> fixture.service.getUser(fixture.target));
         assertTrue(fixture.sql.isEmpty());
-        ThreadUserHelper.runWithUser(user("0000"), () -> assertThrows(RuntimeException.class,
+        UserContext.runWith(user("0000"), () -> assertThrows(RuntimeException.class,
                 () -> fixture.roleReads.readUserRoles(fixture.target)));
         AssignedRoleDetailJdbcFixture other = new AssignedRoleDetailJdbcFixture(false);
         ReflectionTestUtils.setField(other.roleReads, "jdbcTemplate", new JdbcTemplate(mock(DataSource.class)));
@@ -388,13 +388,13 @@ class AssignedRoleDetailTest {
         return fixture;
     }
 
-    private UserDetailVo read(AssignedRoleDetailJdbcFixture fixture, ThreadUser user) {
+    private UserDetailVo read(AssignedRoleDetailJdbcFixture fixture, CurrentUser user) {
         AtomicReference<UserDetailVo> result = new AtomicReference<>();
-        ThreadUserHelper.runWithUser(user, () -> result.set(fixture.service.getUser(fixture.target)));
+        UserContext.runWith(user, () -> result.set(fixture.service.getUser(fixture.target)));
         return result.get();
     }
 
-    private void reject(AssignedRoleDetailJdbcFixture fixture, ThreadUser user) throws Exception {
+    private void reject(AssignedRoleDetailJdbcFixture fixture, CurrentUser user) throws Exception {
         assertThrows(RuntimeException.class, () -> read(fixture, user));
         verify(fixture.connection).rollback();
         noWrites(fixture);
@@ -410,8 +410,8 @@ class AssignedRoleDetailTest {
                 .findFirst().orElseThrow();
     }
 
-    private ThreadUser user(String scope) {
-        return new ThreadUser().setUserId(7L).setTenantId(0L)
-                .setDataScopes(List.of(new ThreadUser.DataScope(scope, List.of())));
+    private CurrentUser user(String scope) {
+        return new CurrentUser().setUserId(7L).setTenantId(0L)
+                .setDataScopes(List.of(new CurrentUser.DataScope(scope, List.of())));
     }
 }

@@ -10,8 +10,8 @@ import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -59,7 +59,7 @@ class OpenApiAuditCoreRoutingTest {
     void effectiveCoreAdminReadsInExplicitCoreReadOnlyTransaction() throws Exception {
         OpenApiAuditReadAccess proxy = proxy(true, false);
         TenantContext.bind(0L, "outer_schema");
-        ThreadUserHelper.runWithUser(user(), () -> assertEquals("result",
+        UserContext.runWith(user(), () -> assertEquals("result",
                 proxy.read("/monitor/log/openapi/list", () -> {
             assertCoreTransaction();
             OpenApiAuditQueryScope.requireAuthorized(
@@ -79,7 +79,7 @@ class OpenApiAuditCoreRoutingTest {
         OpenApiAuditReadAccess proxy = proxy(false, queryFailure);
         TenantContext.bind(0L, "outer_schema");
         AtomicBoolean called = new AtomicBoolean();
-        ThreadUserHelper.runWithUser(user(), () -> assertThrows(RuntimeException.class,
+        UserContext.runWith(user(), () -> assertThrows(RuntimeException.class,
                 () -> proxy.read("/monitor/log/openapi/list", () -> called.getAndSet(true))));
         assertFalse(called.get());
         assertEquals("outer_schema", searchPath.get());
@@ -91,7 +91,7 @@ class OpenApiAuditCoreRoutingTest {
     @Test
     void logFailureRestoresSearchPathContextAndReadScope() throws Exception {
         OpenApiAuditReadAccess proxy = proxy(true, false);
-        ThreadUserHelper.runWithUser(user(), () -> {
+        UserContext.runWith(user(), () -> {
             assertThrows(IllegalArgumentException.class, () -> proxy.read("/monitor/log/openapi/list", () -> {
                 assertCoreTransaction();
                 throw new IllegalArgumentException("模拟日志失败");
@@ -113,7 +113,7 @@ class OpenApiAuditCoreRoutingTest {
                 }).when(jdbc).queryForObject("SELECT pg_catalog.set_config('search_path', ?, true)",
                         String.class, config.getTenant().getCoreSchema());
         TenantContext.bind(0L, "outer_schema");
-        ThreadUserHelper.runWithUser(user(), () -> assertThrows(IllegalStateException.class,
+        UserContext.runWith(user(), () -> assertThrows(IllegalStateException.class,
                 () -> proxy.read("/monitor/log/openapi/list", () -> {
                     throw new AssertionError("路由失败后不应执行读取");
                 })));
@@ -128,7 +128,7 @@ class OpenApiAuditCoreRoutingTest {
         doThrow(new IllegalStateException("模拟恢复失败")).when(jdbc)
                 .queryForObject("SELECT pg_catalog.set_config('search_path', ?, true)", String.class, "outer_schema");
         TenantContext.bind(0L, "outer_schema");
-        ThreadUserHelper.runWithUser(user(), () -> {
+        UserContext.runWith(user(), () -> {
             assertThrows(IllegalStateException.class,
                     () -> proxy.read("/monitor/log/openapi/list", () -> "result"));
             assertThrows(RuntimeException.class, () -> OpenApiAuditQueryScope.requireAuthorized(
@@ -196,7 +196,7 @@ class OpenApiAuditCoreRoutingTest {
         assertEquals(0L, TenantContext.tenantId());
     }
 
-    private ThreadUser user() {
-        return new ThreadUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of());
+    private CurrentUser user() {
+        return new CurrentUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of());
     }
 }

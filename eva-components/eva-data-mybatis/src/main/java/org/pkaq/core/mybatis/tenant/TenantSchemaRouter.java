@@ -3,7 +3,7 @@ package org.pkaq.core.mybatis.tenant;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.UserContext;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -39,7 +39,7 @@ public class TenantSchemaRouter {
         if (!evaConfig.getTenant().isSchemaMode()) {
             return null;
         }
-        return routeCurrentTransaction(ThreadUserHelper.getTenantId());
+        return routeCurrentTransaction(UserContext.getTenantId());
     }
 
     /**

@@ -1,6 +1,6 @@
 package org.pkaq.sys.dict.service;
 
-import org.pkaq.core.threaduser.ThreadUser;
+import org.pkaq.core.context.CurrentUser;
 import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
 
 import java.nio.ByteBuffer;
@@ -27,7 +27,7 @@ public record DictSnapshot(
      * 从可信身份、实际来源和有序投影生成校验值，不依赖共享缓存。
      * 摘要计算覆盖快照内容，使客户端能够识别未变化的数据。
      */
-    static DictSnapshot create(ThreadUser user, List<Owner> owners,
+    static DictSnapshot create(CurrentUser user, List<Owner> owners,
                                Map<String, LinkedHashMap<String, String>> values) {
         MessageDigest digest;
         try {

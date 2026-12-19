@@ -16,8 +16,8 @@ import org.pkaq.sys.role.bo.RoleAoeBo;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.mapper.ModuleMapper;
 import org.pkaq.sys.role.bo.RoleUserRefBo;
 import org.pkaq.sys.role.bo.RoleResourceRefBo;
@@ -239,7 +239,7 @@ class RoleServiceTest {
         RoleAoeBo bo = roleBo("0003");
         bo.setId(5L);
 
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(11L).setTenantId(22L),
+        UserContext.runWith(new CurrentUser().setUserId(11L).setTenantId(22L),
                 () -> service.editUniqueCode(bo));
 
         assertEquals("12", bo.getDataOrgIds());
@@ -279,7 +279,7 @@ class RoleServiceTest {
         origin.setDataPostIds("11,12");
         when(roleMapper.selectById(5L)).thenReturn(origin);
         when(roleConvert.fromBo(any(RoleAoeBo.class))).thenReturn(origin);
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(7L).setTenantId(0L), () -> {
+        UserContext.runWith(new CurrentUser().setUserId(7L).setTenantId(0L), () -> {
             org.springframework.transaction.support.TransactionSynchronizationManager.setActualTransactionActive(true);
             org.springframework.transaction.support.TransactionSynchronizationManager.bindResource(source,
                     new org.springframework.jdbc.datasource.ConnectionHolder(
@@ -447,7 +447,7 @@ class RoleServiceTest {
         RoleAoeBo bo = roleBo("0003");
         bo.setDataOrgIds("13");
 
-        ThreadUserHelper.runWithUser(new ThreadUser().setUserId(11L).setTenantId(22L),
+        UserContext.runWith(new CurrentUser().setUserId(11L).setTenantId(22L),
                 () -> assertThrows(RuntimeException.class, () -> proxy.editUniqueCode(bo)));
 
         verify(organizationMapper).selectList(any(LambdaQueryWrapper.class));
@@ -537,7 +537,7 @@ class RoleServiceTest {
         input.setRoleId(5L);
         input.setResourceId(List.of(7L));
 
-        ThreadUserHelper.runWithUser(new ThreadUser().setTenantId(101L), () -> service.grantResource(input));
+        UserContext.runWith(new CurrentUser().setTenantId(101L), () -> service.grantResource(input));
 
         verify(coreSchemaExecutor).execute(any());
         verify(roleResourceMapper).insert(any(org.pkaq.sys.role.entity.RoleResourceEntity.class));
@@ -564,8 +564,8 @@ class RoleServiceTest {
         input.setRoleId(5L);
         input.setResourceId(List.of(8L));
 
-        assertThrows(RuntimeException.class, () -> ThreadUserHelper.runWithUser(
-                new ThreadUser().setTenantId(101L), () -> service.grantResource(input)));
+        assertThrows(RuntimeException.class, () -> UserContext.runWith(
+                new CurrentUser().setTenantId(101L), () -> service.grantResource(input)));
 
         verify(roleResourceMapper, never()).insert(any(org.pkaq.sys.role.entity.RoleResourceEntity.class));
     }

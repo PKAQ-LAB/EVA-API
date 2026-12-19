@@ -5,8 +5,8 @@ import org.pkaq.core.auth.audit.vo.OnlineUserVo;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.session.SessionRecord;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -76,7 +76,7 @@ public class OnlineUserService {
         if (evaConfig.isStandaloneMode()) {
             return 0L;
         }
-        ThreadUser currentUser = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser currentUser = UserContext.currentOrNull();
 
         // 没有登录身份时禁止解析下线范围
         if (currentUser == null) {
@@ -84,7 +84,7 @@ public class OnlineUserService {
         }
 
         // 平台管理员可指定需要管理的租户
-        if (evaConfig.isPlatformMode() && ThreadUserHelper.isAdmin()) {
+        if (evaConfig.isPlatformMode() && UserContext.isAdmin()) {
             // 拒绝负数租户编号，避免扩大下线范围
             if (targetTenantId != null && targetTenantId < 0L) {
                 throw new IllegalArgumentException("目标租户ID不能为负数");

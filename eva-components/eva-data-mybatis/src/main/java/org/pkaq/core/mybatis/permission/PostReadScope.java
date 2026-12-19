@@ -1,7 +1,7 @@
 package org.pkaq.core.mybatis.permission;
 
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
@@ -26,7 +26,7 @@ public final class PostReadScope {
      */
     public static Window read() {
         Subject previous = READ.get();
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         READ.set(user == null ? null : new Subject(user, user.getUserId(), user.getTenantId()));
         return () -> restore(READ, previous);
     }
@@ -47,7 +47,7 @@ public final class PostReadScope {
      */
     public static boolean allows(String statement) {
         Subject subject = READ.get();
-        ThreadUser user = ThreadUserHelper.getCurrentUserOrNull();
+        CurrentUser user = UserContext.currentOrNull();
         return subject != null && user == subject.user() && user.getUserId() == subject.id()
                 && user.getTenantId() == subject.tenant() && statement != null && statement.equals(SELECT.get())
                 && TransactionSynchronizationManager.isActualTransactionActive()
@@ -84,7 +84,7 @@ public final class PostReadScope {
      */
     private record Subject(
             // 当前登录身份
-            ThreadUser user,
+            CurrentUser user,
             // 接受岗位权限校验的用户 ID
             long id,
             // 接受岗位权限校验的租户 ID

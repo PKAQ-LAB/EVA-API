@@ -24,8 +24,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.StrUtils;
 import org.pkaq.web.core.utils.ResponseUtil;
 import org.springframework.core.annotation.Order;
@@ -178,7 +178,7 @@ public class UserSessionFilter extends OncePerRequestFilter {
             return;
         }
         String account = session.profile().user().getAccount();
-        ThreadUser currentUser = permissionContextService.buildUser(uid, tenantId, account, state);
+        CurrentUser currentUser = permissionContextService.buildUser(uid, tenantId, account, state);
         List<Long> roles = currentUser.getRolesMap().keySet().stream().toList();
 
         // 普通业务接口必须通过角色资源授权
@@ -211,7 +211,7 @@ public class UserSessionFilter extends OncePerRequestFilter {
         request.setAttribute(SessionTransport.SESSION_ID, session.id());
         SecurityContextHolder.setContext(context);
         try {
-            ThreadUserHelper.runWithUser(currentUser, () -> {
+            UserContext.runWith(currentUser, () -> {
                 try {
                     chain.doFilter(request, response);
                 } catch (IOException | ServletException failure) {

@@ -10,8 +10,8 @@ import org.apache.ibatis.session.RowBounds;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 
 import java.util.List;
 
@@ -35,7 +35,7 @@ class OpenApiAuditQueryPermissionTest {
         for (String method : List.of("selectById", "selectList", "selectCount", "selectList_mpCount",
                 "selectPage_mpCount")) {
             assertThrows(RuntimeException.class, () -> intercept(MAPPER + method, "API_CALL_LOG"));
-            ThreadUserHelper.runWithUser(user(), () -> {
+            UserContext.runWith(user(), () -> {
                 assertThrows(RuntimeException.class, () -> intercept(MAPPER + method, "API_CALL_LOG"));
                 OpenApiAuditQueryScope.read(() -> {
                     String sql = intercept(MAPPER + method, "API_CALL_LOG");
@@ -51,7 +51,7 @@ class OpenApiAuditQueryPermissionTest {
     @Test
     void unrelatedMapperAndOtherTablesCannotUseAuditExemption() {
         config.getDataPermission().setEnable(true);
-        ThreadUserHelper.runWithUser(user(), () -> OpenApiAuditQueryScope.read(() -> {
+        UserContext.runWith(user(), () -> OpenApiAuditQueryScope.read(() -> {
             assertThrows(RuntimeException.class, () -> intercept("other.Mapper.selectList", "API_CALL_LOG"));
             assertThrows(RuntimeException.class, () -> intercept(MAPPER + "customRead", "API_CALL_LOG"));
             assertTrue(intercept(MAPPER + "selectList", "SYS_MODULE").contains("1 = 0"));
@@ -62,9 +62,9 @@ class OpenApiAuditQueryPermissionTest {
 
     @Test
     void scopeDoesNotSurviveUserSwitchOrExceptionalExit() {
-        ThreadUserHelper.runWithUser(user(), () -> {
+        UserContext.runWith(user(), () -> {
             assertThrows(IllegalStateException.class, () -> OpenApiAuditQueryScope.read(() -> {
-                ThreadUserHelper.runWithUser(user(), () -> assertThrows(RuntimeException.class,
+                UserContext.runWith(user(), () -> assertThrows(RuntimeException.class,
                         () -> intercept(MAPPER + "selectById", "API_CALL_LOG")));
                 OpenApiAuditQueryScope.read(() -> intercept(MAPPER + "selectById", "API_CALL_LOG"));
                 intercept(MAPPER + "selectById", "API_CALL_LOG");
@@ -77,7 +77,7 @@ class OpenApiAuditQueryPermissionTest {
     @Test
     void anonymousAndPositiveTenantCannotOpenWindow() {
         assertThrows(RuntimeException.class, () -> OpenApiAuditQueryScope.read(() -> null));
-        ThreadUserHelper.runWithUser(user().setTenantId(12L), () ->
+        UserContext.runWith(user().setTenantId(12L), () ->
                 assertThrows(RuntimeException.class, () -> OpenApiAuditQueryScope.read(() -> null)));
     }
 
@@ -94,7 +94,7 @@ class OpenApiAuditQueryPermissionTest {
         return sql.getSql();
     }
 
-    private ThreadUser user() {
-        return new ThreadUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of());
+    private CurrentUser user() {
+        return new CurrentUser().setUserId(7L).setTenantId(0L).setDataScopes(List.of());
     }
 }

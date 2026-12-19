@@ -15,8 +15,8 @@ import org.pkaq.core.log.base.ErrorIncidentRepository;
 import org.pkaq.core.log.events.BizLogEvent;
 import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.events.ErrorIncidentEventHandler;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -258,8 +258,8 @@ class BizLogAdviceTest {
     @Test
     void capturesTenantAndActorBeforeAsyncWriter() throws Throwable {
         Fixture fixture = fixture("wholeBean", command(23L));
-        ThreadUser user = new ThreadUser().setTenantId(44L).setUserId(55L).setName("audit-actor");
-        ThreadUserHelper.runWithUser(user, () -> {
+        CurrentUser user = new CurrentUser().setTenantId(44L).setUserId(55L).setName("audit-actor");
+        UserContext.runWith(user, () -> {
             try {
                 fixture.advice().around(fixture.joinPoint());
             } catch (Throwable failure) {

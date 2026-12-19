@@ -18,8 +18,8 @@ import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.threaduser.ThreadUser;
-import org.pkaq.core.threaduser.ThreadUserHelper;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.bo.DictLineBo;
 import org.pkaq.sys.dict.cache.DictCacheHelper;
@@ -69,8 +69,8 @@ class DictItemSnapshotTest {
     private final CoreSchemaExecutor core = mock(CoreSchemaExecutor.class);
     private final TenantSchemaResolver resolver = mock(TenantSchemaResolver.class);
     private final DictItemSnapshot snapshot = new DictItemSnapshot(mapper, jdbc, config, core, resolver);
-    private final ThreadUser user = new ThreadUser().setUserId(7L).setTenantId(0L)
-            .setDataScopes(List.of(new ThreadUser.DataScope("0007", List.of())));
+    private final CurrentUser user = new CurrentUser().setUserId(7L).setTenantId(0L)
+            .setDataScopes(List.of(new CurrentUser.DataScope("0007", List.of())));
     private final DictBusinessAccess access = mock(DictBusinessAccess.class);
     private final DictService service = new DictService(mock(DictCacheHelper.class), items,
             Mappers.getMapper(DictConvert.class), config, snapshot, access, event -> { });
@@ -131,7 +131,7 @@ class DictItemSnapshotTest {
 
     @Test
     void realPluginCutsOtherOwnerButIntegrityReadStillRejectsOmissionAndDelete() {
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             MybatisConfiguration configuration = new MybatisConfiguration();
             MappedStatement statement = new MappedStatement.Builder(configuration,
                     DictItemMapper.class.getName() + ".selectList",
@@ -160,7 +160,7 @@ class DictItemSnapshotTest {
 
     @Test
     void unchangedProtectionAllowsMainWriteButHiddenOrdinaryIdDoesNot() {
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             DictAoeBo input = bo();
             DictLineBo fixed = new DictLineBo();
             fixed.setId(11L);
@@ -180,11 +180,11 @@ class DictItemSnapshotTest {
     @Test
     void noParentAuthorizationOrWrongSourceNeverReadsProtectionRows() {
         when(mapper.selectVisible(anyString(), any(Wrapper.class))).thenReturn(List.of());
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(2L)));
+        UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(2L)));
         verify(jdbc, never()).query(anyString(), any(RowMapper.class), any(Long.class));
         when(jdbc.queryForMap(anyString(), anyString())).thenReturn(Map.of(
                 "current_schema_name", "eva", "relation_schema_name", "other_schema"));
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
+        UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
         verify(jdbc, never()).query(anyString(), any(RowMapper.class), any(Long.class));
     }
 
@@ -192,10 +192,10 @@ class DictItemSnapshotTest {
     void noIdentityTransactionOrConflictingSchemaIsRejected() {
         assertThrows(RuntimeException.class, () -> snapshot.load(1L));
         TransactionSynchronizationManager.setActualTransactionActive(false);
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
+        UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
         TransactionSynchronizationManager.setActualTransactionActive(true);
         TenantContext.bind(0L, "other_schema");
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
+        UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
         verify(jdbc, never()).query(anyString(), any(RowMapper.class), any(Long.class));
     }
 
@@ -212,7 +212,7 @@ class DictItemSnapshotTest {
         when(jdbc.queryForMap(anyString(), eq("sys_tenant"))).thenReturn(Map.of(
                 "current_schema_name", "eva_core", "relation_schema_name", "eva_core"));
         when(resolver.resolve(23L)).thenReturn("tenant_other");
-        ThreadUserHelper.runWithUser(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
+        UserContext.runWith(user, () -> assertThrows(RuntimeException.class, () -> snapshot.load(1L)));
         verify(mapper, never()).selectVisible(anyString(), any(Wrapper.class));
         verify(jdbc, never()).query(anyString(), any(RowMapper.class), any(Long.class));
         assertEquals(23L, TenantContext.tenantId());
@@ -242,7 +242,7 @@ class DictItemSnapshotTest {
         when(resolver.resolve(23L)).thenReturn("missing".equals(mapping) ? null : mapping);
         DictItemSnapshot actual = new DictItemSnapshot(mapper, jdbc, config,
                 new CoreSchemaExecutor(jdbc, config), resolver);
-        ThreadUserHelper.runWithUser(user, () -> {
+        UserContext.runWith(user, () -> {
             if ("tenant_expected".equals(mapping)) {
                 assertEquals(11L, actual.load(1L).items().getFirst().getId());
             } else {
