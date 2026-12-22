@@ -36,7 +36,7 @@ boot = { module = "org.springframework.boot:spring-boot-dependencies", version.r
 # sql日志
 p6spy = { module = "p6spy:p6spy", version.ref = "p6spy" }
 # 数据库版本
-flyway = { module = "org.flywaydb:flyway-mysql", version.ref = "flyway" }
+flyway_core = { module = "org.flywaydb:flyway-core", version.ref = "flyway" }
 flywaypg = { module = "org.flywaydb:flyway-database-postgresql", version.ref = "flyway" }
 # ORM
 mybatis_plus_starter = { module = "com.baomidou:mybatis-plus-spring-boot4-starter", version.ref = "mybatis_plus_starter" }
@@ -74,7 +74,6 @@ cache = { module = "org.springframework.boot:spring-boot-starter-cache" }
 # AOP
 aop = { module = "org.springframework.boot:spring-boot-starter-aop", version.ref="aop" }
 
-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
 spring_tx = { module = "org.springframework:spring-tx" }
 
 # 安全

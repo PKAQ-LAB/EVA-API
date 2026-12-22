@@ -6,5 +6,5 @@ dependencies {
     api project(':eva-core')
     api libs.mybatis.plus.starter, libs.mybatis.plus.jsqlparser
     compileOnly libs.swagger.annotations
-    implementation libs.jdbc, libs.p6spy, libs.flyway, libs.flywaypg
+    runtimeOnly libs.p6spy
 }

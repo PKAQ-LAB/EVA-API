@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = 'org.pkaq'
-    version = '1.2.0.3'
+    version = '1.2.0.5'
 }
 
 subprojects {
@@ -80,7 +80,7 @@ subprojects {
 
     dependencies {
         implementation platform(libs.boot)
-        implementation libs.lombok
+        compileOnly libs.lombok
         annotationProcessor libs.lombok
 
         implementation      libs.mapstruct
@@ -108,13 +108,29 @@ subprojects {
     if (name == 'eva-data-mybatis') {
         forbidden.addAll(['eva-account', 'eva-log-mybatis'])
     }
+    // 数据库驱动及迁移插件由宿主选择，通用组件不能替业务项目选库。
+    if (name in ['eva-data-mybatis', 'eva-web-mybatis']) {
+        forbidden.addAll(['flyway-mysql', 'flyway-database-postgresql', 'mysql-connector-j', 'postgresql'])
+    }
     if (!forbidden.empty) {
         def runtime = configurations.runtimeClasspath
+        def publicApi = configurations.api
+        def requiredApi = [
+                'eva-data-mybatis': ['eva-core', 'mybatis-plus-spring-boot4-starter', 'mybatis-plus-jsqlparser'],
+                'eva-web-mybatis' : ['eva-web', 'eva-data-mybatis', 'eva-log']
+        ].get(name, [])
         tasks.register('verifyModuleBoundary') {
             group = 'verification'
-            description = '验证独立组件的运行时依赖边界'
+            description = '验证组件的公开依赖和运行时依赖边界'
             inputs.files(runtime)
             doLast {
+                // 依赖从 api 降为 implementation 后运行时仍能解析，但业务代码将无法编译。
+                def missing = requiredApi - publicApi.dependencies.collect { it.name }
+
+                // 按模块报告缺少的公开依赖。
+                if (!missing.empty) {
+                    throw new GradleException("${path} 缺少公开依赖 ${missing}")
+                }
                 def names = runtime.incoming.resolutionResult.allComponents.collect { it.moduleVersion?.name }
                 def leaks = forbidden.intersect(names)
                 if (!leaks.empty) {

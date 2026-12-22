@@ -13,13 +13,13 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 | 算料、数据转换 | `eva-core` | 基础模型、异常、上下文、配置和工具，无需 MVC 或数据库 |
 | 批量抽取、写库 | `eva-data-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
 | 提供 HTTP 接口 | `eva-web` | Web 请求处理、统一响应、接口文档 |
-| 用 MyBatis 开发 CRUD 接口 | `eva-web-mybatis` | 同时提供 Web、数据访问和 `StdCtrl` |
+| 用 MyBatis 开发 CRUD 接口 | `eva-web-mybatis` | 包含 Web、数据访问、`StdCtrl` 和 `@BizLog` |
 | 为应用接入登录 | `eva-auth-session` 或 `eva-auth-jwt` | 两种协议共用 `eva-auth-core`，可独立于系统管理使用 |
 | 接入系统管理 | `eva-sys` | 用户、角色、组织、菜单等业务，包含 BO、VO、服务和实现 |
 
-用到缓存时加 `eva-cache`。记录业务日志用 `eva-log`，需要写库时配合 `eva-log-mybatis`。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
+用到缓存时加 `eva-cache`。单独接入业务日志用 `eva-log`，日志写库用 `eva-log-mybatis`。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
 
-**按代码直接使用的类型声明依赖。** 例如，应用引入了 `eva-sys`，自己的控制器又继承了 `StdCtrl`，就要显式引入 `eva-web-mybatis`。系统管理内部使用的库不会全部出现在应用的编译类路径上。
+应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
 
 ## 从源码构建
 
@@ -76,6 +76,12 @@ gradle :eva-booter:bootRun
 模块清单见 [settings.gradle](settings.gradle)，依赖版本见 [版本目录](gradle/libs.versions.toml)。开发前阅读 [开发规则](docs/DEVELOPMENT_RULES.md)，发布库时按 [Nexus 发布说明](docs/NEXUS_PUBLISH.md) 核对版本和目标仓库。
 
 ## 从旧版升级
+
+### 1.2.0.5 MyBatis 依赖
+
+使用 `eva-web-mybatis` 的项目可以移除为 CRUD、类型处理器、MyBatis-Plus 配置和 `@BizLog` 单独添加的依赖。非 Web 项目使用 `eva-data-mybatis` 即可获得 MyBatis-Plus 及其 JDBC 支持。
+
+升级前请确认宿主已声明数据库驱动。使用 Flyway 的应用还要显式选择对应的数据库插件，例如 PostgreSQL 使用 `flyway-database-postgresql`。两个 MyBatis 组件均不再附带数据库插件，可以删除针对 `flyway-mysql` 的排除规则。业务代码使用的 Lombok 和 MapStruct 注解处理器仍由应用配置。
 
 ### 1.2.0.3 用户上下文
 

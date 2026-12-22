@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| GroupId / Version | `org.pkaq` / `1.2.0.3` |
+| GroupId / Version | `org.pkaq` / `1.2.0.5` |
 | JDK | **Java 25**（`languageVersion = 25`，启用 `-parameters`） |
 | 构建 | Gradle 多模块 + `libs.versions.toml` 版本目录 |
 | 核心框架 | Spring Boot **4.2.0** + Spring Security |
@@ -61,13 +61,14 @@
 - **依赖来源**：`agent/transmittable-thread-local-2.12.6.jar`（JVM Agent，在启动脚本中通过 `-javaagent` 注入）
 
 ### 4.2 `eva-data-mybatis` —— MyBatis-Plus 增强
+- **依赖边界**：公开 core、MyBatis-Plus Starter 和 JSQLParser。Web 项目通过 `eva-web-mybatis` 同时获得 Web、数据访问及日志注解。宿主选择数据库驱动和 Flyway 数据库插件。
 - **标准基类**：`StdEntity`、`StdTreeEntity`、`StdMultiEntity`、`StdLineEntity`、`TreeEntity`
 - **标准 CRUD**：`StdService` / `StdTreeService` / `StdMultiService` / `StdActiveService`。对应的 `Std*Ctrl` 位于 eva-web-mybatis。
 - **配置**：`MybatisPlusConfig`（拦截器装配）、`MybatisMetaObjectHandler`（自动填充审计字段）
 - **数据权限**：`MybatisPlusPermissionConfig` + `MybatisPlusDataPermissionHandler` + `DataPermissionEnumm`
 - **多租户**：`CustomTenantLineHandler`
 - **枚举映射**：`UniversalEnumTypeHandler`（实现 `BaseEnum`）
-- **日志存储**：`PostgresBusinessLogRepository` / `PostgresErrorIncidentRepository` + PostgreSQL Mapper
+- **日志存储**：`PostgresBusinessLogRepository` / `PostgresErrorIncidentRepository` 及其 PostgreSQL Mapper 位于 `eva-log-mybatis`。
 - **工具**：`PageResult`、`TreeHelper`
 
 ### 4.3 `eva-cache` —— 缓存与序列号

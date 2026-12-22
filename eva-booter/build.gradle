@@ -40,7 +40,7 @@ dependencies {
                        project(":eva-components:eva-log"),
                        project(":eva-components:eva-log-mybatis"),
                        project(":eva-modules:eva-account"),
-                       libs.flywaypg
+                       libs.flyway.core
 
     testImplementation(libs.embedded.postgres) {
         exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-darwin-amd64"
@@ -52,7 +52,7 @@ dependencies {
     implementation project(":eva-modules:eva-sys")
     implementation project(":eva-auth:eva-auth-${authProvider}")
     runtimeOnly project(":eva-components:eva-file")
-    runtimeOnly libs.postgre
+    runtimeOnly libs.postgre, libs.flywaypg
 
     implementation libs.springdocui,
                    libs.prometheus,

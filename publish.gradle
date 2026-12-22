@@ -4,6 +4,16 @@ def repositoryName = version.toString().endsWith('-SNAPSHOT') ? 'maven-snapshots
 def nexusPublishUrl = providers.gradleProperty('nexusPublishUrl')
         .getOrElse("${nexusBaseUrl}/repository/${repositoryName}/")
 
+// 检查最终发布坐标，直接执行单模块发布任务也必须遵守版本规则。
+tasks.withType(org.gradle.api.publish.maven.tasks.AbstractPublishToMaven).configureEach {
+    doFirst {
+        // 任何一段含数字 4 都禁止发布，版本由维护者提前跳到可用编号。
+        if (publication.version.contains('4')) {
+            throw new GradleException("EVA 发布版本不得含数字 4，当前版本为 ${publication.version}")
+        }
+    }
+}
+
 //#GAV
 ext.GROUP = 'org.pkaq'
 
