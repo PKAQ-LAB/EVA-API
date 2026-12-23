@@ -25,9 +25,23 @@
 - 关闭认证时仅 `eva.auth.anonymous` 显式声明的公开路径可访问，其他路径拒绝；不能把关闭认证理解为开放整个管理后台。登录、刷新和退出入口不作为公开业务接口继续工作。
 - `eva.auth.permit` 只跳过接口资源判定，不跳过身份认证；它与 `anonymous` 的用途不同。
 - 关闭接口资源权限后仍校验当前协议凭据、账号和租户状态、schema 世代及权限版本。
-- standalone 普通应用关闭资源权限和数据权限后，登录、请求认证与刷新不再加载角色关联；平台模式仍需要角色来判断平台管理员跨租户查看能力。
+- 单体应用关闭资源权限和数据权限后，默认不加载角色关联。需要按角色判断身份时可设置 `eva.auth.authentication.load-roles: true`，此时需要账号、角色和账号角色关联表，无需管理档案表。平台模式、资源权限或数据权限仍按原有规则加载角色。
 - 数据权限可独立于接口资源权限开启；当前数据范围仍来源于角色上的 `data_scope/data_org_ids`。没有范围的已认证用户拒绝查询，不能因为没有角色而默认取得全部数据或本人数据。
 - 数据权限 SQL 仍在 `eva-core-data-mybatis` 执行，并先于分页插件处理，使分页数据和总数采用相同范围。
+
+## 管理员身份与能力
+
+| 请求身份 | `UserContext.isAdmin()` | `isPlatformAdmin()` | `isTenantAdmin()` |
+| --- | --- | --- | --- |
+| 单体零租户的系统管理员 | 是 | 否 | 否 |
+| 平台零租户的系统管理员 | 是 | 是 | 否 |
+| 业务租户私有库的内置管理员 | 是 | 否 | 是 |
+| 匿名、普通用户或未加载角色 | 否 | 否 | 否 |
+
+- 系统管理员使用原始编码 `ROLE_ADMIN`。私有库租户管理员使用受保护的 `TENANT_ADMIN` 和只读状态 9999，授权编码为 `ROLE_TENANT_ADMIN`。普通角色的大小写或前缀转换不能产生管理员资格。
+- 本地管理操作使用 `isAdmin()`，跨租户管理必须检查 `isPlatformAdmin()`。特定功能继续校验 `hasCapability(...)` 和接口资源权限。按完整授权编码查询角色使用 `hasRole(...)`。
+- 后台任务通过 `UserContext.runWith` 绑定可信执行人时需提供有效用户编号、租户编号与授予的角色映射。部署模式默认单体，平台和租户任务应通过 `setApplicationMode` 传入服务端实际运行模式。
+- Session 恢复和轮换按当前请求返回角色与能力。登录日志、开放接口审计等敏感操作继续在读取前复核数据库中的有效授权。
 
 ## 使用示例
 
@@ -93,7 +107,7 @@ eva:
 
 包迁移改变 Java 全限定类名：旧 `security` / `domain` 对应 `authentication`，旧用户、角色及 RBAC 持久化包对应 `adapter.mybatis`，具体租户与 Redis 会话实现对应 `adapter.tenant` / `adapter.redis`。仓库内导入及 Mapper XML 随迁移更新；仓库外直接引用旧类名的应用需要同步导入并重新编译，不能视为二进制兼容发布。HTTP 路径、响应、数据库结构和 Redis key 不因分包而变化。
 
-账号持久化已拆为 `SYS_ACCOUNT` 和可选 `SYS_ACCOUNT_PROFILE`，保留账号 ID 和原管理 API。公共 `IAccountCreation` 统一创建规则，认证只读投影与用户管理组合视图仍职责分离，纯认证不反向依赖系统管理服务，也不查询资料、角色或租户表。
+账号持久化已拆为 `SYS_ACCOUNT` 和可选 `SYS_ACCOUNT_PROFILE`，保留账号 ID 和原管理 API。公共 `IAccountCreation` 统一创建规则，认证只读投影与用户管理组合视图仍职责分离，纯认证不反向依赖系统管理服务，单体默认也不查询资料、角色或租户表。
 
 注册入口 `POST /auth/register` 由 `eva.auth.registration.enabled` 控制，默认 false。仅 standalone、未启用租户且认证和 JWT 开启时有效。新账号不创建管理资料、部门、岗位或角色，不自动登录，不返回 Token。配置关闭时 anonymous 通配配置不得绕过注册门控。具体数据库升级、密码协议兼容和验证记录见 [账号资料与注册说明](ACCOUNT_PROFILE_AND_REGISTRATION.md)。
 

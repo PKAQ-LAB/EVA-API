@@ -72,21 +72,43 @@ public class AuthPermissionContextService {
     }
 
     /**
-     * 仅在启用功能权限、数据权限或平台能力时读取角色。
-     * 按租户查询有效角色，纯认证场景跳过加载。
+     * 按可信租户读取当前账号的有效角色。
+     * 权限及平台能力按需加载，纯认证应用可单独开启角色查询。
      * @param userId 用户编号
      * @param tenantId 可信租户编号
      * @return 角色快照
      */
     public List<RoleSnapshot> findRoles(long userId, long tenantId) {
-        // 无需权限上下文时不加载角色
-        if (!isPermissionContextRequired()) {
+        // 无效身份和未启用角色查询的纯认证应用不访问授权表
+        if (userId <= 0L || tenantId < 0L || !evaConfig.getAuth().isAuthenticationEnabled()
+                || (!isPermissionContextRequired() && !evaConfig.getAuth().getAuthentication().isLoadRoles())) {
             return List.of();
         }
         List<RoleSnapshot> roles = evaConfig.getTenant().isSchemaMode()
                 ? tenantRouter.execute(tenantId, () -> permissionQuery.findRoles(userId))
                 : permissionQuery.findRoles(userId);
-        return null == roles ? List.of() : roles;
+        return null == roles ? List.of() : roles.stream().filter(Objects::nonNull)
+                .filter(role -> null != role.getId() && role.getId() > 0L)
+                .filter(role -> null == role.getDeleted() || 0L == role.getDeleted())
+                .filter(role -> matchesRoleScope(role.getCode(), tenantId)).toList();
+    }
+
+    /**
+     * 校验内置角色的适用范围。
+     * 登录、刷新和请求认证共用此判断，避免同名角色进入其他范围的授权集合。
+     */
+    private boolean matchesRoleScope(String code, long tenantId) {
+        // 系统管理员仅适用于单体或平台的零租户账号
+        if (CommonConstant.ADMIN_ROLE_NAME.equals(code)) {
+            return 0L == tenantId && (evaConfig.isPlatformMode() || evaConfig.isStandaloneMode());
+        }
+
+        // 租户管理员只能来自已经路由的业务租户
+        if (CommonConstant.TENANT_ADMIN_ROLE_NAME.equals(code)) {
+            return tenantId > 0L && evaConfig.getTenant().isSchemaMode()
+                    && (evaConfig.isSaasMode() || evaConfig.isPlatformMode());
+        }
+        return true;
     }
 
     /**
@@ -103,23 +125,20 @@ public class AuthPermissionContextService {
         List<RoleSnapshot> roles = findRoles(userId, tenantId);
         AccountProfileSnapshot profile = findProfile(userId, tenantId);
         Map<Long, CurrentUser.GrantedRoles> rolesMap = roles.stream()
-                .filter(Objects::nonNull)
-                .filter(role -> null != role.getId())
                 .collect(Collectors.toMap(RoleSnapshot::getId,
                         role -> new CurrentUser.GrantedRoles(role.getName(), role.getCode()),
                         (first, second) -> first, LinkedHashMap::new));
         boolean platformAdmin = evaConfig.isPlatformMode() && 0L == tenantId
                 && rolesMap.values().stream()
                 .anyMatch(role -> CommonConstant.ADMIN_ROLE_NAME.equals(role.getCode()));
-        List<RoleSnapshot> scopedRoles = roles.stream().filter(Objects::nonNull).toList();
         List<CurrentUser.DataScope> dataScopes = evaConfig.getDataPermission().isEnable()
-                ? scopedRoles.stream()
+                ? roles.stream()
                 .map(role -> new CurrentUser.DataScope(role.getDataScope(), parseOrgIds(role.getDataOrgIds()))).toList()
                 : List.of();
 
         // 存在指定岗位范围时批量核对登录人的岗位资格
         if (evaConfig.getDataPermission().isEnable()
-                && roles.stream().anyMatch(role -> role != null && "0006".equals(role.getDataScope()))) {
+                && roles.stream().anyMatch(role -> "0006".equals(role.getDataScope()))) {
             Map<Long, List<Long>> eligible;
             try {
                 eligible = evaConfig.getTenant().isSchemaMode()
@@ -131,11 +150,11 @@ public class AuthPermissionContextService {
             }
 
             // 按角色顺序把岗位资格对应到各自的数据范围
-            for (int index = 0; index < scopedRoles.size(); index++) {
-                RoleSnapshot role = scopedRoles.get(index);
+            for (int index = 0; index < roles.size(); index++) {
+                RoleSnapshot role = roles.get(index);
 
                 // 仅指定岗位角色使用实际命中的岗位授权
-                if (role != null && "0006".equals(role.getDataScope())) {
+                if ("0006".equals(role.getDataScope())) {
                     CurrentUser.DataScope scope = dataScopes.get(index);
                     List<Long> posts = eligible == null ? null : eligible.get(role.getId());
                     scope.setPostIds(posts == null ? List.of() : posts);
@@ -145,6 +164,7 @@ public class AuthPermissionContextService {
             }
         }
         return new CurrentUser().setUserId(userId).setTenantId(tenantId).setAccount(account)
+                .setApplicationMode(evaConfig.getMode())
                 .setName(null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName()
                         : StrUtils.isNotBlank(authState.getNickName()) ? authState.getNickName() : account)
                 .setDeptId(null == profile || null == profile.getDeptId() ? 0L : profile.getDeptId())

@@ -39,7 +39,7 @@ public class TargetTenantExecutor {
         }
 
         // 跨租户访问必须由可信的平台身份发起
-        if (!evaConfig.isPlatformMode() || UserContext.getTenantId() != 0L || !UserContext.isAdmin()) {
+        if (!evaConfig.isPlatformMode() || !UserContext.isPlatformAdmin()) {
             throw new SecurityException("只有平台管理员可以指定目标租户");
         }
 

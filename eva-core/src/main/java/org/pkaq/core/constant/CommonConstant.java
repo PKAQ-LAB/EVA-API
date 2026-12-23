@@ -24,6 +24,8 @@ public class CommonConstant {
     // 默认分页条数
     Integer PAGE_SIZE = 10;
     public final static String ADMIN_ROLE_NAME = "ROLE_ADMIN";
+    // 租户私有库内置角色的认证授权编码
+    public static final String TENANT_ADMIN_ROLE_NAME = "ROLE_TENANT_ADMIN";
     // 网关转发后下发的用户信息请求头
     public final static String X_CLIENT_TOKEN_USER = "x-client-token-user";
     // 网关转发后下发的权限信息请求头

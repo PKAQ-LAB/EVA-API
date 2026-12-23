@@ -226,8 +226,9 @@ class DictBusinessAccess {
                     JOIN SYS_ROLEUSER_REF membership ON membership.USER_ID = account.ID
                     JOIN SYS_ROLE role ON role.ID = membership.ROLE_ID
                     WHERE account.ID = ? AND account.DELETED = 0 AND account.FROZEN IN (0, 9999)
-                      AND role.DELETED = 0 AND role.FROZEN IN (0, 9999) AND role.CODE = ?
-                """ + (schemaMode ? ")" : " AND account.TENANT_ID = 0 AND role.TENANT_ID = 0)"),
+                      AND role.DELETED = 0 AND role.CODE = ?
+                """ + (schemaMode ? " AND role.FROZEN = 9999)"
+                : " AND role.FROZEN IN (0, 9999) AND account.TENANT_ID = 0 AND role.TENANT_ID = 0)"),
                 Boolean.class, user.getUserId(), schemaMode ? "TENANT_ADMIN" : "ROLE_ADMIN"));
     }
 

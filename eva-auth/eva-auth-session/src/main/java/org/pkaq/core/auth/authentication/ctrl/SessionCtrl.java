@@ -1,17 +1,22 @@
 package org.pkaq.core.auth.authentication.ctrl;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.auth.AuthCodes;
-import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.authentication.vo.LoginSuccessVo;
+import org.pkaq.core.auth.authentication.vo.LoginUserInfoVo;
 import org.pkaq.core.auth.session.SessionRecord;
 import org.pkaq.core.auth.session.SessionTransport;
+import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.spi.ILoginAudit;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.EvaConfig;
+import org.springframework.beans.BeanUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,10 +26,10 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * 恢复、轮换和退出只处理当前设备，由安全过滤链提供可信身份。
- * @author PKAQ
- */
+import java.util.Arrays;
+import java.util.Set;
+
+@Tag(name = "设备会话", description = "管理当前设备的会话恢复、凭据轮换与退出登录")
 @RestController
 @RequiredArgsConstructor
 public class SessionCtrl {
@@ -40,32 +45,37 @@ public class SessionCtrl {
     // 登录审计记录接口
     private final ILoginAudit audits;
 
-    /**
-     * 返回过滤器校验并续期后的会话信息。
-     * 返回当前有效身份、轮换安排和权限配置，禁止缓存。
-     */
+    @Operation(summary = "恢复当前会话", description = "核对设备会话与请求身份，返回本次授权和轮换安排")
     @GetMapping("/auth/session")
     public Response<?> getSession(@RequestAttribute(SessionTransport.RECORD) SessionRecord record,
                                   HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
+
+        // 会话与当前请求身份不符时禁止返回用户资料
+        if (!matchesIdentity(record)) {
+            return expired(response);
+        }
         return bootstrap(LoginSuccessVo.state(record));
     }
 
-    /**
-     * 已轮换的凭据失效，迟到响应不能改写新 Cookie。
-     * 校验当前通道及凭据，按存储结果交付有效的新标识。
-     */
+    @Operation(summary = "轮换当前设备凭据", description = "核对轮换前后的会话归属，按通道交付新凭据和本次授权")
     @PostMapping("/auth/rotate")
     public Response<?> rotateSession(@RequestAttribute(SessionTransport.RECORD) SessionRecord record,
                                      HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
+
+        // 身份不符时不得触发存储中的凭据变更
+        if (!matchesIdentity(record)) {
+            return expired(response);
+        }
         var input = transport.read(request);
         var decision = sessions.rotate(input.key(), input.channel());
 
-        // 无法轮换无效会话时返回认证失败
-        if (!decision.valid()) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            return Response.failure(AuthCodes.LOGIN_EXPIRED);
+        // 只有同一设备、登录身份和授权版本的轮换结果才可签发给客户端
+        if (!decision.valid() || !matchesIdentity(decision.session()) || !record.id().equals(decision.session().id())
+                || record.permVer() != decision.session().permVer()
+                || record.schemaGeneration() != decision.session().schemaGeneration()) {
+            return expired(response);
         }
         boolean nativeChannel = SessionTransport.NATIVE.equals(input.channel());
 
@@ -76,10 +86,7 @@ public class SessionCtrl {
         return bootstrap(LoginSuccessVo.issued(decision, nativeChannel));
     }
 
-    /**
-     * 原子撤销成功后再执行审计与浏览器清理，避免并发请求复活会话。
-     * 只处理当前有效凭据，按终端通道执行清理和退出审计。
-     */
+    @Operation(summary = "退出当前设备", description = "撤销当前凭据后按通道清理浏览器会话并记录退出审计")
     @PostMapping("/auth/logout")
     public Response<?> logout(HttpServletRequest request, HttpServletResponse response) {
         response.setHeader("Cache-Control", "no-store");
@@ -112,11 +119,38 @@ public class SessionCtrl {
     }
 
     /**
-     * 组装启动响应。
-     * 把登录状态与资源、数据权限开关一并返回。
+     * 校验会话归属。
+     * 请求、会话及展示资料必须属于同一用户，且会话租户必须与请求一致。
+     */
+    private boolean matchesIdentity(SessionRecord record) {
+        var user = UserContext.currentOrNull();
+        return null != user && user.getUserId() > 0L && user.getUserId() == record.userId()
+                && user.getTenantId() >= 0L && user.getTenantId() == record.tenantId()
+                && null != record.id() && null != record.profile() && null != record.profile().user()
+                && Long.valueOf(record.userId()).equals(record.profile().user().getId());
+    }
+
+    /**
+     * 拒绝已失效或身份不符的会话。
+     * 保持浏览器现有凭据不变，避免迟到的响应影响新登录。
+     */
+    private Response<?> expired(HttpServletResponse response) {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        return Response.failure(AuthCodes.LOGIN_EXPIRED);
+    }
+
+    /**
+     * 组装当前请求的启动响应。
+     * 复制登录资料并以本次认证结果填充角色和能力，避免旧授权回流或改写存储快照。
      */
     private Response<?> bootstrap(LoginSuccessVo data) {
-        return AuthBootstrapResponse.fromSuccess(Response.success(data), config.getResourcePermission().isEnable(),
-                config.getDataPermission().isEnable());
+        LoginUserInfoVo info = new LoginUserInfoVo();
+        BeanUtils.copyProperties(data.userInfo(), info, "authorities", "capabilities");
+        info.setAuthorities(Arrays.asList(UserContext.getUserRoles()));
+        Set<String> capabilities = UserContext.current().getCapabilities();
+        info.setCapabilities(null == capabilities ? Set.of() : Set.copyOf(capabilities));
+        var result = new LoginSuccessVo(info, data.generation(), data.rotateAt(), data.sessionToken());
+        return AuthBootstrapResponse.fromSuccess(Response.success(result),
+                config.getResourcePermission().isEnable(), config.getDataPermission().isEnable());
     }
 }

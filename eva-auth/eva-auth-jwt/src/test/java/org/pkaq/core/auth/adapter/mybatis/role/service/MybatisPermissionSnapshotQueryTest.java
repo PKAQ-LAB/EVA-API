@@ -22,18 +22,20 @@ class MybatisPermissionSnapshotQueryTest {
         AuthRoleMapper mapper = mock(AuthRoleMapper.class);
         AuthRoleEntity role = new AuthRoleEntity();
         role.setId(9L);
-        role.setCode("admin");
-        role.setName("管理员");
+        role.setCode("editor");
+        role.setName("编辑员");
         role.setDataScope("CUSTOM");
         role.setDataOrgIds("1,2");
-        when(mapper.selectByUserId(7L)).thenReturn(List.of(role));
+        AuthRoleEntity alias = new AuthRoleEntity();
+        alias.setCode("admin");
+        when(mapper.selectByUserId(7L)).thenReturn(List.of(alias, role));
 
         var snapshot = new MybatisPermissionSnapshotQuery(mapper,
                 mock(MybatisPostEligibilityQuery.class)).findRoles(7L).getFirst();
 
         assertEquals(9L, snapshot.getId());
-        assertEquals("ROLE_ADMIN", snapshot.getCode());
-        assertEquals("管理员", snapshot.getName());
+        assertEquals("ROLE_EDITOR", snapshot.getCode());
+        assertEquals("编辑员", snapshot.getName());
         assertEquals("CUSTOM", snapshot.getDataScope());
         assertEquals("1,2", snapshot.getDataOrgIds());
     }

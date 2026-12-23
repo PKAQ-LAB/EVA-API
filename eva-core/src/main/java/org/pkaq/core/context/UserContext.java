@@ -190,12 +190,45 @@ public final class UserContext {
     }
 
     /**
-     * 判断管理员资格。
-     * 仅当授权角色中包含管理员编码时通过。
+     * 判断当前执行人是否拥有指定角色。
+     * 仅匹配可信角色映射中的完整编码，不使用角色名称或编号数组。
+     */
+    public static boolean hasRole(String code) {
+        return null != code && !code.isBlank() && getGrantedRoles().values().stream()
+                .filter(Objects::nonNull).anyMatch(role -> code.equals(role.getCode()));
+    }
+
+    /**
+     * 判断当前业务范围的管理员资格。
+     * 单体只认可零租户的系统管理员，平台和租户分别按各自的身份边界判断。
      */
     public static boolean isAdmin() {
-        return getGrantedRoles().values().stream()
-                .anyMatch(role -> CommonConstant.ADMIN_ROLE_NAME.equals(role.getCode()));
+        String mode = read(CurrentUser::getApplicationMode, null);
+        boolean standalone = CommonConstant.MODE_STANDALONE.equalsIgnoreCase(mode)
+                || CommonConstant.MODE_SINGLETON.equalsIgnoreCase(mode);
+        return (standalone && getUserId() > 0L && 0L == getTenantId() && hasRole(CommonConstant.ADMIN_ROLE_NAME))
+                || isPlatformAdmin() || isTenantAdmin();
+    }
+
+    /**
+     * 判断平台管理员资格。
+     * 仅平台模式下持有系统管理员角色的零租户账号可执行跨租户管理。
+     */
+    public static boolean isPlatformAdmin() {
+        return getUserId() > 0L && 0L == getTenantId()
+                && CommonConstant.MODE_PLATFORM.equalsIgnoreCase(current().getApplicationMode())
+                && hasRole(CommonConstant.ADMIN_ROLE_NAME);
+    }
+
+    /**
+     * 判断当前租户的管理员资格。
+     * 仅业务租户内由认证组件核实的内置管理员角色有效，不授予平台能力。
+     */
+    public static boolean isTenantAdmin() {
+        String mode = read(CurrentUser::getApplicationMode, null);
+        boolean tenantMode = CommonConstant.MODE_PLATFORM.equalsIgnoreCase(mode)
+                || CommonConstant.MODE_SAAS.equalsIgnoreCase(mode);
+        return tenantMode && getUserId() > 0L && getTenantId() > 0L && hasRole(CommonConstant.TENANT_ADMIN_ROLE_NAME);
     }
 
     /**
@@ -204,7 +237,8 @@ public final class UserContext {
      */
     public static boolean hasCapability(String capability) {
         CurrentUser user = currentOrNull();
-        return user != null && user.getCapabilities() != null && user.getCapabilities().contains(capability);
+        return null != capability && !capability.isBlank() && null != user
+                && null != user.getCapabilities() && user.getCapabilities().contains(capability);
     }
 
     /**

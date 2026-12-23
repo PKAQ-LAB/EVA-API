@@ -404,6 +404,11 @@ public class DictSchemaIsolationPostgresTest {
         assertThrows(RuntimeException.class, () -> service.edit(edit(100L, "BUS_CODE", "bad")));
         jdbc.update("INSERT INTO public.SYS_TENANT_RESOURCE VALUES(101,501)");
         config.getResourcePermission().setEnable(false);
+        jdbc.update("UPDATE tenant_one.SYS_ROLE SET FROZEN=0 WHERE ID=9");
+        assertFalse(service.listWithCapability().businessWritable());
+        assertThrows(RuntimeException.class, () -> service.edit(edit(100L, "BUS_CODE", "bad")));
+        jdbc.update("UPDATE tenant_one.SYS_ROLE SET FROZEN=9999 WHERE ID=9");
+        assertTrue(service.listWithCapability().businessWritable());
         jdbc.update("DELETE FROM tenant_one.SYS_ROLEUSER_REF WHERE USER_ID=7");
         assertThrows(RuntimeException.class, () -> service.edit(edit(100L, "BUS_CODE", "bad")));
         jdbc.update("INSERT INTO tenant_one.SYS_ROLEUSER_REF VALUES(9,7)");

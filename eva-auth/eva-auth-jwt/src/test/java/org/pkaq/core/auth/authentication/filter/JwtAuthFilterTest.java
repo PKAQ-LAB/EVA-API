@@ -5,6 +5,8 @@ import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.pkaq.core.auth.spi.IAccountQuery;
@@ -116,8 +118,13 @@ class JwtAuthFilterTest {
                 .hasPermission(0L, List.of(1L, 2L), "GET", "/api/user/list");
     }
 
-    @Test
-    void shouldBuildThreadUserFromTrustedServerRoles() throws Exception {
+    /**
+     * 验证请求的管理员权限来源。
+     * 同一系统角色只允许零租户账号使用，其他租户不得获得该角色的资源或数据范围。
+     */
+    @ParameterizedTest
+    @ValueSource(longs = {0L, 8L})
+    void shouldBuildThreadUserFromTrustedServerRoles(long tenantId) throws Exception {
         EvaConfig evaConfig = buildEvaConfig();
         JwtAuthFilter filter = new JwtAuthFilter(
                 jwtUtil, evaConfig, cacheTokenUtil, tokenUtil, authUserService,
@@ -137,7 +144,7 @@ class JwtAuthFilterTest {
                 org.mockito.ArgumentMatchers.eq(false))).thenReturn(true);
         when(jwtUtil.getAccount("mock-token")).thenReturn("admin-account");
         when(jwtUtil.getPermVer("mock-token")).thenReturn(3L);
-        when(jwtUtil.getTenantId("mock-token")).thenReturn(8L);
+        when(jwtUtil.getTenantId("mock-token")).thenReturn(tenantId);
         RoleSnapshot adminRole = new RoleSnapshot();
         adminRole.setId(10L);
         adminRole.setName("平台管理员");
@@ -154,9 +161,12 @@ class JwtAuthFilterTest {
         doAnswer(invocation -> {
             assertEquals("admin-account", UserContext.getAccount());
             assertEquals("管理员", UserContext.getUserName());
-            assertEquals(8L, UserContext.getTenantId());
-            assertTrue(UserContext.isAdmin());
-            assertTrue(UserContext.getGrantedRoles().containsKey(10L));
+            assertEquals(tenantId, UserContext.getTenantId());
+            assertEquals(0L == tenantId, UserContext.isAdmin());
+            assertEquals(0L == tenantId, UserContext.getGrantedRoles().containsKey(10L));
+            assertEquals(0L == tenantId ? 1 : 0, UserContext.current().getDataScopes().size());
+            assertFalse(UserContext.isPlatformAdmin());
+            assertFalse(UserContext.isTenantAdmin());
             return null;
         }).when(filterChain).doFilter(request, response);
 

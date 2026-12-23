@@ -23,7 +23,7 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 ## 从源码构建
 
-本仓库使用 JDK 25、Spring Boot 4.2.0 和 Gradle。以下命令使用本机 Gradle 9.5.1，在仓库根目录执行。
+本仓库使用 JDK 25、Spring Boot 4.2.1 和 Gradle。以下命令使用本机 Gradle 9.5.1，在仓库根目录执行。
 
 ```powershell
 gradle --version

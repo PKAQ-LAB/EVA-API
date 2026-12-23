@@ -92,7 +92,8 @@ class OnlineUserServiceTest {
         EvaConfig config = new EvaConfig();
         config.setMode(CommonConstant.MODE_PLATFORM);
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
-        CurrentUser admin = new CurrentUser().setTenantId(0L).setRolesMap(Map.of(1L,
+        CurrentUser admin = new CurrentUser().setApplicationMode(config.getMode()).setUserId(9L)
+                .setTenantId(0L).setRolesMap(Map.of(1L,
                 new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
 
         final List<?>[] result = new List<?>[1];
@@ -100,5 +101,29 @@ class OnlineUserServiceTest {
 
         assertEquals(2, result[0].size());
         verify(tokenUtil).list(null);
+    }
+
+    /**
+     * 限制租户管理员的会话管理范围。
+     * 平台模式下即使混入系统同名角色，查询和强制下线也必须限定在当前租户。
+     */
+    @Test
+    void tenantAdminCannotManageOtherSessions() {
+        IAuthSessionStore tokenUtil = mock(IAuthSessionStore.class);
+        EvaConfig config = new EvaConfig();
+        config.setMode(CommonConstant.MODE_PLATFORM);
+        OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
+        CurrentUser admin = new CurrentUser().setApplicationMode(config.getMode()).setUserId(9L)
+                .setTenantId(7L).setRolesMap(Map.of(
+                        1L, new CurrentUser.GrantedRoles("仿冒角色", CommonConstant.ADMIN_ROLE_NAME),
+                        2L, new CurrentUser.GrantedRoles("租户管理员", "ROLE_TENANT_ADMIN")));
+
+        UserContext.runWith(admin, () -> {
+            service.list(null, null);
+            service.offline(11L, 99L);
+        });
+
+        verify(tokenUtil).list(7L);
+        verify(tokenUtil).removeUser(7L, 11L);
     }
 }

@@ -36,6 +36,9 @@ class UserContextTest {
         assertNull(UserContext.getUserName());
         assertTrue(UserContext.getGrantedRoles().isEmpty());
         assertFalse(UserContext.isAdmin());
+        assertFalse(UserContext.isPlatformAdmin());
+        assertFalse(UserContext.isTenantAdmin());
+        assertFalse(UserContext.hasRole(CommonConstant.ADMIN_ROLE_NAME));
         assertFalse(UserContext.hasCapability("inspect"));
         assertThrows(NullPointerException.class, () -> UserContext.runWith(null, () -> {}));
     }
@@ -57,6 +60,12 @@ class UserContextTest {
             UserContext.runWith(admin, () -> {
                 assertSame(admin, UserContext.current());
                 assertTrue(UserContext.isAdmin());
+                assertFalse(UserContext.isPlatformAdmin());
+                assertFalse(UserContext.isTenantAdmin());
+                assertTrue(UserContext.hasRole(CommonConstant.ADMIN_ROLE_NAME));
+                assertFalse(UserContext.hasRole("role_admin"));
+                assertFalse(UserContext.hasRole(null));
+                assertFalse(UserContext.hasCapability(null));
                 assertTrue(UserContext.hasCapability("inspect"));
             });
             assertSame(operator, UserContext.current());

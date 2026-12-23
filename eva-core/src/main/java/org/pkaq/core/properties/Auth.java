@@ -164,6 +164,9 @@ public class Auth {
     public static class Authentication {
         // 是否启用身份认证
         private boolean enabled = true;
+
+        // 纯认证应用可单独读取角色，不启用资源授权、数据范围或档案查询
+        private boolean loadRoles;
     }
 
     /**

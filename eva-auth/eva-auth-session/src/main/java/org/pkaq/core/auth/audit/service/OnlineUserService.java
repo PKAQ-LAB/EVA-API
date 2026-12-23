@@ -84,7 +84,7 @@ public class OnlineUserService {
         }
 
         // 平台管理员可指定需要管理的租户
-        if (evaConfig.isPlatformMode() && UserContext.isAdmin()) {
+        if (evaConfig.isPlatformMode() && UserContext.isPlatformAdmin()) {
             // 拒绝负数租户编号，避免扩大下线范围
             if (targetTenantId != null && targetTenantId < 0L) {
                 throw new IllegalArgumentException("目标租户ID不能为负数");

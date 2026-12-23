@@ -10,14 +10,29 @@
                 R.DATA_POST_IDS,
                 R.DELETED,
                 RU.USER_ID
-        from SYS_ROLE R, SYS_ROLEUSER_REF RU
-        <where>
-            R.ID= RU.ROLE_ID
-            and
-            R.FROZEN != 1
-            and (R.DATA_SCOPE &lt;&gt; '0006' OR R.DATA_SCOPE IS NULL OR R.DELETED = 0)
-            and
-            RU.USER_ID=#{userId,jdbcType=BIGINT}
-        </where>
+        FROM SYS_ROLE R
+        JOIN SYS_ROLEUSER_REF RU ON RU.ROLE_ID = R.ID
+        JOIN SYS_ACCOUNT A ON A.ID = RU.USER_ID
+        WHERE RU.USER_ID = #{userId,jdbcType=BIGINT}
+          AND A.DELETED = 0 AND A.FROZEN IN (0, 9999)
+          AND R.DELETED = 0 AND R.FROZEN IN (0, 9999)
+        <choose>
+            <when test="schema != null">
+                <!-- 私有库不含租户列，逐表拒绝搜索路径回退到核心库或临时表。 -->
+                AND pg_catalog.current_schema() = #{schema}
+                AND pg_catalog.to_regclass('sys_account') =
+                    pg_catalog.to_regclass(pg_catalog.quote_ident(#{schema}) || '.sys_account')
+                AND pg_catalog.to_regclass('sys_roleuser_ref') =
+                    pg_catalog.to_regclass(pg_catalog.quote_ident(#{schema}) || '.sys_roleuser_ref')
+                AND pg_catalog.to_regclass('sys_role') =
+                    pg_catalog.to_regclass(pg_catalog.quote_ident(#{schema}) || '.sys_role')
+                AND R.CODE &lt;&gt; 'ROLE_ADMIN'
+                AND (R.CODE &lt;&gt; 'TENANT_ADMIN' OR R.FROZEN = 9999)
+            </when>
+            <otherwise>
+                AND A.TENANT_ID = 0 AND R.TENANT_ID = 0
+                AND R.CODE &lt;&gt; 'TENANT_ADMIN'
+            </otherwise>
+        </choose>
     </select>
 </mapper>

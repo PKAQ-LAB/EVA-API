@@ -73,6 +73,10 @@ class PostgresBusinessLogRepositoryTest {
         }
     }
 
+    /**
+     * 区分数据范围与跨租户权限。
+     * 即使拥有全部数据范围和同名角色，业务租户也只能查询本租户日志。
+     */
     @Test
     void keepsStandaloneAndExistingPlatformTargetRulesWithMixedAllScope() {
         config.setMode(CommonConstant.MODE_STANDALONE);
@@ -80,16 +84,24 @@ class PostgresBusinessLogRepositoryTest {
         verify(mapper).selectLogById(1L, 0L);
         reset(mapper);
         config.setMode(CommonConstant.MODE_PLATFORM);
-        CurrentUser admin = user().setRolesMap(java.util.Map.of(1L,
+        CurrentUser admin = user().setApplicationMode(config.getMode()).setTenantId(0L).setRolesMap(java.util.Map.of(1L,
                         new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
                 .setDataScopes(Arrays.asList(null, new CurrentUser.DataScope("0007", List.of()),
                         new CurrentUser.DataScope("0000", List.of())));
+        CurrentUser tenant = user().setApplicationMode(config.getMode()).setRolesMap(admin.getRolesMap())
+                .setDataScopes(admin.getDataScopes());
+
+        // 分别验证全局查询和指定租户查询
         for (Long target : Arrays.asList(null, 23L)) {
             reset(mapper);
             LogQueryBo query = new LogQueryBo();
             query.setTargetTenantId(target);
             UserContext.runWith(admin, () -> repository.list(query));
             verify(mapper).countLogs(eq(target), anyString(), anyString(), eq(false),
+                    isNull(), isNull(), isNull(), isNull(), eq(true));
+            reset(mapper);
+            UserContext.runWith(tenant, () -> repository.list(query));
+            verify(mapper).countLogs(eq(12L), anyString(), anyString(), eq(false),
                     isNull(), isNull(), isNull(), isNull(), eq(true));
         }
     }

@@ -133,7 +133,7 @@ public class PostgresBusinessLogRepository implements BusinessLogRepository {
         CurrentUser currentUser = UserContext.currentOrNull();
 
         // 仅允许符合平台身份条件的请求选择目标租户
-        if (evaConfig.isPlatformMode() && currentUser != null && UserContext.isAdmin()) {
+        if (evaConfig.isPlatformMode() && UserContext.isPlatformAdmin()) {
             // 拒绝使用负数作为日志租户编号
             if (targetTenantId != null && targetTenantId < 0L) {
                 throw new IllegalArgumentException("目标租户ID不能为负数");

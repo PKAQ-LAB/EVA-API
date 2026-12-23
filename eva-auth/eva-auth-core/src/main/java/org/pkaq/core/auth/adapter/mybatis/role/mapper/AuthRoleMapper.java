@@ -2,7 +2,9 @@ package org.pkaq.core.auth.adapter.mybatis.role.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.pkaq.core.auth.adapter.mybatis.role.entity.AuthRoleEntity;
+import org.pkaq.core.tenant.TenantContext;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -22,5 +24,13 @@ public interface AuthRoleMapper extends BaseMapper<AuthRoleEntity> {
      * @param userId 用户ID
      * @return 角色列表
      */
-    List<AuthRoleEntity> selectByUserId(Long userId);
+    default List<AuthRoleEntity> selectByUserId(Long userId) {
+        return selectByUserId(userId, TenantContext.schemaName());
+    }
+
+    /**
+     * 查询当前有效的账号角色关联。
+     * 私有库按可信路由核实表归属，单体与平台核心库限定零租户。
+     */
+    List<AuthRoleEntity> selectByUserId(@Param("userId") Long userId, @Param("schema") String schema);
 }

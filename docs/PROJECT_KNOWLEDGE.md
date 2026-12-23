@@ -6,10 +6,10 @@
 
 | 项 | 值 |
 |---|---|
-| GroupId / Version | `org.pkaq` / `1.2.0.5` |
+| GroupId / Version | `org.pkaq` / `1.2.1.1` |
 | JDK | **Java 25**（`languageVersion = 25`，启用 `-parameters`） |
 | 构建 | Gradle 多模块 + `libs.versions.toml` 版本目录 |
-| 核心框架 | Spring Boot **4.2.0** + Spring Security |
+| 核心框架 | Spring Boot **4.2.1** + Spring Security |
 | ORM | MyBatis-Plus **3.5.19**（兼容 Spring Boot 4 starter） |
 | 数据库 | PostgreSQL（业务、登录、业务日志和错误事件的权威存储） |
 | 缓存 | Redis（唯一共享缓存与安全状态存储） |

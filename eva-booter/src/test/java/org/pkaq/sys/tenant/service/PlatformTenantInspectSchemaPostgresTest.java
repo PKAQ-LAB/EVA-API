@@ -90,12 +90,14 @@ class PlatformTenantInspectSchemaPostgresTest {
     }
 
     private CurrentUser platformAdministrator() {
-        return new CurrentUser().setTenantId(0L).setRolesMap(Map.of(1L,
+        return new CurrentUser().setUserId(7L).setApplicationMode(CommonConstant.MODE_PLATFORM)
+                .setTenantId(0L).setRolesMap(Map.of(1L,
                 new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
     }
 
     private CurrentUser tenantAdministrator() {
-        return new CurrentUser().setTenantId(101L).setRolesMap(Map.of(1L,
+        return new CurrentUser().setUserId(7L).setApplicationMode(CommonConstant.MODE_PLATFORM)
+                .setTenantId(101L).setRolesMap(Map.of(1L,
                 new CurrentUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
     }
 }

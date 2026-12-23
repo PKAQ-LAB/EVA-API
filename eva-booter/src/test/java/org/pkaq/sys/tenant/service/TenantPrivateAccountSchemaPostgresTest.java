@@ -2,6 +2,7 @@ package org.pkaq.sys.tenant.service;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
+import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
@@ -18,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -42,6 +44,11 @@ class TenantPrivateAccountSchemaPostgresTest {
                     jdbcTemplate, new TargetTenantExecutor(config, router));
             TransactionTemplate transaction = new TransactionTemplate(
                     new DataSourceTransactionManager(dataSource));
+
+            // 单体管理员即使持有同名角色也不能进入目标租户。
+            CurrentUser standalone = platformAdministrator().setApplicationMode(CommonConstant.MODE_STANDALONE);
+            assertThrows(SecurityException.class, () -> UserContext.runWith(standalone, () ->
+                    new TargetTenantExecutor(config, router).execute(101L, () -> true)));
 
             UserContext.runWith(platformAdministrator(), () -> transaction.executeWithoutResult(status ->
                     service.createRootOrganizationAndAdministrator(101L, 1011L, "T101", "测试租户",
@@ -204,8 +211,13 @@ class TenantPrivateAccountSchemaPostgresTest {
         return config;
     }
 
+    /**
+     * 创建平台租户维护的测试身份。
+     * 有效用户编号、平台模式和零租户管理员角色共同满足目标租户访问条件。
+     */
     private CurrentUser platformAdministrator() {
-        return new CurrentUser().setTenantId(0L).setRolesMap(Map.of(
-                1L, new CurrentUser.GrantedRoles("Platform admin", "ROLE_ADMIN")));
+        return new CurrentUser().setUserId(7L).setApplicationMode(CommonConstant.MODE_PLATFORM)
+                .setTenantId(0L).setRolesMap(Map.of(
+                        1L, new CurrentUser.GrantedRoles("Platform admin", "ROLE_ADMIN")));
     }
 }

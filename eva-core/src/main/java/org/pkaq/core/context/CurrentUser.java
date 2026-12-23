@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+import org.pkaq.core.constant.CommonConstant;
 
 import java.io.Serializable;
 import java.util.List;
@@ -39,6 +40,9 @@ public class CurrentUser implements Serializable {
 
     // 用户的租户id
     private long tenantId;
+
+    // 认证服务绑定的部署模式，后台执行人默认仅适用单体范围
+    private String applicationMode = CommonConstant.MODE_STANDALONE;
 
     // 用户的租户code
     private String tenantCode;

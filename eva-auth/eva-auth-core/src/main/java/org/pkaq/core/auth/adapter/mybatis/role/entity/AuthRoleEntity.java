@@ -7,6 +7,8 @@ import org.apache.ibatis.type.Alias;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 
+import java.util.Locale;
+
 /**
  * 认证角色实体
  *
@@ -39,10 +41,23 @@ public class AuthRoleEntity extends StdEntity {
      * 补齐缺失的权限前缀，再将编码转成大写供权限匹配。
      */
     public String getCode() {
-        // 为未带权限前缀的角色编码补齐标准前缀
-        if (!this.code.startsWith(CommonConstant.AUTH_PREFIX)) {
-            this.code = CommonConstant.AUTH_PREFIX + this.code;
+        String authority = code.startsWith(CommonConstant.AUTH_PREFIX) ? code : CommonConstant.AUTH_PREFIX + code;
+        return authority.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * 校验管理员角色的原始编码。
+     * 普通角色允许补前缀和转换大小写，保留编码只接受初始化时写入的精确值。
+     */
+    public boolean hasValidCode() {
+        // 缺失编码无法形成可靠的角色授权
+        if (null == code || code.isBlank()) {
+            return false;
         }
-        return this.code.toUpperCase();
+        return switch (getCode()) {
+            case CommonConstant.ADMIN_ROLE_NAME -> CommonConstant.ADMIN_ROLE_NAME.equals(code);
+            case CommonConstant.TENANT_ADMIN_ROLE_NAME -> "TENANT_ADMIN".equals(code);
+            default -> true;
+        };
     }
 }

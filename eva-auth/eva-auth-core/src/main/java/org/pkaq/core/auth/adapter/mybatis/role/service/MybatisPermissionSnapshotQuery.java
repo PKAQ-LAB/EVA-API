@@ -42,7 +42,8 @@ public class MybatisPermissionSnapshotQuery implements IPermissionSnapshotQuery 
     @Override
     public List<RoleSnapshot> findRoles(Long userId) {
         List<AuthRoleEntity> roles = roleMapper.selectByUserId(userId);
-        return null == roles ? List.of() : roles.stream().map(this::toSnapshot).toList();
+        return null == roles ? List.of() : roles.stream()
+                .filter(AuthRoleEntity::hasValidCode).map(this::toSnapshot).toList();
     }
 
     /**

@@ -25,6 +25,7 @@ class EvaPropertiesConfigurationTest {
                         "eva.tenant.enable=true",
                         "eva.tenant.mode=schema",
                         "eva.tenant.prefix=customer_",
+                        "eva.auth.authentication.load-roles=true",
                         "eva.auth.session.rotation-interval=12m",
                         "eva.upload.type=ng")
                 .run(context -> {
@@ -32,6 +33,7 @@ class EvaPropertiesConfigurationTest {
 
                     EvaConfig config = context.getBean(EvaConfig.class);
                     assertThat(config.isPlatformMode()).isTrue();
+                    assertThat(config.getAuth().getAuthentication().isLoadRoles()).isTrue();
                     assertThat(config.getTenant().isSchemaMode()).isTrue();
                     assertThat(config.getTenant().getPrefix()).isEqualTo("customer_");
                     assertThat(config.getAuth().getSession().getRotationInterval()).isEqualTo(java.time.Duration.ofMinutes(12));
@@ -47,6 +49,7 @@ class EvaPropertiesConfigurationTest {
         EvaConfig config = new EvaConfig();
 
         assertThat(config.isStandaloneMode()).isTrue();
+        assertThat(config.getAuth().getAuthentication().isLoadRoles()).isFalse();
         assertThat(config.getTenant()).isNotNull();
         assertThat(config.getAuth().getSession().getAbsoluteTimeout()).isEqualTo(java.time.Duration.ofDays(30));
         assertThat(config.getUpload()).isNotNull();
