@@ -77,6 +77,20 @@ gradle :eva-booter:bootRun
 
 ## 从旧版升级
 
+### 1.2.1.2 通用响应和 JSON
+
+升级时统一替换 EVA 依赖并重新编译所有引用方。旧版常量和 Jackson 类型的直接引用需要同步调整。
+
+| 原用法 | 迁移方式 |
+| --- | --- |
+| `ResponseCodes` | 改用 `org.pkaq.core.codes.CommonCodes`。操作、保存、编辑、删除、查询成功均为 `0000`，分别用 `common.operate_success`、`common.save_success`、`common.edit_success`、`common.delete_success`、`common.query_success` 覆盖文案 |
+| `CommonCodes` 中的登录、令牌及许可码 | 迁至 `org.pkaq.core.auth.AuthCodes` 和 `org.pkaq.core.license.LicenseCodes`，沿用原码和消息键 |
+| 上传、文件删除、图片和密码工具错误 | 上传使用 `org.pkaq.core.upload.UploadCodes`，删除和图片处理使用 `org.pkaq.core.util.FileToolCodes`，密码工具使用同包的 `BCryptCodes`。未使用的两项微信错误码已移除 |
+| `Ctrl.success(data, bizCode)` 和 `Ctrl.success(data, msg)` | 数据进入 `data`。旧版 `StdActiveCtrl` 和 `StdMultiCtrl` 保存默认返回空数据，按需覆盖 `protected Vo toSaveVo(E entity)`，只转换可以公开的字段 |
+| Jackson 2 的 `TypeReference`、`JsonNode` 和 `JsonParser` | 改用 Jackson 3 的 `tools.jackson` 对应类型，通用注解仍在 `com.fasterxml.jackson.annotation`。Web 注入 Spring Boot 的 `JsonMapper`，核对 `@Dict` 翻译后的显示值 |
+
+`LocalDateTime` 默认输出 `yyyy-MM-dd HH:mm:ss`，读取兼容带 `T` 和小数秒的旧值。需要保留小数秒的字段请显式使用 `@JsonFormat`。混合版本共享缓存前先确认旧应用可以读取新格式。Web 和 `JsonUtil` 继续将长整数写为字符串，Redis 直接缓存的数值仍为数字。
+
 ### 1.2.0.5 MyBatis 依赖
 
 使用 `eva-web-mybatis` 的项目可以移除为 CRUD、类型处理器、MyBatis-Plus 配置和 `@BizLog` 单独添加的依赖。非 Web 项目使用 `eva-data-mybatis` 即可获得 MyBatis-Plus 及其 JDBC 支持。

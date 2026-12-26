@@ -1,6 +1,5 @@
 package org.pkaq.core.util;
 
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 
 import java.io.File;
@@ -60,7 +59,7 @@ public class FileUtils {
                             try {
                                 Files.deleteIfExists(p);
                             } catch (IOException e) {
-                                throw new BizException(CommonCodes.FILEDEL_ERROR);
+                                throw new BizException(FileToolCodes.FILEDEL_ERROR);
                             }
                         });
             } else {

@@ -65,7 +65,7 @@ public abstract class Ctrl {
      * @return
      */
     protected <T> Response<T> success(T data, String msg) {
-        return Response.success(msg, data);
+        return Response.success(data, msg, CommonCodes.OPERATE_SUCCESS.getCode());
     }
 
     /**
@@ -77,7 +77,7 @@ public abstract class Ctrl {
      * @return
      */
     protected <T> Response<T> success(T data, BizCode bizCode) {
-        return Response.success(bizCode.getMsg(), data);
+        return Response.success(data, bizCode);
     }
 
     /**

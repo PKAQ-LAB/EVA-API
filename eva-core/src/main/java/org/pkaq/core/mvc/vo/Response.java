@@ -25,7 +25,7 @@ public class Response<T> {
     private boolean success = true;
     // 默认成功状态码
     @ToString.Include
-    private String code = "0000";
+    private String code = CommonCodes.OPERATE_SUCCESS.getCode();
 
     // 返回给调用方的业务提示
     private String message;

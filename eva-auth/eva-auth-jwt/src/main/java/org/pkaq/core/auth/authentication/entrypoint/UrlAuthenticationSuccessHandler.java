@@ -3,12 +3,12 @@ package org.pkaq.core.auth.authentication.entrypoint;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.pkaq.core.auth.AuthCodes;
 import org.pkaq.core.auth.authentication.domain.JwtUserDetail;
 import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.auth.tenant.TenantLoginIdentity;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.jwt.JwtUtil;
@@ -110,7 +110,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
                 sessionId, user.getProfileName());
 
         ResponseUtil.write(httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
-                .success(loginSuccessVo, CommonCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
+                .success(loginSuccessVo, AuthCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
                 evaConfig.getResourcePermission().isEnable(), evaConfig.getDataPermission().isEnable()));
     }
 

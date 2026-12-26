@@ -5,10 +5,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.Getter;
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.codes.ResponseCodes;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
+import org.pkaq.core.mvc.vo.Vo;
 import org.pkaq.core.mybatis.mvc.service.StdActiveService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,19 +39,23 @@ public abstract class StdActiveCtrl<T extends StdActiveService, E extends Model>
         CommonCodes.NULL_ID.assertNotNull(ids.getParam());
 
         this.service.delete(ids.getParam());
-        return success(this.service.listPage(null, 1), ResponseCodes.DELETE_SUCCESS);
+        return success(null, CommonCodes.DELETE_SUCCESS);
     }
 
-    /**
-     * 新增记录。
-     * 合并提交的实体并在成功响应中返回保存结果。
-     */
     @PostMapping("edit")
-    @Operation(summary = "新增记录", description = "新增/编辑记录")
+    @Operation(summary = "保存记录", description = "新增或编辑记录，默认不返回数据，子类可提供保存结果视图")
     public Response save(@Parameter(name = "formdata", description = "模型对象")
                          @RequestBody E entity) {
         this.service.merge(entity);
-        return success(entity, ResponseCodes.SAVE_SUCCESS);
+        return success(toSaveVo(entity), CommonCodes.SAVE_SUCCESS);
+    }
+
+    /**
+     * 转换保存成功后允许返回的业务数据。
+     * 默认不返回实体，子类按字段可见范围显式转换为独立的视图对象。
+     */
+    protected Vo toSaveVo(E entity) {
+        return null;
     }
 
     /**

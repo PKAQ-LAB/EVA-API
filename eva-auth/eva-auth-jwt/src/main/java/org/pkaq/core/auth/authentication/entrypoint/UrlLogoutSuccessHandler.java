@@ -5,7 +5,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.auth.spi.ILoginAudit;
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.jwt.JwtUtil;
@@ -99,7 +98,7 @@ public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
         }
 
         ResponseUtil.write(httpServletResponse, Response.success(null,
-                CommonCodes.LOGINOUT_SUCCESS.getMsg(), CommonCodes.LOGINOUT_SUCCESS.getCode()));
+                AuthCodes.LOGINOUT_SUCCESS.getMsg(), AuthCodes.LOGINOUT_SUCCESS.getCode()));
 
     }
 }

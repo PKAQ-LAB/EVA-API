@@ -2,10 +2,10 @@ package org.pkaq.core.upload.util;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.upload.UploadCodes;
 import org.pkaq.core.upload.condition.FastDfsCondition;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.CollUtils;
@@ -76,8 +76,8 @@ public class DfsFileUtil implements FileProvider {
             suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
             newFileName = snowflake.nextId() + "." + suffixName;
         } else {
-            log.error(CommonCodes.FILEIO_ERROR.getMsg());
-            throw new BizException(CommonCodes.FILENAME_ERROR);
+            log.error(UploadCodes.FILEIO_ERROR.getMsg());
+            throw new BizException(UploadCodes.FILENAME_ERROR);
         }
         // 判断上传文件是否符合格式
         if (evaConfig.getUpload().getAllowSuffixName().toUpperCase().contains(suffixName)) {
@@ -86,7 +86,7 @@ public class DfsFileUtil implements FileProvider {
                 isr = new InputStreamResource(file.getInputStream(), newFileName);
             } catch (IOException e) {
                 log.error(e.getMessage(), e);
-                throw new BizException(CommonCodes.FILEIO_ERROR);
+                throw new BizException(UploadCodes.FILEIO_ERROR);
             }
 
             Map<String, Object> paramMap = HashMap.newHashMap(3);
@@ -110,8 +110,8 @@ public class DfsFileUtil implements FileProvider {
                 file_path = jsonObject.get("path");
             }
         } else {
-            log.error(CommonCodes.FILETYPE_NOT_SUPPORTED.getMsg());
-            throw new BizException(CommonCodes.FILETYPE_NOT_SUPPORTED);
+            log.error(UploadCodes.FILETYPE_NOT_SUPPORTED.getMsg());
+            throw new BizException(UploadCodes.FILETYPE_NOT_SUPPORTED);
         }
 
         // 放入缓存

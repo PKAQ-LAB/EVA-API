@@ -1,6 +1,5 @@
 package org.pkaq.core.util;
 
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 
 import javax.imageio.ImageIO;
@@ -25,7 +24,7 @@ public class ImageUtils {
     public static void scale(File srcFile, File destFile, double scale) throws IOException {
         // 缩放前检查源文件和输出文件
         if (srcFile == null || destFile == null) {
-            throw new BizException(CommonCodes.FILE_SRCORDESTNULL_ERROR);
+            throw new BizException(FileToolCodes.FILE_SRCORDESTNULL_ERROR);
         }
 
         try (InputStream in = new FileInputStream(srcFile);
@@ -46,14 +45,14 @@ public class ImageUtils {
     public static void scale(InputStream srcStream, OutputStream destStream, float scale) throws IOException {
         // 缩放过程必须同时具备输入与输出流
         if (srcStream == null || destStream == null) {
-            throw new BizException(CommonCodes.FILE_SRCORDESTNULL_ERROR);
+            throw new BizException(FileToolCodes.FILE_SRCORDESTNULL_ERROR);
         }
 
         BufferedImage srcImage = ImageIO.read(srcStream);
 
         // 无法解码原图时停止生成缩略图
         if (srcImage == null) {
-            throw new BizException(CommonCodes.FILE_CANNOT_READPIC);
+            throw new BizException(FileToolCodes.FILE_CANNOT_READPIC);
         }
 
         int width = Math.max(1, Math.round(srcImage.getWidth() * scale));

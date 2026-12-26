@@ -3,6 +3,7 @@ package org.pkaq.core.auth.authentication.entrypoint;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.pkaq.core.auth.AuthCodes;
 import org.pkaq.core.auth.authentication.domain.AccountDetails;
 import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
@@ -95,7 +96,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         httpServletResponse.setHeader("Cache-Control", "no-store");
         var loginSuccessVo = LoginSuccessVo.issued(decision, nativeChannel);
         ResponseUtil.write(httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
-                .success(loginSuccessVo, CommonCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
+                .success(loginSuccessVo, AuthCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
                 evaConfig.getResourcePermission().isEnable(), evaConfig.getDataPermission().isEnable()));
     }
 

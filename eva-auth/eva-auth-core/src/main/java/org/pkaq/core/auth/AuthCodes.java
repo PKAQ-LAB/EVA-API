@@ -4,7 +4,7 @@ import lombok.Getter;
 import org.pkaq.core.exception.BizAssert;
 
 /**
- * 定义登录、认证失效与授权校验的业务错误码。
+ * 定义登录、退出、认证失效与授权校验的业务响应码。
  * @author PKAQ
  */
 @Getter
@@ -36,7 +36,14 @@ public enum AuthCodes implements BizAssert {
     REGISTRATION_INVALID_ACCOUNT("账号必须为3至64位字母数字或下划线、点、连字符", "0x000-00026"),
     REGISTRATION_INVALID_PASSWORD("密码至少8个字符且UTF8编码不超过72字节，不得包含控制字符", "0x000-00027"),
     REGISTRATION_DUPLICATE_ACCOUNT("账号已存在", "0x000-00028"),
-    REGISTRATION_INVALID_NICKNAME("昵称不超过64个字符且不得包含控制字符", "0x000-00029");
+    REGISTRATION_INVALID_NICKNAME("昵称不超过64个字符且不得包含控制字符", "0x000-00029"),
+
+    // 已发布的登录与令牌消息沿用原国际化资源键
+    LOGIN_SUCCESS("登录成功，欢迎回来", "0001", "common"),
+    LOGIN_SUCCESS_WELCOME("登录成功，欢迎回来 [{0}]", "0003", "common"),
+    LOGINOUT_SUCCESS("已经成功退出登录", "0005", "common"),
+    LOGIN_WARNING_CONTINUE("该用户已登录", "0014", "common"),
+    TOKEN_NOT_VERIFY("Token校验异常", "4000", "common");
 
     // 业务提示消息模板
     @Getter
@@ -46,14 +53,23 @@ public enum AuthCodes implements BizAssert {
     private final String code;
 
     // 国际化消息编码前缀
-    private final String prefix = "auth";
+    private final String prefix;
 
     /**
      * 保存业务错误的对外定义。
      * 将提示文本与稳定错误码配对，供异常处理和国际化使用。
      */
     AuthCodes(String msg, String code) {
+        this(msg, code, "auth");
+    }
+
+    /**
+     * 保存认证响应码及其国际化前缀。
+     * 为迁移的消息保留原有资源键，已有认证码继续使用认证模块的资源。
+     */
+    AuthCodes(String msg, String code, String prefix) {
         this.msg = msg;
         this.code = code;
+        this.prefix = prefix;
     }
 }

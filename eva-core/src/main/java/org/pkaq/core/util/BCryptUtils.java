@@ -1,6 +1,5 @@
 package org.pkaq.core.util;
 
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 
 import java.nio.charset.StandardCharsets;
@@ -146,7 +145,7 @@ public class BCryptUtils {
         int c1, c2;
 
         if (len <= 0 || len > d.length)
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_LEN);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_LEN);
 
         while (off < len) {
             c1 = d[off++] & 0xff;
@@ -201,7 +200,7 @@ public class BCryptUtils {
         byte c1, c2, c3, c4, o;
 
         if (maxolen <= 0)
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_MAX);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_MAX);
 
         while (off < slen - 1 && olen < maxolen) {
             c1 = char64(s.charAt(off++));
@@ -282,7 +281,7 @@ public class BCryptUtils {
         StringBuilder rs = new StringBuilder();
 
         if (salt.charAt(0) != '$' || salt.charAt(1) != '2')
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_ISV);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_ISV);
         if (salt.charAt(2) == '$')
             off = 3;
         else {
@@ -290,13 +289,13 @@ public class BCryptUtils {
             // pr#1560@Github
             // 修正一个在Blowfish实现上的安全风险
             if ((minor != 'a' && minor != 'x' && minor != 'y' && minor != 'b') || salt.charAt(3) != '$')
-                throw new BizException(CommonCodes.SERVER_ERROR_BCR_ISR);
+                throw new BizException(BCryptCodes.SERVER_ERROR_BCR_ISR);
             off = 4;
         }
 
         // Extract number of rounds
         if (salt.charAt(off + 2) > '$')
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_MSR);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_MSR);
         rounds = Integer.parseInt(salt.substring(off, off + 2));
 
         real_salt = salt.substring(off + 3, off + 25);
@@ -313,7 +312,7 @@ public class BCryptUtils {
         if (rounds < 10)
             rs.append("0");
         if (rounds > 30) {
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_REM);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_REM);
         }
         rs.append(rounds);
         rs.append("$");
@@ -339,7 +338,7 @@ public class BCryptUtils {
         if (log_rounds < 10)
             rs.append("0");
         if (log_rounds > 30) {
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_LREM);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_LREM);
         }
         rs.append(log_rounds);
         rs.append("$");
@@ -507,10 +506,10 @@ public class BCryptUtils {
         byte[] ret;
 
         if (log_rounds < 4 || log_rounds > 30)
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_BNOR);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_BNOR);
         rounds = 1 << log_rounds;
         if (salt.length != BCRYPT_SALT_LEN)
-            throw new BizException(CommonCodes.SERVER_ERROR_BCR_BSL);
+            throw new BizException(BCryptCodes.SERVER_ERROR_BCR_BSL);
 
         init_key();
         ekskey(salt, password);

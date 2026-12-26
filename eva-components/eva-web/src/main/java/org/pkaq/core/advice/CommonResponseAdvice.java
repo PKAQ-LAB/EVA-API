@@ -73,23 +73,35 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
             String code = StrUtils.defaultIfBlank(res.getCode(), "");
             String message = StrUtils.defaultIfBlank(res.getMessage(), "");
 
-            // 从业务码类型提取消息索引
+            String key;
+
+            // 通用成功码共享同一数值，须使用枚举键区分不同操作的文案
             if (mtype instanceof BizCode biz) {
-                // 非国际化类型提示
                 code = biz.getCode();
                 message = biz.getMsg();
-
+                key = CommonCodes.OPERATE_SUCCESS.getCode().equals(code) ? biz.getKey() : code;
             }
             // 去掉资源键外围的大括号
             else if (message.startsWith("{") && message.endsWith("}")) {
                 // 花括号包裹的
                 code = message.substring(1, message.length() - 1);
                 message = code;
+                key = code;
             }
 
-            message = i18NHelper.getMessage(code, res.getArgs(), message);
+            // 保护显式文案，防止通用码覆盖具体操作或无独立错误码的失败提示
+            else if (CommonCodes.OPERATE_SUCCESS.getCode().equals(code)) {
+                key = res.isSuccess() && message.isEmpty() ? CommonCodes.OPERATE_SUCCESS.getKey() : null;
+            } else {
+                key = code;
+            }
 
-            message = MessageFormat.format(message, res.getArgs());
+            // 消息源负责翻译和默认模板的参数替换，避免对已替换的值重复格式化
+            if (key != null) {
+                message = i18NHelper.getMessage(key, res.getArgs(), message);
+            } else if (res.getArgs() != null && res.getArgs().length > 0) {
+                message = MessageFormat.format(message, res.getArgs());
+            }
 
             res.setCode(code);
             res.setMessage(message);
@@ -106,8 +118,10 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
             res.setData(body);
         }
 
-        // 如果是成功
-        if (res.isSuccess()) res.setCode("0000");
+        // 统一成功响应码，保留失败时的业务码
+        if (res.isSuccess()) {
+            res.setCode(CommonCodes.OPERATE_SUCCESS.getCode());
+        }
 
         return res;
     }

@@ -2,10 +2,10 @@ package org.pkaq.core.upload.util;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.upload.UploadCodes;
 import org.pkaq.core.upload.condition.DefaultNgCondition;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.*;
@@ -66,8 +66,8 @@ public class NgFileUtil implements FileProvider {
             suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
             newFileName = snowflake.nextId() + "." + suffixName;
         } else {
-            log.error(CommonCodes.FILEIO_ERROR.getMsg());
-            throw new BizException(CommonCodes.FILENAME_ERROR);
+            log.error(UploadCodes.FILEIO_ERROR.getMsg());
+            throw new BizException(UploadCodes.FILENAME_ERROR);
         }
         // 判断上传文件是否符合格式
         if (evaConfig.getUpload().getAllowSuffixName().toLowerCase().contains(suffixName)) {
@@ -90,12 +90,12 @@ public class NgFileUtil implements FileProvider {
                 file.transferTo(tempFile);
                 tempFile.setReadable(true, false);
             } catch (Exception e) {
-                log.error(CommonCodes.FILEIO_ERROR.getMsg());
-                throw new BizException(CommonCodes.FILESAVE_ERROR);
+                log.error(UploadCodes.FILEIO_ERROR.getMsg());
+                throw new BizException(UploadCodes.FILESAVE_ERROR);
             }
         } else {
-            log.error(CommonCodes.FILETYPE_NOT_SUPPORTED.getMsg());
-            throw new BizException(CommonCodes.FILETYPE_NOT_SUPPORTED);
+            log.error(UploadCodes.FILETYPE_NOT_SUPPORTED.getMsg());
+            throw new BizException(UploadCodes.FILETYPE_NOT_SUPPORTED);
         }
 
         // 放入缓存
