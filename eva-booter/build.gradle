@@ -35,10 +35,8 @@ description = """web"""
 
 dependencies {
 
-    // 宿主测试直接使用缓存与日志实现，显式声明，不依赖认证模块的传递暴露。
+    // 宿主测试显式声明缓存，日志和数据访问由 Web 传递。
     testImplementation project(":eva-components:eva-cache"),
-                       project(":eva-components:eva-log"),
-                       project(":eva-components:eva-log-mybatis"),
                        project(":eva-modules:eva-account"),
                        project(":eva-components:eva-file"),
                        libs.flyway.core,
@@ -52,7 +50,7 @@ dependencies {
         exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-linux-amd64-alpine"
     }
 
-    implementation     project(":eva-components:eva-data-mybatis"),
+    implementation     project(":eva-components:eva-web"),
                        project(":eva-modules:eva-sys"),
                        project(":eva-auth:eva-auth-${authProvider}"),
                        libs.springdocui,

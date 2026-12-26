@@ -1,101 +1,89 @@
 package org.pkaq.core.exception;
 
-
 import org.pkaq.core.codes.BizCode;
+import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.Collection;
 
 /**
+ * 为模块业务码提供必填校验和直接抛出业务异常的入口。
+ * 校验失败时沿用当前业务码，区分对外消息参数和服务端异常原因。
+ *
  * @author PKAQ
- */
-
-/**
- * 业务验证。
  */
 public interface BizAssert extends BizCode {
     /**
-     * 断言异常
-     * 将当前业务错误及调用参数传给指定的异常构造逻辑。
+     * 立即抛出业务异常。
+     * 单个参数也按消息占位符处理，不作为响应数据。
      */
     default void newException(Object... args) {
         throw new BizException(this, args);
     }
 
     /**
-     * 抛出指定异常
-     * 将当前业务错误及调用参数传给指定的异常构造逻辑。
+     * 抛出带原始原因的业务异常。
+     * 显式传入空参数数组，避免匹配旧版的业务数据构造器。
      */
-    default void newException(Throwable t) {
-        throw new BizException(this, t);
+    default void newException(Throwable cause) {
+        throw new BizException(this, cause, new Object[0]);
     }
 
     /**
-     * 抛出指定异常
-     * 将当前业务错误及调用参数传给指定的异常构造逻辑。
+     * 抛出带原始原因和消息参数的业务异常。
+     * 原因仅用于服务端追踪，消息只使用业务参数格式化。
      */
-    default void newException(Throwable t, Object... args) {
-        throw new BizException(this, t, args);
+    default void newException(Throwable cause, Object... args) {
+        throw new BizException(this, cause, args);
     }
 
     /**
-     * <p>断言对象<code>obj</code>非空。如果对象<code>obj</code>为空，则抛出异常
-     * 根据参数类型检查集合元素或字符内容，空值按业务规则报错。
-     *
-     * @param obj 待判断对象
+     * 校验必填文本，兼容原有集合校验。
+     * 文本必须包含非空白字符，其他值按容器或引用的非空规则处理。
      */
-    default void assertNotBlank(Object obj) {
-        // 对集合参数检查是否缺少元素
-        if (obj instanceof Collection && (null == obj || ((Collection<?>) obj).size() == 0)) {
-            newException(obj);
+    default void assertNotBlank(Object value) {
+        // 空字符串和空集合沿用原来的格式化参数。
+        if (value instanceof Collection<?> items && items.isEmpty()
+                || value instanceof CharSequence text && text.isEmpty()) {
+            newException(value);
         }
 
-        // 对字符参数检查是否缺少有效内容
-        if (obj instanceof CharSequence && (null == obj || ((CharSequence) obj).length() == 0)) {
-            newException(obj);
-        }
-    }
-
-    /**
-     * <p>断言对象<code>obj</code>非空。如果对象<code>obj</code>为空，则抛出异常
-     * 校验失败时抛出当前业务码对应的异常。
-     *
-     * @param obj 待判断对象
-     */
-    default void assertNotNull(Object obj) {
-        // 缺少必填对象时抛出当前业务异常
-        if (obj == null) {
+        // 补齐空引用、纯空白和其他空容器的判断。
+        if (value instanceof CharSequence text ? !StringUtils.hasText(text) : ObjectUtils.isEmpty(value)) {
             newException();
         }
     }
 
     /**
-     * <p>断言对象<code>obj</code>非空。如果对象<code>obj</code>为空，则抛出异常
-     * <p>异常信息<code>message</code>支持传递参数方式，避免在判断之前进行字符串拼接操作
-     *
-     * @param obj  待判断对象
-     * @param args message占位符对应的参数列表
+     * 校验必填对象。
+     * 只判断引用是否存在，允许空文本和空集合。
      */
-    default void assertNotNull(Object obj, Object... args) {
-        // 必填对象缺失时补入格式化参数再抛出业务错误
-        if (obj == null) {
+    default void assertNotNull(Object value) {
+        // 缺少必填对象时抛出当前业务异常。
+        if (null == value) {
+            newException();
+        }
+    }
+
+    /**
+     * 校验对象并指定消息参数。
+     * 对象缺失时用调用方提供的参数补全提示。
+     */
+    default void assertNotNull(Object value, Object... args) {
+        // 缺少必填对象时补入格式化参数。
+        if (null == value) {
             newException(args);
         }
     }
 
     /**
-     * 校验对象并指定失败异常类型。
-     * 输入为空时使用指定的异常类型和消息参数。
-     *
-     * @param obj
-     * @param t
-     * @param args
-     *
+     * 校验对象并保留失败原因。
+     * 对象缺失时同时记录原始异常和业务消息参数。
      */
-    default void assertNotNullException(Object obj, Throwable t, Object... args) {
-        // 对象为空时按调用方指定的异常类型报告错误
-        if (obj == null) {
-            newException(t, args);
+    default void assertNotNullException(Object value, Throwable cause, Object... args) {
+        // 仅在未取得业务对象时报告异常。
+        if (null == value) {
+            newException(cause, args);
         }
     }
-
 }

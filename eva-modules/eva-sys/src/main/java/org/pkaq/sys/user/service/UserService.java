@@ -20,7 +20,6 @@ import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.PageResult;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.service.ModuleService;
@@ -51,6 +50,7 @@ import org.pkaq.sys.user.vo.UserListVo;
 import org.pkaq.sys.user.vo.UserResourceVo;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -76,6 +76,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserService extends StdService<UserMapper, UserEntity> implements IUserService {
+    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
+    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
 
     /** 系统内置管理员账号编码，前端按 frozen = 9999 展示为灰色不可编辑行。 */
     private static final String SYSTEM_ADMIN_CODE = "9999";
@@ -160,13 +162,14 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         }
 
         // 原密码校验失败时拒绝设置新密码
-        if (!BCryptUtils.checkpw(rePwdBo.getOriginPassword(), userEntity.getPassword())) {
+        if (!PASSWORD_ENCODER.matches(rePwdBo.getOriginPassword(), userEntity.getPassword())) {
             SysCodes.BAD_ORG_PASSWORD.newException();
         }
 
+        IAccountCreation.validatePasswordLength(rePwdBo.getNewPassword());
         UserEntity updateE = new UserEntity();
         updateE.setId(userEntity.getId());
-        updateE.setPassword(BCryptUtils.hashpw(rePwdBo.getNewPassword()));
+        updateE.setPassword(PASSWORD_ENCODER.encode(rePwdBo.getNewPassword()));
         updateE.setRevision(rePwdBo.getRevision());
         this.mapper.updateById(updateE);
 
@@ -341,6 +344,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         if (isInsert) {
             this.ensureTenantUserQuota();
             this.ensurePasswordPresent(user.getPassword());
+            IAccountCreation.validatePasswordLength(user.getPassword());
             this.storageAvatarThumbnail(user.getAvatar());
         } else {
             UserEntity oldUser = this.mapper.selectById(userId);
@@ -609,6 +613,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      * 比对原资料，仅对实际变更的敏感字段执行更新。
      */
     private void handleEditPasswordAndAvatar(UserAoeBo user, UserEntity oldUser) {
+        IAccountCreation.validatePasswordLength(user.getPassword());
         String oldAvatar = oldUser.getAvatar();
 
         // 原样回传已保存的头像时不访问存储。
@@ -623,7 +628,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
 
         // 仅在用户提交新密码时重新计算密码摘要
         if (StringUtils.hasText(user.getPassword())) {
-            user.setPassword(BCryptUtils.hashpw(user.getPassword()));
+            user.setPassword(PASSWORD_ENCODER.encode(user.getPassword()));
         } else {
             user.setPassword(null);
         }

@@ -25,7 +25,7 @@
 ## 2. 模块拓扑
 
 - eva-core 合并基础契约和通用实现。
-- eva-components 以技术能力分组。eva-web-mybatis 提供数据库控制器，eva-log-mybatis 实现日志存储，单独引入数据访问模块无需引入它们。
+- eva-components 以技术能力分组。eva-web 提供数据库控制器，eva-log 实现日志存储，单独引入数据访问模块无需引入它们。
 - eva-auth 下两个协议共享 eva-auth-core 的授权、审核、查询与适配逻辑。
 - eva-modules 下的 eva-account 提供独立账号持久化，eva-sys 统一系统管理模型和实现。
 - eva-booter 装配默认应用，eva-server 提供独立许可服务。
@@ -61,14 +61,14 @@
 - **依赖来源**：`agent/transmittable-thread-local-2.12.6.jar`（JVM Agent，在启动脚本中通过 `-javaagent` 注入）
 
 ### 4.2 `eva-data-mybatis` —— MyBatis-Plus 增强
-- **依赖边界**：公开 core、MyBatis-Plus Starter 和 JSQLParser。Web 项目通过 `eva-web-mybatis` 同时获得 Web、数据访问及日志注解。宿主选择数据库驱动和 Flyway 数据库插件。
+- **依赖边界**：公开 core、MyBatis-Plus Starter 和 JSQLParser。Web 项目通过 `eva-web` 同时获得 Web、数据访问及日志注解。宿主选择数据库驱动和 Flyway 数据库插件。
 - **标准基类**：`StdEntity`、`StdTreeEntity`、`StdMultiEntity`、`StdLineEntity`、`TreeEntity`
-- **标准 CRUD**：`StdService` / `StdTreeService` / `StdMultiService` / `StdActiveService`。对应的 `Std*Ctrl` 位于 eva-web-mybatis。
+- **标准 CRUD**：`StdService` / `StdTreeService` / `StdMultiService` / `StdActiveService`。对应的 `Std*Ctrl` 位于 eva-web。
 - **配置**：`MybatisPlusConfig`（拦截器装配）、`MybatisMetaObjectHandler`（自动填充审计字段）
 - **数据权限**：`MybatisPlusPermissionConfig` + `MybatisPlusDataPermissionHandler` + `DataPermissionEnumm`
 - **多租户**：`CustomTenantLineHandler`
 - **枚举映射**：`UniversalEnumTypeHandler`（实现 `BaseEnum`）
-- **日志存储**：`PostgresBusinessLogRepository` / `PostgresErrorIncidentRepository` 及其 PostgreSQL Mapper 位于 `eva-log-mybatis`。
+- **日志存储**：`PostgresBusinessLogRepository` / `PostgresErrorIncidentRepository` 及其 PostgreSQL Mapper 位于 `eva-log`。
 - **工具**：`PageResult`、`TreeHelper`
 
 ### 4.3 `eva-cache` —— 缓存与序列号
@@ -241,15 +241,15 @@ AuthCtrl.fetchMenus
 | JWT 工具 | [JwtUtil.java](../eva-auth/eva-auth-jwt/src/main/java/org/pkaq/core/jwt/JwtUtil.java) |
 | 菜单与字典初始化 | [AuthCtrl.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/user/ctrl/AuthCtrl.java) |
 | 用户菜单 | [ModuleService.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/module/service/ModuleService.java) |
-| 通用 CRUD 基类 | [StdService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdService.java) / [StdCtrl.java](../eva-components/eva-web-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdCtrl.java) |
-| 树形 CRUD 基类 | [StdTreeService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdTreeService.java) / [StdTreeCtrl.java](../eva-components/eva-web-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdTreeCtrl.java) |
+| 通用 CRUD 基类 | [StdService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdService.java) / [StdCtrl.java](../eva-components/eva-web/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdCtrl.java) |
+| 树形 CRUD 基类 | [StdTreeService.java](../eva-components/eva-data-mybatis/src/main/java/org/pkaq/core/mybatis/mvc/service/StdTreeService.java) / [StdTreeCtrl.java](../eva-components/eva-web/src/main/java/org/pkaq/core/mybatis/mvc/ctrl/StdTreeCtrl.java) |
 | 数据字典使用 | [`@Dict`](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/dict/annotation/Dict.java) + [DictCacheHelper.java](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/dict/cache/DictCacheHelper.java) + [JacksonCodeSerializer.java](../eva-modules/eva-sys/src/main/java/org/pkaq/config/JacksonCodeSerializer.java) |
 | 业务日志注解 | [`@BizLog`](../eva-components/eva-log/src/main/java/org/pkaq/core/log/annotation/BizLog.java) + [BizLogAdvice.java](../eva-components/eva-log/src/main/java/org/pkaq/core/log/pointcut/BizLogAdvice.java) |
 | 异常 / 错误码 | [BizException.java](../eva-core/src/main/java/org/pkaq/core/exception/BizException.java) + [BizAssert.java](../eva-core/src/main/java/org/pkaq/core/exception/BizAssert.java) |
 | 文件上传 | [FileUploadCtrl.java](../eva-components/eva-file/src/main/java/org/pkaq/core/upload/ctrl/FileUploadCtrl.java) + [FileProvider.java](../eva-components/eva-web/src/main/java/org/pkaq/core/upload/provider/FileProvider.java) |
 | WebSocket | [WebSocketHandler.java](../eva-components/eva-websocket/src/main/java/org/pkaq/websocket/handler/WebSocketHandler.java) |
-| License 客户端 | [LicenseCheckInterceptor.java](../eva-components/eva-license/src/main/java/org/pkaq/core/license/LicenseCheckInterceptor.java) |
-| License 服务端 | [LicenseBooter.java](../eva-server/eva-license-server/src/main/java/org/pkaq/core/LicenseBooter.java) |
+| License 客户端 | [LicenseCheckInterceptor.java](../eva-components/eva-license/src/main/java/org/pkaq/license/LicenseCheckInterceptor.java) |
+| License 服务端 | [LicenseBooter.java](../eva-server/eva-license-server/src/main/java/org/pkaq/license/server/LicenseBooter.java) |
 | 版本目录 | [libs.versions.toml](../gradle/libs.versions.toml) |
 | 多模块装配 | [settings.gradle](../settings.gradle) |
 

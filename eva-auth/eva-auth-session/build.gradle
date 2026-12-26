@@ -10,8 +10,6 @@ dependencies {
     // 协议模块独立装配凭据、会话存储和登录审计。
     implementation     libs.spring.session.redis,
                        project(':eva-modules:eva-account'),
-                       project(':eva-components:eva-cache'),
-                       project(':eva-components:eva-log'),
-                       project(':eva-components:eva-data-mybatis')
+                       project(':eva-components:eva-cache')
     testImplementation libs.security.test
 }

@@ -91,8 +91,8 @@ public class ExceptionAdvice {
     }
 
     /**
-     * 业务异常
-     * 将请求绑定错误转换为统一的参数校验响应。
+     * 记录业务异常并发布异常摘要。
+     * 业务失败仍返回 HTTP 200 和原业务码，异常详情仅在服务端记录。
      *
      * @param e 异常类型
      * @return Response
@@ -105,11 +105,19 @@ public class ExceptionAdvice {
 
         publishExceptionInfo(e);
 
+        // 兼容下游自定义业务异常，阻止原始异常作为响应数据被序列化。
+        Object data = e.getData();
+
+        // 原因链只能保留在日志，不能作为响应数据回传。
+        if (data instanceof Throwable) {
+            data = null;
+        }
+
         // 异常未关联业务码时使用通用错误响应
         if (null == e.getBizCode()) {
-            return Response.failure(null, e.getMessage(), e.getData(), e.getArgs());
+            return Response.failure(null, e.getMessage(), data, e.getArgs());
         } else {
-            return Response.failure(e.getBizCode(), e.getData(), e.getArgs());
+            return Response.failure(e.getBizCode(), data, e.getArgs());
         }
     }
 

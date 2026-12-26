@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
+import org.pkaq.core.account.IAccountCreation;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.event.ModuleResourceChangedEvent.ChangeReason;
@@ -168,9 +169,13 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
             SysCodes.TENANT_CODE_INVALID.newException();
         }
 
-        // 首次创建租户必须提供管理员初始密码
-        if (isNew && !StringUtils.hasText(editBo.getAdminPass())) {
-            CommonCodes.PARAM_ERROR.newException();
+        // 在创建租户和私库前校验初始凭据。
+        if (isNew) {
+            // 管理员初始密码缺失时不能初始化租户。
+            if (!StringUtils.hasText(editBo.getAdminPass())) {
+                CommonCodes.PARAM_ERROR.newException();
+            }
+            IAccountCreation.validatePasswordLength(editBo.getAdminPass());
         }
         long tenantId = isNew ? IdWorker.getId() : editBo.getId();
         editBo.setId(tenantId);

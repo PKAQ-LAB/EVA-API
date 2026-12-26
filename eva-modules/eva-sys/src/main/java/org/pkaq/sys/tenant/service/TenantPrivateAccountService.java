@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
-import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
@@ -20,6 +20,9 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class TenantPrivateAccountService {
+    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
+    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
+
     private static final long ROOT_PID = 0L;
 
     // 数据库查询模板
@@ -57,7 +60,7 @@ public class TenantPrivateAccountService {
                         ACCOUNT, PASSWORD, NICK_NAME, PERM_VER)
                     VALUES (?, 0, 0, ?, 0, CURRENT_TIMESTAMP, ?, ?, ?, 0)
                     """, adminId, FrozenEnumm.READ_ONLY.getCode(), account,
-                    BCryptUtils.hashpw(password), account);
+                    PASSWORD_ENCODER.encode(password), account);
             jdbcTemplate.update("""
                     INSERT INTO SYS_ACCOUNT_PROFILE(ACCOUNT_ID, CODE, NAME, DEPT_ID)
                     VALUES (?, ?, ?, ?)

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.properties.EvaConfig;
@@ -67,6 +68,19 @@ class TenantCodeIdentityTest {
         BizException failure = assertThrows(BizException.class, () -> service.edit(bo));
 
         assertEquals(SysCodes.TENANT_CODE_INVALID, failure.getBizCode());
+        verify(mapper, never()).insert(any(TenantEntity.class));
+    }
+
+    /**
+     * 拒绝不能编码的初始密码。
+     * 多字节密码超过上限时不写租户记录，也不进入私库创建流程。
+     */
+    @Test
+    void rejectsLongAdminPassword() {
+        var tenant = input();
+        tenant.setAdminPass("密".repeat(25));
+        var failure = assertThrows(BizException.class, () -> service.edit(tenant));
+        assertEquals(CommonCodes.PARAM_LENGTH, failure.getBizCode());
         verify(mapper, never()).insert(any(TenantEntity.class));
     }
 

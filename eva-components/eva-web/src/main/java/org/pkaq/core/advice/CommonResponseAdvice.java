@@ -68,43 +68,13 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
         if (body instanceof Response) {
             res = (Response) body;
 
-            var mtype = res.getMtype();
-
-            String code = StringUtils.defaultIfBlank(res.getCode(), "");
-            String message = StringUtils.defaultIfBlank(res.getMessage(), "");
-
-            String key;
-
-            // 通用成功码共享同一数值，须使用枚举键区分不同操作的文案
-            if (mtype instanceof BizCode biz) {
-                code = biz.getCode();
-                message = biz.getMsg();
-                key = CommonCodes.OPERATE_SUCCESS.getCode().equals(code) ? biz.getKey() : code;
-            }
-            // 去掉资源键外围的大括号
-            else if (message.startsWith("{") && message.endsWith("}")) {
-                // 花括号包裹的
-                code = message.substring(1, message.length() - 1);
-                message = code;
-                key = code;
-            }
-
-            // 保护显式文案，防止通用码覆盖具体操作或无独立错误码的失败提示
-            else if (CommonCodes.OPERATE_SUCCESS.getCode().equals(code)) {
-                key = res.isSuccess() && message.isEmpty() ? CommonCodes.OPERATE_SUCCESS.getKey() : null;
+            // 直接返回业务码和包装响应共用消息解析顺序，避免重复格式化。
+            if (res.getMtype() instanceof BizCode biz) {
+                res.setCode(biz.getCode());
+                res.setMessage(i18NHelper.getMsg(biz, res.getArgs()));
             } else {
-                key = code;
+                resolveCustomMessage(res);
             }
-
-            // 消息源负责翻译和默认模板的参数替换，避免对已替换的值重复格式化
-            if (key != null) {
-                message = i18NHelper.getMessage(key, res.getArgs(), message);
-            } else if (res.getArgs() != null && res.getArgs().length > 0) {
-                message = MessageFormat.format(message, res.getArgs());
-            }
-
-            res.setCode(code);
-            res.setMessage(message);
 
         } else {
             // 只处理继承Ctrl类的响应，第三方接口不需要处理
@@ -124,5 +94,37 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
         }
 
         return res;
+    }
+
+    /**
+     * 解析宿主显式指定的响应消息。
+     * 保留资源键写法及通用码下的自定义文案，参数只替换一次。
+     */
+    private void resolveCustomMessage(Response<?> response) {
+        String code = StringUtils.defaultIfBlank(response.getCode(), "");
+        String message = StringUtils.defaultIfBlank(response.getMessage(), "");
+        String key = code;
+
+        // 花括号表示宿主指定了独立的资源键。
+        if (message.startsWith("{") && message.endsWith("}")) {
+            code = message.substring(1, message.length() - 1);
+            message = code;
+            key = code;
+        }
+        // 通用码不覆盖显式文案或缺少独立错误码的失败提示。
+        else if (CommonCodes.OPERATE_SUCCESS.getCode().equals(code)) {
+            key = response.isSuccess() && message.isEmpty() ? CommonCodes.OPERATE_SUCCESS.getKey() : null;
+        }
+
+        // 资源文案由消息源处理，无资源键时仅格式化宿主提供的模板。
+        if (null != key) {
+            message = i18NHelper.getMessage(key, response.getArgs(), message);
+        }
+        // 仅在宿主提供参数时格式化自定义文案。
+        else if (null != response.getArgs() && response.getArgs().length > 0) {
+            message = MessageFormat.format(message, response.getArgs());
+        }
+        response.setCode(code);
+        response.setMessage(message);
     }
 }

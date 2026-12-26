@@ -1,11 +1,11 @@
 apply from: rootProject.file('publish.gradle')
 
-description = 'EVA Web 与接口文档'
+description = 'EVA Web、通用 CRUD 与接口文档'
 
 dependencies {
     implementation libs.commons.lang
-    api            project(':eva-core'),
-                   project(':eva-components:eva-access'),
+    api            project(':eva-components:eva-data-mybatis'),
+                   project(':eva-components:eva-log'),
                    libs.servlet.api,
                    libs.web,
                    libs.springdoc

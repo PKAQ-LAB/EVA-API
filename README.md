@@ -6,6 +6,8 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 开发前先查 [EVA 脚手架能力清单](docs/EVA_CAPABILITIES.md)，按需求定位现有类、接口、配置开关和使用示例。
 
+当前源码迁包后，账号实体、Mapper 和创建服务位于 `org.pkaq.core.account` 下，许可客户端位于 `org.pkaq.license`，签发服务位于 `org.pkaq.license.server`。从 1.2.1.7 升级时同步调整导入、显式包扫描和签发启动类，再重新编译。
+
 ## 按场景选模块
 
 以下依赖的 group 均为 `org.pkaq`。同一个应用中的 EVA 库使用同一正式版本，版本集中维护在应用的 Gradle 版本目录中。
@@ -15,14 +17,22 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 | 算料、数据转换 | `eva-core` | 基础模型、通用异常、分页、国际化和工具 |
 | 后台任务需要执行人或租户上下文 | `eva-access` | 包含 Core，提供 `CurrentUser`、`UserContext`、租户上下文与访问策略，无需 Web、Spring Security 或数据库 |
 | 批量抽取、写库 | `eva-data-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
-| 提供 HTTP 接口 | `eva-web` | Web 请求处理、统一响应、接口文档 |
-| 用 MyBatis 开发 CRUD 接口 | `eva-web-mybatis` | 包含 Web、数据访问、`StdCtrl` 和 `@BizLog` |
+| HTTP 接口和通用 CRUD | `eva-web` | 请求处理、统一响应、接口文档、MyBatis-Plus、`StdCtrl` 和 `@BizLog`。宿主配置数据源和驱动 |
 | 为应用接入登录 | `eva-auth-session` 或 `eva-auth-jwt` | 两种协议共用 `eva-auth-core`，可独立于系统管理使用 |
 | 接入系统管理 | `eva-sys` | 用户、角色、组织、菜单等业务，包含 BO、VO、服务和实现 |
 
-用到缓存时加 `eva-cache`。单独接入业务日志用 `eva-log`，日志写库用 `eva-log-mybatis`。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
+用到缓存时加 `eva-cache`。业务审计、租户文件分流、异常入库与归档统一由 `eva-log` 提供，`eva-web` 已传递此依赖。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
 
-应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
+当前源码已将 `eva-web-mybatis` 合入 `eva-web`，控制器包名和接口路径不变。使用已发布的 1.2.1.7 时仍按原坐标接入 CRUD。升级到合并后的版本时将旧依赖替换为 `eva-web`，避免同时加载两份控制器。
+
+`eva-file` 也会经由 Web 引入 JDBC。在默认自动配置下，原来只做文件处理的 Web 宿主也需要检查数据源和驱动配置。无数据库的算料、推送等任务只需 `eva-core`，在 Spring Boot 宿主中配置 `logging.file.name=logs/task.log` 即可写入普通文件日志，按需设置 `logging.logback.rollingpolicy.max-history`。
+
+### 1.2.1.8 升级说明
+
+- 将 `eva-web-mybatis` 替换为 `eva-web`。移除 `eva-log-mybatis`，未使用 Web 但需要业务审计的宿主改用 `eva-log`。同一应用内统一升级并重新编译，避免重复加载控制器或 Mapper。
+- `eva-log` 现在引入 MyBatis，使用 PostgreSQL 存储时先核对 `LOG_BIZ`、`LOG_BIZ_ARCHIVE` 和 `LOG_ERROR`。归档默认开启，不启用时设置 `eva.bizlog.archive.enabled=false`。关闭业务采集不会关闭异常入库或归档。按租户分流仍使用 `classpath:eva-logback-spring.xml`，保留 `eva.bizlog` 和 `eva.bizlog.archive`。生产环境根级别为 WARN 时，如需登录和操作文件日志，请将 `logging.level.eva.audit` 设为 INFO。
+- 当前源码已移除 `BCryptUtils` 和 `BCryptCodes`。账号模块通过 `spring-security-crypto` 提供 `BCryptPasswordEncoder`，用 `encode` 和 `matches` 替换 `hashpw` 和 `checkpw`。保留原有密码预处理及摘要格式，无需重写已存密码。提交给编码器的值按 UTF-8 计算，最多 72 字节。
+- 业务异常原因保留在服务端。单个消息参数使用 `code.newException(value)` 或 `throw BizException.withArgs(code, value)`，响应数据使用 `throw BizException.withData(code, vo)`。旧双参构造器仍把普通单值当作数据。`assertNotBlank` 也拒绝空引用、纯空白和空容器。
 
 ### 1.2.1.7 升级说明
 
@@ -34,7 +44,6 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 | eva-core | `org.pkaq.core.util.collection` | CollUtils |
 | eva-core | `org.pkaq.core.util.reflect` | ReflectUtils |
 | eva-core | `org.pkaq.core.util.file` | ImageUtils、IOUtils |
-| eva-account | `org.pkaq.core.util.bcrypt` | BCryptCodes、BCryptUtils |
 
 已移除 FastDFS 和 `eva.upload.server-url`。原先配置 `eva.file.type=dfs` 的应用须先迁移存量文件并核对业务引用，再明确选择 `ng`（本地目录）、`minio` 或 `rustfs`。保留 `dfs` 不会启用上传，也不会自动切换到本地目录。使用内置 `POST /upload/file` 时请选择本地目录或 RustFS，MinIO 仅提供存储实现。
 
@@ -105,7 +114,7 @@ EVA `1.2.1.3` 已发布到 Nexus。升级时统一所有 EVA 制品版本并重�
 
 - `eva-web` 和 `eva-data-mybatis` 已公开传递 `eva-access`。只使用 Core 的任务如需绑定执行人，请直接依赖 `eva-access`。
 - `EvaConfig` 保留运行模式、租户与权限策略。读取会话、注册、OpenAPI 或 Cookie 时注入 `AuthConfig`。其他配置按[能力清单](docs/EVA_CAPABILITIES.md#配置与模块归属)选择。
-- 直接调用账号创建接口、密码工具或监听账号下线事件时引入 `eva-account`。使用 `AuthBootstrapResponse` 时引入 `eva-web`。这些类保留 Java 包名。
+- 直接调用账号创建接口或监听账号下线事件时引入 `eva-account`。使用 `AuthBootstrapResponse` 时引入 `eva-web`。这些类保留 Java 包名。
 - `CommonConstant` 中的角色和模式、请求头、文件缓存、字典缓存常量分别改用 `AccessConstants`、`WebConstants`、`UploadConstants`、`DictConstants`。
 
 ## 从源码构建
@@ -171,8 +180,8 @@ gradle :eva-booter:bootRun
 | 原用法 | 迁移方式 |
 | --- | --- |
 | `ResponseCodes` | 改用 `org.pkaq.core.codes.CommonCodes`。操作、保存、编辑、删除、查询成功均为 `0000`，分别用 `common.operate_success`、`common.save_success`、`common.edit_success`、`common.delete_success`、`common.query_success` 覆盖文案 |
-| `CommonCodes` 中的登录、令牌及许可码 | 迁至 `org.pkaq.core.auth.AuthCodes` 和 `org.pkaq.core.license.LicenseCodes`，沿用原码和消息键 |
-| 上传、文件删除、图片和密码工具错误 | 上传使用 `org.pkaq.core.upload.UploadCodes`，删除和图片处理使用 `org.pkaq.core.util.file.FileToolCodes`，密码工具使用 `BCryptCodes`。未使用的两项微信错误码已移除 |
+| `CommonCodes` 中的登录、令牌及许可码 | 迁至 `org.pkaq.core.auth.AuthCodes` 和 `org.pkaq.license.LicenseCodes`，沿用原码和消息键 |
+| 上传、文件删除和图片错误 | 上传使用 `org.pkaq.core.upload.UploadCodes`，删除和图片处理使用 `org.pkaq.core.util.file.FileToolCodes`。未使用的两项微信错误码已移除 |
 | `Ctrl.success(data, bizCode)` 和 `Ctrl.success(data, msg)` | 数据进入 `data`。旧版 `StdActiveCtrl` 和 `StdMultiCtrl` 保存默认返回空数据，按需覆盖 `protected Vo toSaveVo(E entity)`，只转换可以公开的字段 |
 | Jackson 2 的 `TypeReference`、`JsonNode` 和 `JsonParser` | 改用 Jackson 3 的 `tools.jackson` 对应类型，通用注解仍在 `com.fasterxml.jackson.annotation`。Web 注入 Spring Boot 的 `JsonMapper`，核对 `@Dict` 翻译后的显示值 |
 
@@ -180,7 +189,7 @@ gradle :eva-booter:bootRun
 
 ### 1.2.0.5 MyBatis 依赖
 
-使用 `eva-web-mybatis` 的项目可以移除为 CRUD、类型处理器、MyBatis-Plus 配置和 `@BizLog` 单独添加的依赖。非 Web 项目使用 `eva-data-mybatis` 即可获得 MyBatis-Plus 及其 JDBC 支持。
+使用合并后 `eva-web` 的项目可以移除为 CRUD、类型处理器、MyBatis-Plus 配置和 `@BizLog` 单独添加的依赖。非 Web 项目使用 `eva-data-mybatis` 即可获得 MyBatis-Plus 及其 JDBC 支持。
 
 升级前请确认宿主已声明数据库驱动。使用 Flyway 的应用还要显式选择对应的数据库插件，例如 PostgreSQL 使用 `flyway-database-postgresql`。两个 MyBatis 组件均不再附带数据库插件，可以删除针对 `flyway-mysql` 的排除规则。业务代码使用的 Lombok 和 MapStruct 注解处理器仍由应用配置。
 
@@ -206,7 +215,7 @@ Session 和 JWT 在认证通过后绑定身份。非 Web 任务可用 `UserConte
 | --- | --- |
 | `eva-core-common`、`eva-core-contract` | `eva-core`，HTTP 功能另加 `eva-web` |
 | `eva-web-core` | `eva-web` |
-| `eva-core-data-mybatis` | `eva-data-mybatis`，按引用补充 `eva-web-mybatis`、`eva-account`、`eva-log-mybatis` |
+| `eva-core-data-mybatis` | `eva-data-mybatis`，按引用补充 `eva-web`、`eva-account`、`eva-log` |
 | `eva-core-log`、`eva-core-cache`、`eva-core-upload` | `eva-log`、`eva-cache`、`eva-file` |
 | `eva-core-websocket`、`eva-core-license` | `eva-websocket`、`eva-license` |
 | `eva-web-auth-session`、`eva-web-auth-jwt` | `eva-auth-session`、`eva-auth-jwt` |

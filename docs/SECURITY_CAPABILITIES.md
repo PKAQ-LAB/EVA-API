@@ -101,7 +101,7 @@ eva:
 
 核心认证与授权只使用 SPI，不导入 Mapper、数据库 Entity 或具体存储适配器；SPI 快照不继承 `StdEntity`，也不包含 MyBatis 分页或 SQL 映射类型。系统管理用户写模型与认证只读投影继续分别承担 CRUD 和凭证校验，避免认证反向依赖整个系统管理模块。
 
-两个模块分别维护自己的认证逻辑、SPI 和存储适配器。Gradle `api` 公开 Web/Security 签名需要的类型，缓存、日志和 MyBatis 以 `implementation` 参与默认运行时装配。直接使用适配器及其存储参数的宿主需显式声明对应依赖。
+两个模块分别维护自己的认证逻辑、SPI 和存储适配器。Gradle `api` 公开 Web/Security 签名需要的类型，Web 传递 MyBatis 和完整日志组件。缓存和账号由认证模块内部装配，宿主直接引用这些实现时需显式声明对应依赖。
 
 审计后台的列表查询、管理接口可以面向存储适配器；认证过程中的审计写入使用 SPI。数据权限 SQL 拦截仍属于 `eva-core-data-mybatis`，不移入认证核心。
 

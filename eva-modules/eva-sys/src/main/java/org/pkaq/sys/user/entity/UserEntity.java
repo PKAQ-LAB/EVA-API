@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.apache.ibatis.type.Alias;
-import org.pkaq.core.mybatis.account.entity.AccountEntity;
+import org.pkaq.core.account.entity.AccountEntity;
 import org.pkaq.sys.role.entity.RoleEntity;
 
 import java.util.List;

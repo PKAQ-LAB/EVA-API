@@ -5,9 +5,8 @@ description = '系统管理'
 dependencies {
     api                 project(':eva-core')
     implementation      project(':eva-modules:eva-account'),
-                        project(':eva-components:eva-web-mybatis'),
+                        project(':eva-components:eva-web'),
                         project(':eva-components:eva-cache'),
-                        project(':eva-components:eva-log-mybatis'),
                         libs.mapstruct
     annotationProcessor libs.mapstruct.processor
 }

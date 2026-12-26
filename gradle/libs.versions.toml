@@ -68,6 +68,7 @@ spring_tx = { module = "org.springframework:spring-tx" }
 
 # 安全
 security = { module = "org.springframework.boot:spring-boot-starter-security" }
+security_crypto = { module = "org.springframework.security:spring-security-crypto" }
 web = { module = "org.springframework.boot:spring-boot-starter-web" }
 
 # 中间件

@@ -7,6 +7,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
+import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.exception.BizException;
 import org.pkaq.core.account.AccountCreationCommand;
 import org.pkaq.core.account.IAccountCreation;
 import org.pkaq.core.context.CurrentUser;
@@ -17,7 +19,6 @@ import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.service.ModuleService;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
@@ -42,6 +43,7 @@ import org.pkaq.sys.user.service.UserService;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -67,6 +69,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
  */
 @Isolated
 class UserMapperConsumerTest {
+    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
+    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
+
     @AfterEach
     void cleanContext() {
         TenantContext.clear();
@@ -127,10 +132,29 @@ class UserMapperConsumerTest {
         }
     }
 
+    /**
+     * 校验改密时的新密码长度。
+     * 原凭据正确但新值超限时，不更新摘要也不触发会话下线。
+     */
+    @Test
+    void rejectsOversizedPassword() throws Exception {
+        try (var fixture = fixture()) {
+            fixture.accountValues.put("password", PASSWORD_ENCODER.encode("synthetic-original"));
+            Harness harness = new Harness(UserMapperBootstrapTest.readAccount(fixture));
+            RePwdBo input = password("synthetic-original");
+            input.setNewPassword("a".repeat(73));
+            var failure = assertThrows(BizException.class,
+                    () -> withUser(fixture.target, () -> harness.service.repwd(input)));
+            assertEquals(CommonCodes.PARAM_LENGTH, failure.getBizCode());
+            harness.noWrites();
+            verifyNoInteractions(harness.events);
+        }
+    }
+
     @Test
     void repwdRejectsWrongOriginalPasswordWithoutWrites() throws Exception {
         try (var fixture = fixture()) {
-            fixture.accountValues.put("password", BCryptUtils.hashpw("synthetic-original"));
+            fixture.accountValues.put("password", PASSWORD_ENCODER.encode("synthetic-original"));
             Harness harness = new Harness(UserMapperBootstrapTest.readAccount(fixture));
             RePwdBo input = password("synthetic-wrong");
             assertThrows(RuntimeException.class, () -> withUser(fixture.target, () -> harness.service.repwd(input)));
@@ -144,7 +168,7 @@ class UserMapperConsumerTest {
     void repwdKeepsOriginalPasswordPolicyWithoutNewReadOnlyGuard(String protection) throws Exception {
         try (var fixture = fixture()) {
             protect(fixture, protection);
-            fixture.accountValues.put("password", BCryptUtils.hashpw("synthetic-original"));
+            fixture.accountValues.put("password", PASSWORD_ENCODER.encode("synthetic-original"));
             Harness harness = new Harness(UserMapperBootstrapTest.readAccount(fixture));
             doReturn(1).when(harness.users).updateById(any(UserEntity.class));
             withUser(fixture.target, () -> harness.service.repwd(password("synthetic-original")));
@@ -152,7 +176,7 @@ class UserMapperConsumerTest {
             verify(harness.users).updateById(updated.capture());
             assertEquals(fixture.target, updated.getValue().getId());
             assertEquals(3, updated.getValue().getRevision());
-            assertTrue(BCryptUtils.checkpw("synthetic-replacement", updated.getValue().getPassword()),
+            assertTrue(PASSWORD_ENCODER.matches("synthetic-replacement", updated.getValue().getPassword()),
                     "改密仍使用原哈希流程，不输出密码或哈希");
             verify(harness.users, never()).incrementPermVer(fixture.target);
             verify(harness.events).publishEvent(any(UserOfflineEvent.class));

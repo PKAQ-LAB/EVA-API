@@ -2,6 +2,7 @@ package org.pkaq.sys.user.ctrl;
 
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.advice.CommonResponseAdvice;
+import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
 import org.pkaq.core.mvc.vo.Response;
@@ -11,6 +12,8 @@ import org.pkaq.sys.module.service.AuthorizedMenuService;
 import org.pkaq.sys.module.vo.ModuleMenuVo;
 import org.pkaq.sys.user.service.UserService;
 import org.pkaq.web.core.utils.ResponseUtil;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServletServerHttpRequest;
@@ -27,8 +30,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -86,11 +87,14 @@ class AuthMenuCapabilityTest {
         assertFalse(failed.has("resourcePermissionEnabled"));
     }
 
+    /**
+     * 使用真实国际化解析和响应增强器输出菜单。
+     * 为通用成功消息指定独立文案，校验响应包装后仍能按资源键解析。
+     */
     private JsonNode serialize(Response<?> body) throws Exception {
-        I18NHelper messages = mock(I18NHelper.class);
-        when(messages.getMessage(anyString(), nullable(Object[].class), anyString()))
-                .thenReturn("合成响应消息");
-        CommonResponseAdvice advice = new CommonResponseAdvice(messages);
+        var messages = new StaticMessageSource();
+        messages.addMessage(CommonCodes.OPERATE_SUCCESS.getKey(), LocaleContextHolder.getLocale(), "合成响应消息");
+        var advice = new CommonResponseAdvice(new I18NHelper(messages));
         MockHttpServletResponse output = new MockHttpServletResponse();
         Object advised = advice.beforeBodyWrite(body,
                 new MethodParameter(AuthCtrl.class.getMethod("fetchMenus"), -1), MediaType.APPLICATION_JSON,

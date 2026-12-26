@@ -19,16 +19,16 @@
 
 ### 配置与模块归属
 
-以下归属适用于 EVA 1.2.1.3、1.2.1.5、1.2.1.6 和 1.2.1.7。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
+以下归属按 EVA 1.2.1.8 整理。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
 
 | 需要的能力 | 所属模块 | 配置或入口 |
 | --- | --- | --- |
 | 通用模型、分页和国际化 | `eva-core` | `CoreProperties` 绑定 `eva.page`、`eva.i18n` |
 | 执行人、租户、资源和数据权限 | `eva-access` | `EvaConfig`、`UserContext`、`TenantContext`、`AccessConstants`。Web 和 MyBatis 已公开传递此模块 |
 | 认证会话、注册、OpenAPI、Cookie | `eva-auth-core` | `AuthConfig` 扩展 `EvaConfig`，使用 `eva.auth` 与 `eva.cookie`。启用认证组件时两种注入类型使用同一对象 |
-| 账号创建、密码、下线事件 | `eva-account` | `IAccountCreation`、`AccountCreationCommand`、`BCryptUtils`、`UserOfflineEvent`。直接使用时显式引入 |
+| 账号创建、密码、下线事件 | `eva-account` | `IAccountCreation`、`AccountCreationCommand`、`BCryptUtils`（1.2.1.7 及以前）、`UserOfflineEvent`。直接使用时显式引入 |
 | 网关、可信代理、重复提交 | `eva-web` | `EvaWebProperties`、`WebConstants`。登录初始化响应 `AuthBootstrapResponse` 也在此模块 |
-| 日志采集与归档 | `eva-log`、`eva-log-mybatis` | `BizLogProperties` 绑定 `eva.bizlog`，`BizLogArchiveProperties` 独立绑定 `eva.bizlog.archive` |
+| 日志采集与归档 | `eva-log` | `BizLogProperties` 绑定 `eva.bizlog`，`BizLogArchiveProperties` 独立绑定 `eva.bizlog.archive`。默认 PostgreSQL 存储需核对 `LOG_BIZ`、`LOG_BIZ_ARCHIVE` 和 `LOG_ERROR`。归档默认开启，关闭业务采集不会关闭异常入库或归档 |
 | 缓存、上传、许可证 | `eva-cache`、`eva-file`、`eva-license` | `EvaCacheProperties`、`UploadProperties`、`LicenseProperties` 分别绑定 `eva.cache`、`eva.upload`、`eva.license`。文件实现仍按 `eva.file.type` 选择 |
 | 文件与字典缓存键 | `eva-file`、`eva-sys` | 分别使用 `UploadConstants`、`DictConstants` |
 
@@ -50,16 +50,18 @@
 
 1.2.1.5 起，`eva-core` 通过 `api` 传递 Boot BOM 管理的 `spring-boot-starter-aspectj`，不再引入 3.5.16 的 `spring-boot-starter-aop`。
 
-**核对基线为 Template 的 EVA 1.2.1.7。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
+**目标基线为 EVA 1.2.1.8。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
 
 | 可用范围 | EVA 模块 | 开发时怎么用 |
 | --- | --- | --- |
-| 编译期直接引入 | `eva-sys`、`eva-web-mybatis`、`eva-auth-session` 或 `eva-auth-jwt` | 默认选 Session，构建参数 `-PevaAuth=jwt` 选择 JWT。二选一，切换 Spring profile 不会替换协议 |
-| 编译期已传入 | `eva-core`、`eva-access`、`eva-web`、`eva-data-mybatis`、`eva-log`、`eva-auth-core` | 可用公共类、接口和注解。无需再声明一套 MyBatis、MVC、日志或认证依赖 |
-| 默认仅运行时 | `eva-account`、`eva-cache`、`eva-log-mybatis`、`eva-file` | 优先注入编译期接口。运行时有 Bean 不代表可以直接导入实现类 |
+| 编译期直接引入 | `eva-sys`、`eva-web`、`eva-auth-session` 或 `eva-auth-jwt` | 默认选 Session，构建参数 `-PevaAuth=jwt` 选择 JWT。二选一，切换 Spring profile 不会替换协议 |
+| 编译期已传入 | `eva-core`、`eva-access`、`eva-data-mybatis`、`eva-log`、`eva-auth-core` | 可用公共类、接口和注解。无需再声明一套 MyBatis、MVC、日志或认证依赖 |
+| 默认仅运行时 | `eva-account`、`eva-cache`、`eva-file` | 优先注入编译期接口。运行时有 Bean 不代表可以直接导入实现类 |
 | 按需装配 | `eva-websocket`、`eva-license`、独立的 `eva-license-server` | 模板默认未装配。先核对目标版本有无制品、配置、端点和部署条件 |
 
-新项目做算料、转换可从 `eva-core` 开始。需要数据库时选 `eva-data-mybatis` 并由宿主提供驱动。HTTP 服务按需选 `eva-web` 或 `eva-web-mybatis`。登录和系统管理单独选用，后台任务不必引入整套管理系统。Java 模块 `org.pkaq:eva-web` 与同名 PC 前端仓库用途不同。
+新项目做算料、转换可从 `eva-core` 开始。需要数据库时选 `eva-data-mybatis` 并由宿主提供驱动。普通文件日志用 Spring Boot 的 `logging.file.name`，无需引入数据库。1.2.1.8 起 `eva-web` 提供 CRUD 并传递 MyBatis 及 `eva-log`，宿主提供数据源和驱动。升级时移除 `eva-web-mybatis` 和 `eva-log-mybatis`，控制器与日志 Mapper 包名不变。登录和系统管理单独选用，后台任务不必引入整套管理系统。Java 模块 `org.pkaq:eva-web` 与同名 PC 前端仓库用途不同。
+
+当前源码使用 `spring-security-crypto` 的 `BCryptPasswordEncoder` 完成密码编码和校验，保留既有预处理步骤。提交给编码器的值按 UTF-8 计算，最多 72 字节。账号模型、Mapper 和创建服务使用 `org.pkaq.core.account` 下的 `entity`、`mapper`、`service`。许可校验在 `org.pkaq.license`，独立签发服务在 `org.pkaq.license.server`。以上包名变更尚未包含在 1.2.1.7。
 
 ## 按需求找现成实现
 
@@ -75,7 +77,7 @@
 | 审计字段、逻辑删除、并发编辑 | `StdEntity`、`MybatisMetaObjectHandler`、`MybatisPlusConfig` | 复用主键、租户、创建修改信息及 `revision` 等已有字段。核对实体注解和填充条件。自定义 SQL 单独验证逻辑删除、受影响行数、版本冲突与数据范围 |
 | 树、层级移动、树选择 | `StdTreeEntity`、`StdTreeMapper`、`StdTreeService`、`StdTreeCtrl`、`TreeHelper.buildTree`、`TreeSelectVo` | 参照 `OrganizationService` 和 `ModuleService`。只需组装展示树时直接使用树工具，移动节点另查父子路径及循环校验 |
 | 单据主从、明细 | `StdMultiEntity`、`StdLineEntity`、`StdMultiService`、`StdMultiCtrl` | 先核对主键、`mainId`、明细增删语义与事务。关系表和树节点不能直接当明细。已有 Active Record 模型可查 `StdActiveService`、`StdActiveCtrl` |
-| 业务错误与多语言 | `org.pkaq.core.exception.BizAssert`、`BizException`、`CommonCodes`、`SysCodes`、`I18NHelper` | 复用已有错误码及 `newException(...)`。只补业务错误和消息资源，避免散落字符串或吞掉框架异常 |
+| 业务错误与多语言 | `org.pkaq.core.exception.BizAssert`、`BizException`、`CommonCodes`、`SysCodes`、`I18NHelper` | 复用模块错误码，`code.newException(args...)` 直接抛错，`code.newException(cause, args...)` 保留服务端原因。旧版 `new BizException(code, value)` 的单值是响应数据。当前源码新增 `throw BizException.withArgs(code, value)` 插入文案、`throw BizException.withData(code, vo)` 返回可公开数据（1.2.1.7 未包含这两个工厂） |
 
 **订单列表示例**
 

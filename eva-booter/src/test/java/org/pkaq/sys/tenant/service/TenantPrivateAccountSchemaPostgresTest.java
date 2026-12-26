@@ -9,9 +9,9 @@ import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
-import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
@@ -74,7 +74,8 @@ class TenantPrivateAccountSchemaPostgresTest {
             assertEquals("tenant-admin", administrator.get("account"));
             assertEquals(organizationId, ((Number) administrator.get("dept_id")).longValue());
             assertEquals(9999, ((Number) administrator.get("frozen")).intValue());
-            assertTrue(BCryptUtils.checkpw("ChangeMe123!", administrator.get("password").toString()));
+            assertTrue(new BCryptPasswordEncoder().matches("ChangeMe123!",
+                    administrator.get("password").toString()));
         }
     }
 

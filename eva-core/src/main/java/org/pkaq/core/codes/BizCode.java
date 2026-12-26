@@ -1,5 +1,7 @@
 package org.pkaq.core.codes;
 
+import java.util.Locale;
+
 /**
  * 枚举基类
  *
@@ -29,12 +31,12 @@ public interface BizCode {
      * 组合业务域和错误标识，供语言资源查找。
      */
     default String getKey() {
-        String key = "%s.%s";
+        String prefix = getPrefix() + ".";
 
         // 枚举错误码使用枚举信息构造消息键
-        if (this instanceof Enum<?>) {
-            return key.formatted(getPrefix(), ((Enum<?>) this).name().toLowerCase());
+        if (this instanceof Enum<?> item) {
+            return prefix + item.name().toLowerCase(Locale.ROOT);
         }
-        return key.formatted(getPrefix(), getCode());
+        return prefix + getCode();
     }
 }

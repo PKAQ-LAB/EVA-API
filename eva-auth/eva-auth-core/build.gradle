@@ -5,14 +5,10 @@ if (project.file('../../publish.gradle').exists()) {
 project.description = 'EVA shared authorization, authentication contracts and adapters'
 
 dependencies {
-    // 认证公开契约保留 HTTP 与 Spring Security 类型，存储适配器只在内部使用。
+    // Web 已公开数据访问和日志组件，认证模块补充 Spring Security。
     api            project(':eva-components:eva-web'),
                    libs.security
 
     implementation project(':eva-components:eva-cache'),
-                   project(':eva-components:eva-data-mybatis'),
                    project(':eva-modules:eva-account')
-
-    // 独立使用认证时也能装配默认日志存储，无需引入系统管理。
-    runtimeOnly    project(':eva-components:eva-log-mybatis')
 }
