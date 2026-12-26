@@ -19,7 +19,7 @@
 
 ### 配置与模块归属
 
-以下为 EVA-API 当前源码，尚未发布。旧模板仍按下表的已发布版本开发。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
+以下归属适用于 EVA 1.2.1.3 和 1.2.1.5。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
 
 | 需要的能力 | 所属模块 | 配置或入口 |
 | --- | --- | --- |
@@ -32,14 +32,30 @@
 | 缓存、上传、许可证 | `eva-cache`、`eva-file`、`eva-license` | `EvaCacheProperties`、`UploadProperties`、`LicenseProperties` 分别绑定 `eva.cache`、`eva.upload`、`eva.license`。文件实现仍按 `eva.file.type` 选择 |
 | 文件与字典缓存键 | `eva-file`、`eva-sys` | 分别使用 `UploadConstants`、`DictConstants` |
 
+### 按模块装配国际化资源（自 1.2.1.5 起）
+
+`I18NInit` 先查宿主的 `spring.messages.basename`，再按模块名查已引入的资源，最后回退到 `i18n/core`。无需在启动模块逐条列举组件。自定义 `messageSource` 时，消息查找由宿主接管。1.2.1.3 仍沿用原配置。
+
+| 模块 | 资源基名 | 内容 |
+| --- | --- | --- |
+| `eva-core` | `i18n/core` | 通用响应、参数校验、基础异常 |
+| `eva-access` | `i18n/access` | 访问权限提示 |
+| `eva-auth-core` | `i18n/auth` | 登录、注册、账号及密码校验 |
+| `eva-log` | `i18n/log` | 日志模块及描述前缀，保留 `sys.operate.*` 旧键 |
+| `eva-sys` | `i18n/sys` | 用户、字典和租户管理 |
+
+新增组件有文案时，在所属模块的 `src/main/resources/META-INF/eva/message-bundles.properties` 中登记一行，例如 `eva-orders=i18n/orders`。模块名和资源路径应唯一。默认文案放在 `i18n/orders.properties`，有翻译时再添加语言文件。没有文案的模块无需登记。
+
 ### 模板已发布依赖
 
-**核对基线为 Template 的 EVA 1.2.0.5。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
+1.2.1.5 起，`eva-core` 通过 `api` 传递 Boot BOM 管理的 `spring-boot-starter-aspectj`，不再引入 3.5.16 的 `spring-boot-starter-aop`。
+
+**核对基线为 Template 的 EVA 1.2.1.5。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
 
 | 可用范围 | EVA 模块 | 开发时怎么用 |
 | --- | --- | --- |
 | 编译期直接引入 | `eva-sys`、`eva-web-mybatis`、`eva-auth-session` 或 `eva-auth-jwt` | 默认选 Session，构建参数 `-PevaAuth=jwt` 选择 JWT。二选一，切换 Spring profile 不会替换协议 |
-| 编译期已传入 | `eva-core`、`eva-web`、`eva-data-mybatis`、`eva-log`、`eva-auth-core` | 可用公共类、接口和注解。无需再声明一套 MyBatis、MVC、日志或认证依赖 |
+| 编译期已传入 | `eva-core`、`eva-access`、`eva-web`、`eva-data-mybatis`、`eva-log`、`eva-auth-core` | 可用公共类、接口和注解。无需再声明一套 MyBatis、MVC、日志或认证依赖 |
 | 默认仅运行时 | `eva-account`、`eva-cache`、`eva-log-mybatis`、`eva-file` | 优先注入编译期接口。运行时有 Bean 不代表可以直接导入实现类 |
 | 按需装配 | `eva-websocket`、`eva-license`、独立的 `eva-license-server` | 模板默认未装配。先核对目标版本有无制品、配置、端点和部署条件 |
 
@@ -81,7 +97,7 @@ return page.map(convert::toListVo);
 | 定时、队列、异步任务 | `UserContext.runWith(trustedUser, action)` | 仅在确有可信执行人时显式绑定，离开作用域后恢复。请求身份不会自动成为任意后台任务的执行人，不伪造管理员 |
 | 登录、会话恢复、轮换、退出 | 所选协议的 `WebSecurityConfig`、`LoginAuthenticationProvider`、`SessionCtrl` 或 `TokenCtrl` | 两端协议都先查 `GET /auth/session`。Session 轮换为 `POST /auth/rotate`，JWT 刷新查 `POST /auth/getAlpha`。复用既有客户端流程，不在业务页自行存令牌或重放写请求 |
 | 账号创建、注册、档案 | `org.pkaq.core.account.IAccountCreation`、`AccountCreationCommand`，认证 SPI 的 `IAccountQuery`、`IAccountProfileQuery`、`IAccountRegistration` | 账号凭据、档案和角色分开处理。需要完整用户管理时查 `UserService`。注册默认关闭，先核对 standalone 与认证开关，不直接写账号表 |
-| 管理员和特定能力 | `UserContext.isAdmin()`、`hasCapability(...)`、`PlatformCapabilities` | 按操作所需能力检查，不靠用户名、固定 ID 或前端标记。模板 1.2.0.5 没有本体新版的 `isPlatformAdmin()` 和 `isTenantAdmin()`，不可直接复制新版调用 |
+| 管理员和特定能力 | `UserContext.isAdmin()`、`hasCapability(...)`、`PlatformCapabilities` | 按操作所需能力检查，不靠用户名、固定 ID 或前端标记。平台管理使用 `isPlatformAdmin()`，租户管理使用 `isTenantAdmin()`，两者不可互相替代 |
 | 菜单、按钮、接口授权 | `AuthorizedMenuService.fetchCurrentMenus()`、`RoleService.fetchResource` / `grantResource`、`ResourceAuthorizationService`、`IResourcePermissionQuery` | 菜单用于导航，操作键用于展示，服务端还要核对 HTTP 方法与路径。若新增、编辑共用保存接口，单独验证两种操作互相拒绝。不要假定旧制品具备本体最新的保存动作校验 |
 | 数据范围、岗位准入 | `IPermissionSnapshotQuery`、`MybatisPlusDataPermissionHandler`、`@PostScopeRead`、`PostScopeDataPermissionInterceptor` | 资源授权与数据范围独立。岗位只读入口按方法显式登记。验证本人、跨部门、无范围、列表总数与详情，不能用前端隐藏按钮代替后端检查 |
 | 分租户路由、平台访问租户 | `org.pkaq.core.mybatis.tenant` 下的 `@TenantSchema`、`CoreSchemaExecutor`、`TargetTenantExecutor` | 按业务私库、平台核心库、授权目标租户选择入口。由框架解析可信 schema，禁止拼接客户端传入的库名。验证同号跨租户、冻结和撤权 |
@@ -114,7 +130,7 @@ return page.map(convert::toListVo);
 | 附件、头像、缩略图 | 注入 `org.pkaq.core.upload.provider.FileProvider`，`FileUploadCtrl` 仅作运行时路由参考 | 模板 `eva.upload.type=ng`。先查 `POST /upload/file`、`upload`、`storage`、`storageWithThumbnail` 和临时文件清理。业务仍负责附件关联和下载权限 |
 | 缓存与 Redis | Spring Cache、`CacheManager`、`RedisConfiguration`、`eva.cache.config` | 先查已有缓存名称、TTL、序列化和失效事件。业务键考虑租户隔离。不要重复创建连接工厂。直接使用 `RedisUtil` 或 `SequenceGenerator` 前先核对编译依赖 |
 | 防重复提交 | `org.pkaq.core.annotation.NoRepeatSubmit`、`NoRepeatSubmitAdvice`、`IIdempotencyStore` | 需启用 `eva.norepeat-check` 并核对 `eva.norepeat-ttl`。模板默认关闭。短时去重不能保证订单、支付等业务只执行一次 |
-| 操作审计 | `org.pkaq.core.log.annotation.BizLog`、`BizLogCodes`、`BizLogAdvice`、`BusinessLogRepository` | 使用 `@BizLog`，当前源码的采集配置为 `BizLogProperties`。核对 `eva.bizlog.enabled`、归档配置和脱敏。已有 `BizLogCtrl` 提供查询，不重复插入一条操作日志 |
+| 操作审计 | `org.pkaq.core.log.annotation.BizLog`、`BizLogCodes`、`BizLogAdvice`、`BusinessLogRepository` | 使用 `@BizLog`，日志采集配置为 `BizLogProperties`。核对 `eva.bizlog.enabled`、归档配置和脱敏。已有 `BizLogCtrl` 提供查询，不重复插入一条操作日志 |
 | 异常与错误追踪 | `ErrorFingerprint`、`LogSanitizer`、`ErrorIncidentRepository`、`ErrorCtrl` | 复用异常处理、指纹、脱敏和错误查询。不要记录密码、密钥、令牌或完整敏感请求 |
 | 请求来源、客户端信息 | `org.pkaq.web.core.client.ClientInfoResolver`、`ClientInfo` | 查 `resolve(request)` 和 `eva.client-info.trusted-proxies`。不要直接信任客户端提供的转发头 |
 | 文本、集合和日期 | `org.pkaq.core.util` 下的 `StrUtils.isBlank`、`defaultIfBlank`、`CollUtils.isEmpty`、`DateUtils.parseDate`、`DatePatterns` | 核对空值、日期类型、格式和时区。不要给每个模块各写一套通用工具 |
@@ -122,7 +138,7 @@ return page.map(convert::toListVo);
 | 枚举与数据库类型 | `BaseEnum`、`UniversalEnumTypeHandler` | 先核对枚举值、表字段类型和处理器注册。与业务可维护的字典分开处理 |
 | 接口文档与观测 | Springdoc、Knife4j、Actuator、Prometheus | 先看宿主依赖、环境开关与访问范围。开发文档入口查 `/doc.html`，不要默认向外部公开管理端点 |
 
-**JSON 迁移边界（EVA 当前源码，尚未发布）**
+**JSON 迁移边界（EVA 1.2.1.3）**
 
 - `JsonUtil`、Web 和 Redis 业务值使用 Jackson 3。调用 `parse`、`readTree` 的项目若直接引用 `TypeReference`、`JsonParser` 或 `JsonNode`，请迁移到 `tools.jackson` 并重新编译。通用注解如 `@JsonFormat` 仍在 `com.fasterxml.jackson.annotation`。
 - `LocalDateTime` 默认输出 `yyyy-MM-dd HH:mm:ss`，精度到秒。读取时兼容原有带 `T` 和小数秒的 ISO 文本。字段有专用格式时使用 `@JsonFormat`。旧应用默认无法解析新格式，混合版本部署前需验证共享数据的读取兼容性。
@@ -131,7 +147,7 @@ return page.map(convert::toListVo);
 
 **上传业务附件示例**
 
-先核对 `eva.upload.temp-path`、`storage-path`、`allow-suffix-name`。临时上传后保存响应里的 `data.pname`，业务确认时转正式存储，并验证失败清理。1.2.0.5 的 `NgFileUtil.storage` 会移动文件但返回 `null`，`downLoad` 为空实现。需要下载时先查宿主已有的受控下载路径，并验收未授权访问被拒绝。
+先核对 `eva.upload.temp-path`、`storage-path`、`allow-suffix-name`。临时上传后保存响应里的 `data.pname`，业务确认时转正式存储，并验证失败清理。1.2.1.3 的 `NgFileUtil.storage` 会移动文件但返回 `null`，`downLoad` 为空实现。需要下载时先查宿主已有的受控下载路径，并验收未授权访问被拒绝。
 
 ## 涉及客户端时先查哪里
 

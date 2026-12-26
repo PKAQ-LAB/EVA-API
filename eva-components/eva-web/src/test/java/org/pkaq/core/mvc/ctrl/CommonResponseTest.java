@@ -36,7 +36,7 @@ class CommonResponseTest {
     @Test
     void localizesActionsWithoutLosingData() {
         var source = new ResourceBundleMessageSource();
-        source.setBasename("i18n/SYSI18N");
+        source.setBasename("i18n/core");
         source.setDefaultEncoding(StandardCharsets.UTF_8.name());
         var advice = new CommonResponseAdvice(new I18NHelper(source));
         var actions = List.of(CommonCodes.OPERATE_SUCCESS, CommonCodes.SAVE_SUCCESS, CommonCodes.EDIT_SUCCESS,

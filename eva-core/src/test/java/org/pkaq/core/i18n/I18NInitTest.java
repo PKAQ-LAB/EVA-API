@@ -3,9 +3,12 @@ package org.pkaq.core.i18n;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.context.MessageSourceProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.context.support.StaticMessageSource;
 
 import java.io.IOException;
 import java.net.URL;
@@ -45,5 +48,43 @@ class I18NInitTest {
                                 .isEqualTo("ID参数不允许为空");
                     });
         }
+    }
+
+    /**
+     * 验证独立任务无需显式配置资源文件。
+     * 仅引入 Core 时自动装配通用文案，认证、权限、审计及系统管理资源均不可见。
+     */
+    @Test
+    void loadsOnlyCoreMessages() {
+        new ApplicationContextRunner().withUserConfiguration(Worker.class).run(context -> {
+            assertThat(context).hasSingleBean(ResourceBundleMessageSource.class);
+            assertThat(context.getMessage("common.query_success", null, Locale.US)).isEqualTo("Query successful");
+            assertThat(context.getMessage("common.code.required", null, Locale.CHINA)).isEqualTo("编码不允许为空");
+
+            // 缺少对应组件时不得暴露该组件的业务文案
+            for (String key : new String[]{"0x000-00025", "limited_user", "sys.operate.description",
+                    "sys.dict.code.empty"}) {
+                assertThat(context.getMessage(key, null, null, Locale.CHINA)).isNull();
+            }
+        });
+    }
+
+    /**
+     * 验证宿主可自行提供完整的消息源。
+     * 已存在标准名称的消息源时，框架不替换或重复注册。
+     */
+    @Test
+    void keepsHostMessageSource() {
+        var custom = new StaticMessageSource();
+        new ApplicationContextRunner().withUserConfiguration(Worker.class)
+                .withBean("messageSource", StaticMessageSource.class, () -> custom)
+                .run(context -> assertThat(context.getBean("messageSource")).isSameAs(custom));
+    }
+
+    /**
+     * 模拟不扫描 EVA 包、仅使用自动配置的独立任务。
+     */
+    @EnableAutoConfiguration
+    static class Worker {
     }
 }

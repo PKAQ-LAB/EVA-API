@@ -24,9 +24,17 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
 
+### 1.2.1.5 国际化资源与 AOP 依赖
+
+`eva-core` 通过 `api` 传递由 Spring Boot 4.2.1 管理的 `spring-boot-starter-aspectj`。下游无需重复引入旧的 `spring-boot-starter-aop`。
+
+应用只需在 `spring.messages.basename` 中填写自己的资源名，使用默认的 `messages.properties` 时可以省略。EVA 先读取应用文案，再按模块名读取已引入组件的文案，最后查找 `i18n/core`。应用自行提供名为 `messageSource` 的 Bean 时，由应用管理消息源。
+
+升级后可以从配置中移除仅为 EVA 填写的 `i18n/i18n` 和 `i18n/sys`。若业务项目在这些路径下有自定义文案，请保留对应配置。直接加载旧 `i18n/SYSI18N` 的代码改为注入 `MessageSource`。
+
 ### 1.2.1.3 模块拆分与配置迁移
 
-以下拆分尚未发布。升级时统一所有 EVA 制品版本并重新编译，原有 YAML 键保持不变。
+EVA `1.2.1.3` 已发布到 Nexus。升级时统一所有 EVA 制品版本并重新编译，原有 YAML 键保持不变。
 
 - `eva-web` 和 `eva-data-mybatis` 已公开传递 `eva-access`。只使用 Core 的任务如需绑定执行人，请直接依赖 `eva-access`。
 - `EvaConfig` 保留运行模式、租户与权限策略。读取会话、注册、OpenAPI 或 Cookie 时注入 `AuthConfig`。其他配置按[能力清单](docs/EVA_CAPABILITIES.md#配置与模块归属)选择。

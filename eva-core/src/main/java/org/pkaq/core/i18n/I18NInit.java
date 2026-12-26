@@ -1,43 +1,47 @@
 package org.pkaq.core.i18n;
 
-
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.SearchStrategy;
+import org.springframework.boot.autoconfigure.context.MessageSourceAutoConfiguration;
 import org.springframework.boot.autoconfigure.context.MessageSourceProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.core.io.support.PropertiesLoaderUtils;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.io.IOException;
+import java.util.LinkedHashSet;
+import java.util.Properties;
 
 /**
- * i18n配置项，内置SYSI18N为系统默认的内置国际化文件
- *
- * @author PKAQ
+ * 汇总宿主和已引入组件的国际化资源，使用 Core 通用文案兜底。
  */
-@Configuration
+@AutoConfiguration(before = MessageSourceAutoConfiguration.class)
 @EnableConfigurationProperties(MessageSourceProperties.class)
 public class I18NInit {
+    // 每个组件仅声明自己的模块名与消息资源路径
+    private static final String MODULE_BUNDLES = "META-INF/eva/message-bundles.properties";
+
     /**
-     * 消息来源。
-     * 按配置的资源位置加载对应语言的消息。
+     * 装配应用统一的消息源。
+     * 优先解析宿主配置，再按模块名依次查找组件资源，最后回退到通用文案。
      */
     @Bean
-    public MessageSource messageSource(MessageSourceProperties messageSourceProperties) {
-        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
-        messageSource.setDefaultEncoding(messageSourceProperties.getEncoding().name());
+    @ConditionalOnMissingBean(name = "messageSource", search = SearchStrategy.CURRENT)
+    public ResourceBundleMessageSource messageSource(MessageSourceProperties properties, ResourceLoader loader)
+            throws IOException {
+        Properties modules = PropertiesLoaderUtils.loadAllProperties(MODULE_BUNDLES, loader.getClassLoader());
+        var basenames = new LinkedHashSet<>(properties.getBasename());
+        modules.stringPropertyNames().stream().sorted().map(modules::getProperty).forEach(basenames::add);
+        basenames.add("i18n/core");
 
-        // 复制宿主配置，避免修改与自动配置共享的消息资源列表。
-        List<String> baseNames = new ArrayList<>(messageSourceProperties.getBasename());
-
-        // 应用文案优先，内置消息作为回退。
-        baseNames.add("i18n/SYSI18N");
-
-        // 设置更新后的 basename 列表
-        messageSource.setBasenames(baseNames.toArray(new String[0]));
-        messageSource.setUseCodeAsDefaultMessage(messageSourceProperties.isUseCodeAsDefaultMessage());
-        return messageSource;
+        ResourceBundleMessageSource source = new ResourceBundleMessageSource();
+        source.setBasenames(basenames.toArray(String[]::new));
+        source.setDefaultEncoding(properties.getEncoding().name());
+        source.setFallbackToSystemLocale(properties.isFallbackToSystemLocale());
+        source.setUseCodeAsDefaultMessage(properties.isUseCodeAsDefaultMessage());
+        return source;
     }
-
 }
