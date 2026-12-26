@@ -1,12 +1,12 @@
 package org.pkaq.core.log.util;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.node.StringNode;
 
 import java.util.regex.Pattern;
 
@@ -17,8 +17,9 @@ import java.util.regex.Pattern;
  */
 public final class LogSanitizer {
     private static final String MASK = "******";
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
     private static final int MAX_JSON_DEPTH = 32;
     private static final Pattern SECRET_FIELD_PATTERN = Pattern.compile(
             "(?i)(?:password|passwd|pwd|token|authorization|cookie|secret|api[-_]?key)"
@@ -81,7 +82,7 @@ public final class LogSanitizer {
         if (trimmed.startsWith("{") || trimmed.startsWith("[") || trimmed.startsWith("\"")) {
             try {
                 return sanitizeJson(JSON_MAPPER.readTree(value), depth).toString();
-            } catch (JsonProcessingException ignored) {
+            } catch (JacksonException ignored) {
                 // 无法完整解析的结构化文本整体隐藏，不尝试用正则猜测凭据值的边界。
             }
         }
@@ -103,13 +104,13 @@ public final class LogSanitizer {
     private static JsonNode sanitizeJson(JsonNode node, int depth) {
         // 超过嵌套上限时停止展开敏感负载
         if (depth >= MAX_JSON_DEPTH) {
-            return TextNode.valueOf(MASK);
+            return StringNode.valueOf(MASK);
         }
 
         // 按对象属性名识别敏感字段并递归处理其余内容
         if (node instanceof ObjectNode object) {
             object.properties().forEach(entry -> object.set(entry.getKey(), isSecretField(entry.getKey())
-                    ? TextNode.valueOf(MASK) : sanitizeJson(entry.getValue(), depth + 1)));
+                    ? StringNode.valueOf(MASK) : sanitizeJson(entry.getValue(), depth + 1)));
         }
         // 数组保留先后顺序并分别处理各元素
         else if (node instanceof ArrayNode array) {
@@ -119,8 +120,8 @@ public final class LogSanitizer {
             }
         }
         // 文本节点还需检查内部嵌套的敏感内容
-        else if (node.isTextual()) {
-            return TextNode.valueOf(sanitizeContent(node.textValue(), depth + 1));
+        else if (node.isString()) {
+            return StringNode.valueOf(sanitizeContent(node.stringValue(), depth + 1));
         }
         return node;
     }

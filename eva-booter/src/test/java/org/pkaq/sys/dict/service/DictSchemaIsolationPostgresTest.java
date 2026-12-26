@@ -6,7 +6,6 @@ import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.core.toolkit.GlobalConfigUtils;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.DataPermissionInterceptor;
-import com.fasterxml.jackson.core.JsonFactory;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.apache.ibatis.mapping.Environment;
 import org.junit.jupiter.api.Test;
@@ -46,6 +45,7 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
 import java.io.StringWriter;
@@ -564,7 +564,7 @@ public class DictSchemaIsolationPostgresTest {
     private static String translate(String value) {
         try {
             StringWriter output = new StringWriter();
-            try (var generator = new JsonFactory().createGenerator(output)) {
+            try (var generator = JsonMapper.shared().createGenerator(output)) {
                 new JacksonCodeSerializer("BUS_CODE").serialize(value, generator, null);
             }
             return output.toString();

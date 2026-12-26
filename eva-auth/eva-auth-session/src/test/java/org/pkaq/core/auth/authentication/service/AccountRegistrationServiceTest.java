@@ -1,6 +1,5 @@
 package org.pkaq.core.auth.authentication.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.account.AccountCreationException;
 import org.pkaq.core.auth.authentication.bo.RegistrationBo;
@@ -9,6 +8,7 @@ import org.pkaq.core.auth.spi.IAccountRegistration;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.properties.EvaConfig;
 import org.springframework.util.DigestUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 
@@ -113,7 +113,7 @@ class AccountRegistrationServiceTest {
 
     @Test
     void passwordIsWriteOnlyAndUnknownAuthorityFieldsAreRejected() throws Exception {
-        ObjectMapper mapper = new ObjectMapper();
+        JsonMapper mapper = JsonMapper.shared();
         RegistrationBo request = mapper.readValue(
                 "{\"account\":\"demo\",\"password\":\"Password123\",\"nickName\":\"昵称\"}", RegistrationBo.class);
         assertEquals("Password123", request.getPassword());

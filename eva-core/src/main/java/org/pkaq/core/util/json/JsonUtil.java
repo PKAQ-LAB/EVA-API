@@ -1,16 +1,15 @@
 package org.pkaq.core.util.json;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.exception.Exceptions;
 import org.pkaq.core.util.StrUtils;
 import org.pkaq.core.util.StringPool;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -78,7 +77,7 @@ public class JsonUtil {
     public static byte[] toJsonAsBytes(Object object) {
         try {
             return objectMapper.writeValueAsBytes(object);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -114,7 +113,7 @@ public class JsonUtil {
     public static <T> T parse(String content, TypeReference<T> typeReference) {
         try {
             return objectMapper.readValue(content, typeReference);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -132,7 +131,7 @@ public class JsonUtil {
     public static <T> T parse(byte[] bytes, Class<T> valueType) {
         try {
             return objectMapper.readValue(bytes, valueType);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -151,7 +150,7 @@ public class JsonUtil {
     public static <T> T parse(byte[] bytes, TypeReference<T> typeReference) {
         try {
             return objectMapper.readValue(bytes, typeReference);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -169,7 +168,7 @@ public class JsonUtil {
     public static <T> T parse(InputStream in, Class<T> valueType) {
         try {
             return objectMapper.readValue(in, valueType);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -187,7 +186,7 @@ public class JsonUtil {
     public static <T> T parse(InputStream in, TypeReference<T> typeReference) {
         try {
             return objectMapper.readValue(in, typeReference);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -219,7 +218,7 @@ public class JsonUtil {
                 result.add(toPojo(map, valueTypeRef));
             }
             return result;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
         return null;
@@ -232,7 +231,7 @@ public class JsonUtil {
     public static Map<String, Object> toMap(String content) {
         try {
             return objectMapper.readValue(content, Map.class);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
         return null;
@@ -253,7 +252,7 @@ public class JsonUtil {
                 result.put(entry.getKey(), toPojo(entry.getValue(), valueTypeRef));
             }
             return result;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
         }
         return null;
@@ -277,7 +276,7 @@ public class JsonUtil {
     public static JsonNode readTree(String jsonString) {
         try {
             return objectMapper.readTree(jsonString);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -293,7 +292,7 @@ public class JsonUtil {
     public static JsonNode readTree(InputStream in) {
         try {
             return objectMapper.readTree(in);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -309,7 +308,7 @@ public class JsonUtil {
     public static JsonNode readTree(byte[] content) {
         try {
             return objectMapper.readTree(content);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }
@@ -325,7 +324,7 @@ public class JsonUtil {
     public static JsonNode readTree(JsonParser jsonParser) {
         try {
             return objectMapper.readTree(jsonParser);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error(e.getMessage(), e);
             throw Exceptions.unchecked(e);
         }

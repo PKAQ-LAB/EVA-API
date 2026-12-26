@@ -3,9 +3,8 @@ package org.pkaq.sys.dict.service;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
-import org.apache.ibatis.builder.MapperBuilderAssistant;
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +30,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.ConnectionHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -332,7 +332,11 @@ class DictBusinessAccessTest {
 
     @Test
     void falseBooleansRemainNativeAndExplicitUnderNonDefaultSerialization() throws Exception {
-        ObjectMapper json = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_DEFAULT);
+        JsonMapper json = JsonMapper.builder()
+                .changeDefaultPropertyInclusion(inclusion -> inclusion
+                        .withValueInclusion(JsonInclude.Include.NON_DEFAULT)
+                        .withContentInclusion(JsonInclude.Include.NON_DEFAULT))
+                .build();
         DictViewVo row = new DictViewVo();
         row.setCategory("BUSINESS");
         row.setReadOnly(false);

@@ -1,9 +1,9 @@
 package org.pkaq.test;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.sql.DataSource;
 import java.nio.file.Files;
@@ -31,9 +31,10 @@ import java.util.UUID;
  */
 public final class PostgresInstanceEvidence {
     private static final String VERSION = "eva-pg-jdbc-v1";
-    private static final ObjectMapper JSON = new ObjectMapper()
-            .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+            .build();
     private static final Map<String, String> LABELS = Map.ofEntries(
             Map.entry("menu-scope", "org.pkaq.sys.module.AuthorizedMenuPostgresTest"),
             Map.entry("menu-state", "org.pkaq.sys.module.AuthorizedMenuPostgresTest"),
@@ -172,7 +173,7 @@ public final class PostgresInstanceEvidence {
         byte[] bytes = Files.readAllBytes(file);
         JsonNode seals = JSON.readTree(run.resolve("sealed-control-files.json").toFile());
         String digest = HexFormat.of().withUpperCase().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        require(digest.equals(seals.path("pg/jdbc-context.json").asText()), "证据上下文未封存");
+        require(digest.equals(seals.path("pg/jdbc-context.json").asString()), "证据上下文未封存");
         JsonNode context = JSON.readTree(bytes);
         require(keys(context).equals(Set.of("version", "nonce", "runRoot", "evidenceDirectory", "expectedLabels")),
                 "证据上下文字段不符");
@@ -241,14 +242,12 @@ public final class PostgresInstanceEvidence {
 
     private static Set<String> keys(JsonNode node) {
         require(null != node && node.isObject(), "证据必须为对象");
-        Set<String> result = new HashSet<>();
-        node.fieldNames().forEachRemaining(result::add);
-        return result;
+        return new HashSet<>(node.propertyNames());
     }
 
     private static String text(JsonNode node, String key) {
-        require(node.path(key).isTextual() && !node.path(key).textValue().isBlank(), "证据字符串字段不符");
-        return node.path(key).textValue();
+        require(node.path(key).isString() && !node.path(key).stringValue().isBlank(), "证据字符串字段不符");
+        return node.path(key).stringValue();
     }
 
     private static String property(String name) {

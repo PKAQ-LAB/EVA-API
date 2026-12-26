@@ -16,6 +16,7 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.sys.module.bo.ModuleFrozenBo;
+import org.pkaq.sys.module.bo.ModuleResourcesBo;
 import org.pkaq.sys.module.bo.ModuleSortBo;
 import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.entity.ModuleEntity;
@@ -29,6 +30,7 @@ import org.pkaq.sys.role.mapper.RoleResourceMapper;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Set;
@@ -94,8 +96,7 @@ class ModuleServiceTest {
             old.setMainId(7L);
             old.setActionKey("read");
             when(resourceMapper.selectList(any())).thenReturn(List.of(old));
-            var bo = new com.fasterxml.jackson.databind.ObjectMapper().readValue(json,
-                    org.pkaq.sys.module.bo.ModuleResourcesBo.class);
+            var bo = JsonMapper.shared().readValue(json, ModuleResourcesBo.class);
             ReflectionTestUtils.invokeMethod(service, "handleResources", 7L, List.of(bo));
             ArgumentCaptor<ModuleResources> saved = ArgumentCaptor.forClass(ModuleResources.class);
             verify(resourceMapper).updateById(saved.capture());

@@ -3,6 +3,7 @@ package org.pkaq.core.cache.config;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.util.json.JavaTimeModule;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
@@ -17,6 +18,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -30,6 +32,10 @@ import java.util.Map;
 @Configuration
 @RequiredArgsConstructor
 public class RedisConfiguration {
+
+    // 缓存只共享日期时间规则，保留会话计数器和 Redis 脚本需要的数值类型。
+    private static final JacksonJsonRedisSerializer<Object> VALUE_SERIALIZER = new JacksonJsonRedisSerializer<>(
+            JsonMapper.builder().addModule(new JavaTimeModule()).build(), Object.class);
 
     // EVA 应用配置
     private final EvaConfig evaConfig;
@@ -51,7 +57,7 @@ public class RedisConfiguration {
         //key序列化
         redisTemplate.setKeySerializer(new StringRedisSerializer());
         //value序列化
-        redisTemplate.setValueSerializer(new JacksonJsonRedisSerializer<>(Object.class));
+        redisTemplate.setValueSerializer(VALUE_SERIALIZER);
 
         redisTemplate.afterPropertiesSet();
         return redisTemplate;
@@ -73,9 +79,9 @@ public class RedisConfiguration {
         RedisSerializationContext<String, Object> serializationContext =
                 RedisSerializationContext.<String, Object>newSerializationContext()
                         .key(stringSerializer)
-                        .value(new JacksonJsonRedisSerializer<>(Object.class))
+                        .value(VALUE_SERIALIZER)
                         .hashKey(stringSerializer)
-                        .hashValue(new JacksonJsonRedisSerializer<>(Object.class))
+                        .hashValue(VALUE_SERIALIZER)
                         .build();
 
         return new ReactiveRedisTemplate<>(factory, serializationContext);
@@ -125,7 +131,7 @@ public class RedisConfiguration {
                 //设置key序列化器
                 .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(new StringRedisSerializer()))
                 //设置value序列化器
-                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer((new JacksonJsonRedisSerializer<>(Object.class))));
+                .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(VALUE_SERIALIZER));
 
         log.debug("自定义RedisCacheManager加载完成");
 

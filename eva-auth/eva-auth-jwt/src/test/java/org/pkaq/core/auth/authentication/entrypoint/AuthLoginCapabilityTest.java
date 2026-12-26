@@ -1,8 +1,6 @@
 package org.pkaq.core.auth.authentication.entrypoint;
 
 import org.pkaq.core.properties.Jwt;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.authentication.domain.JwtUserDetail;
@@ -18,6 +16,8 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -72,19 +72,19 @@ class AuthLoginCapabilityTest {
                 handler.onAuthenticationSuccess(request, response, authentication);
                 verify(audit).saveSuccess(eq(request), eq(0L), eq(9L), eq("synthetic-login"),
                         anyString(), eq("档案姓名"));
-                JsonNode json = new ObjectMapper().readTree(response.getContentAsString());
+                JsonNode json = JsonMapper.shared().readTree(response.getContentAsString());
                 assertTrue(json.path("success").booleanValue());
                 assertTrue(json.path("resourcePermissionEnabled").isBoolean());
                 assertEquals(enabled, json.path("resourcePermissionEnabled").booleanValue());
                 assertTrue(json.path("dataPermissionEnabled").isBoolean());
                 assertEquals(dataEnabled, json.path("dataPermissionEnabled").booleanValue());
-                assertEquals("0000", json.path("code").textValue());
+                assertEquals("0000", json.path("code").stringValue());
                 assertTrue(json.path("data").isObject());
                 assertFalse(json.path("data").hasNonNull("access_token"));
                 assertTrue(response.getCookie("access_token").isHttpOnly());
                 assertFalse(json.path("data").hasNonNull("refresh_token"));
                 assertTrue(response.getCookie("refresh_token").isHttpOnly());
-                assertEquals("synthetic-login", json.path("data").path("user_info").path("account").textValue());
+                assertEquals("synthetic-login", json.path("data").path("user_info").path("account").stringValue());
                 assertFalse(json.path("data").has("resourcePermissionEnabled"));
                 assertFalse(json.has("mtype"));
                 assertFalse(json.has("args"));
@@ -97,7 +97,7 @@ class AuthLoginCapabilityTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         new UrlAuthenticationFailureHandler(mock(ILoginAudit.class)).onAuthenticationFailure(
                 new MockHttpServletRequest(), response, new BadCredentialsException("合成登录失败"));
-        JsonNode json = new ObjectMapper().readTree(response.getContentAsString());
+        JsonNode json = JsonMapper.shared().readTree(response.getContentAsString());
         assertFalse(json.path("success").booleanValue());
         assertFalse(json.has("resourcePermissionEnabled"));
         assertFalse(json.has("dataPermissionEnabled"));
@@ -120,7 +120,10 @@ class AuthLoginCapabilityTest {
         assertSame(original.getMtype(), snapshot.getMtype());
         assertSame(args, snapshot.getArgs());
         assertSame(original.getData(), snapshot.getData());
-        ObjectMapper mapper = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_DEFAULT);
+        JsonMapper mapper = JsonMapper.builder()
+                .changeDefaultPropertyInclusion(inclusion -> JsonInclude.Value.construct(
+                        JsonInclude.Include.NON_DEFAULT, JsonInclude.Include.NON_DEFAULT))
+                .build();
         JsonNode json = mapper.readTree(mapper.writeValueAsString(snapshot));
         assertTrue(json.path("resourcePermissionEnabled").isBoolean());
         assertFalse(json.path("resourcePermissionEnabled").booleanValue());

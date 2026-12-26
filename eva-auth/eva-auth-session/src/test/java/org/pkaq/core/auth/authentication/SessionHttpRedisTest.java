@@ -1,6 +1,5 @@
 package org.pkaq.core.auth.authentication;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -27,6 +26,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.List;
@@ -91,7 +91,8 @@ class SessionHttpRedisTest {
                             .content("{\"account\":\"test\",\"password\":\"fixture\"}"))
                     .andExpect(status().isOk()).andExpect(cookie().doesNotExist("eva_session"))
                     .andExpect(jsonPath("$.data.session_token").isString()).andReturn().getResponse();
-            var secret = new ObjectMapper().readTree(nativeReply.getContentAsString()).at("/data/session_token").asText();
+            var secret = JsonMapper.shared().readTree(nativeReply.getContentAsString())
+                    .at("/data/session_token").asString();
             mvc.perform(get("/auth/session").cookie(new Cookie("eva_session", secret))).andExpect(status().isUnauthorized());
             // 旧凭据不可续期、切换渠道或注销已有的新会话。
             mvc.perform(post("/auth/rotate").cookie(browser).header("X-EVA-Request", "1"))

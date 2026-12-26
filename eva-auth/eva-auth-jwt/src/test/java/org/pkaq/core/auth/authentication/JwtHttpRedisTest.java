@@ -2,8 +2,6 @@ package org.pkaq.core.auth.authentication;
 
 import org.pkaq.core.properties.Jwt;
 import org.pkaq.core.auth.config.JwtAccessProperties;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -55,6 +53,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -78,7 +78,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  */
 @EnabledIfEnvironmentVariable(named = "EVA_TEST_REDIS_PORT", matches = "[0-9]+")
 class JwtHttpRedisTest {
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final JsonMapper JSON = JsonMapper.shared();
     private static final String ACCOUNT = "jwt-http-fixture";
     private static final String LOGIN = "{\"account\":\"jwt-http-fixture\",\"password\":\"fixture-password\"}";
 
@@ -188,13 +188,13 @@ class JwtHttpRedisTest {
 
     private String token(MockHttpServletResponse reply, String field) throws Exception {
         JsonNode value = json(reply).path("data").path(field);
-        assertTrue(value.isTextual() && !value.textValue().isBlank());
-        return value.textValue();
+        assertTrue(value.isString() && !value.stringValue().isBlank());
+        return value.stringValue();
     }
 
     private void assertAccount(MockHttpServletResponse reply) throws Exception {
         assertEquals(200, reply.getStatus());
-        assertEquals(ACCOUNT, json(reply).at("/data/user_info/account").asText());
+        assertEquals(ACCOUNT, json(reply).at("/data/user_info/account").asString());
     }
 
     @Configuration

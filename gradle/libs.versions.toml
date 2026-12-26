@@ -62,7 +62,6 @@ truelicense = { module = "de.schlichtherle.truelicense:truelicense-core", versio
 # 验证
 validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 json = { module = "org.springframework.boot:spring-boot-starter-json" }
-jackson2-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310" }
 
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 

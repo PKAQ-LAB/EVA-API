@@ -1,7 +1,5 @@
 package org.pkaq.sys.user.ctrl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.advice.CommonResponseAdvice;
 import org.pkaq.core.i18n.I18NHelper;
@@ -19,6 +17,8 @@ import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -59,12 +59,12 @@ class AuthMenuCapabilityTest {
             assertEquals(enabled, json.path("resourcePermissionEnabled").booleanValue());
             assertTrue(json.path("data").isArray());
             assertEquals(1, json.path("data").size());
-            assertEquals("/sys/organization", json.path("data").path(0).path("routeUrl").textValue());
+            assertEquals("/sys/organization", json.path("data").path(0).path("routeUrl").stringValue());
             JsonNode grant = json.path("data").path(0).path("resources").path(0);
-            assertTrue(grant.isTextual());
-            assertEquals("update", grant.textValue());
-            assertEquals("0000", json.path("code").textValue());
-            assertEquals("合成响应消息", json.path("message").textValue());
+            assertTrue(grant.isString());
+            assertEquals("update", grant.stringValue());
+            assertEquals("0000", json.path("code").stringValue());
+            assertEquals("合成响应消息", json.path("message").stringValue());
             assertFalse(json.path("data").path(0).has("resourcePermissionEnabled"));
         }
     }
@@ -98,6 +98,6 @@ class AuthMenuCapabilityTest {
                 new ServletServerHttpResponse(output));
         assertSame(body, advised);
         ResponseUtil.write(output, (Response<?>) advised);
-        return new ObjectMapper().readTree(output.getContentAsString());
+        return JsonMapper.shared().readTree(output.getContentAsString());
     }
 }

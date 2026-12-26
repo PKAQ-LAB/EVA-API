@@ -18,6 +18,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.core.type.TypeReference;
 
 import java.io.IOException;
 import java.util.List;
@@ -89,7 +90,7 @@ public class LoginRequestFilter extends UsernamePasswordAuthenticationFilter {
         } catch (IOException e) {
             throw new BadCredentialsException("登录请求无法读取", e);
         }
-        Map<String, String> param = JsonUtil.parse(params, new com.fasterxml.jackson.core.type.TypeReference<>() { });
+        Map<String, String> param = JsonUtil.parse(params, new TypeReference<>() { });
 
         // 无法解析登录参数时拒绝认证
         if (param == null) {
