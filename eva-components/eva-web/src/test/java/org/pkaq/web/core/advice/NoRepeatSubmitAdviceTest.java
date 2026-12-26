@@ -5,12 +5,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.properties.EvaWebProperties;
-import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.SecureUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -59,7 +58,8 @@ class NoRepeatSubmitAdviceTest {
 
         assertEquals("completed", advice.arround(joinPoint));
 
-        verify(store).acquire(SecureUtils.md5("0:POST:device-session-/sys/user"), config.getNorepeatTtl());
+        // 旧版本的固定结果用于核对防重键兼容性
+        verify(store).acquire("590b00d4dbb81a3f049afa797010628a", config.getNorepeatTtl());
     }
 
     /** 同一时间窗内重复请求仍拒绝且不调用业务方法。 */
@@ -91,6 +91,7 @@ class NoRepeatSubmitAdviceTest {
 
         UserContext.runWith(user, () -> advice.arround(joinPoint));
 
-        verify(store).acquire(SecureUtils.md5("17:POST:device-session-/sys/user"), config.getNorepeatTtl());
+        // 旧版本的固定结果用于核对防重键兼容性
+        verify(store).acquire("71f1a813c81bfa2ff4832a4e02800ee8", config.getNorepeatTtl());
     }
 }

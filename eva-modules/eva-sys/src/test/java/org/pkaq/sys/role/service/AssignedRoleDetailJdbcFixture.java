@@ -448,7 +448,7 @@ final class AssignedRoleDetailJdbcFixture implements AutoCloseable {
                     }
                     // 只有实际JOIN查询才返回档案列，避免替框架生成查询伪造部门。
                     if (select.getJoins() != null && select.getJoins().stream()
-                            .anyMatch(join -> join.getRightItem().toString().toLowerCase()
+                            .anyMatch(join -> join.getFromItem().toString().toLowerCase()
                                     .startsWith("sys_account_profile"))) {
                         row.put("code", profilePresent ? profileCode : null);
                         row.put("name", profilePresent ? "合成档案" : null);

@@ -19,7 +19,7 @@
 
 ### 配置与模块归属
 
-以下归属适用于 EVA 1.2.1.3、1.2.1.5 和 1.2.1.6。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
+以下归属适用于 EVA 1.2.1.3、1.2.1.5、1.2.1.6 和 1.2.1.7。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
 
 | 需要的能力 | 所属模块 | 配置或入口 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 1.2.1.5 起，`eva-core` 通过 `api` 传递 Boot BOM 管理的 `spring-boot-starter-aspectj`，不再引入 3.5.16 的 `spring-boot-starter-aop`。
 
-**核对基线为 Template 的 EVA 1.2.1.6。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
+**核对基线为 Template 的 EVA 1.2.1.7。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
 
 | 可用范围 | EVA 模块 | 开发时怎么用 |
 | --- | --- | --- |
@@ -127,22 +127,23 @@ return page.map(convert::toListVo);
 
 | 需求 | 优先复用 | 接入要点 |
 | --- | --- | --- |
-| 附件、头像、缩略图 | 注入 `org.pkaq.core.upload.provider.FileProvider`，`FileUploadCtrl` 仅作运行时路由参考 | 模板 `eva.upload.type=ng`。先查 `POST /upload/file`、`upload`、`storage`、`storageWithThumbnail` 和临时文件清理。业务仍负责附件关联和下载权限 |
-| 缓存与 Redis | Spring Cache、`CacheManager`、`RedisConfiguration`、`eva.cache.config` | 先查已有缓存名称、TTL、序列化和失效事件。业务键考虑租户隔离。不要重复创建连接工厂。直接使用 `RedisUtil` 或 `SequenceGenerator` 前先核对编译依赖 |
+| 附件、头像、缩略图 | 注入 `org.pkaq.core.upload.provider.FileProvider`，`FileUploadCtrl` 仅作运行时路由参考 | 用 `eva.file.type` 选择存储。内置上传接口仅在本地目录或 RustFS 下启用。先查 `POST /upload/file`、`upload`、`storage`、`storageWithThumbnail` 和临时文件清理。业务仍负责附件关联和下载权限 |
+| 缓存与 Redis | Spring Cache、`CacheManager`、`RedisConfiguration`、`eva.cache.config` | 先查已有缓存名称、TTL、序列化和失效事件。业务键考虑租户隔离。不要重复创建连接工厂。1.2.1.7 起通用操作用宿主 `RedisTemplate`。仅字符串读取、带有效期的写入、续期和按缓存前缀扫描保留在 `RedisUtil`，先核对编译依赖 |
 | 防重复提交 | `org.pkaq.core.annotation.NoRepeatSubmit`、`NoRepeatSubmitAdvice`、`IIdempotencyStore` | 需启用 `eva.norepeat-check` 并核对 `eva.norepeat-ttl`。模板默认关闭。短时去重不能保证订单、支付等业务只执行一次 |
 | 操作审计 | `org.pkaq.core.log.annotation.BizLog`、`BizLogCodes`、`BizLogAdvice`、`BusinessLogRepository` | 使用 `@BizLog`，日志采集配置为 `BizLogProperties`。核对 `eva.bizlog.enabled`、归档配置和脱敏。已有 `BizLogCtrl` 提供查询，不重复插入一条操作日志 |
 | 异常与错误追踪 | `ErrorFingerprint`、`LogSanitizer`、`ErrorIncidentRepository`、`ErrorCtrl` | 复用异常处理、指纹、脱敏和错误查询。不要记录密码、密钥、令牌或完整敏感请求 |
 | 请求来源、客户端信息 | `org.pkaq.web.core.client.ClientInfoResolver`、`ClientInfo` | 查 `resolve(request)` 和 `eva.client-info.trusted-proxies`。不要直接信任客户端提供的转发头 |
-| 文本、集合和日期 | `org.pkaq.core.util` 下的 `StrUtils.isBlank`、`defaultIfBlank`、`CollUtils.isEmpty`、`DateUtils.parseDate`、`DatePatterns` | 核对空值、日期类型、格式和时区。不要给每个模块各写一套通用工具 |
+| 文本、集合和日期 | 1.2.1.7 起在 `org.pkaq.core.util` 下按职责分包。空白判断用 Spring `StringUtils.hasText`，集合判空用 Spring `CollectionUtils.isEmpty`。字段提取用 `collection.CollUtils`，日期用 `date.DateUtils` 和 `date.DatePatterns` | 1.2.1.6 仍使用原包。升级前核对[迁移清单](../README.md#1217-升级说明)、日期格式和时区 |
 | 本地文件与类型识别 | `org.pkaq.core.util.file` 下的 `FileTypeUtils.getType`、`FileUtils` 和 `FileToolCodes` | 1.2.1.6 起从 `org.pkaq.core.util` 迁入。更新导入并重新编译，只需依赖 `eva-core` |
-| JSON、图片与编号 | `org.pkaq.core.util.json.JsonUtil` 的 `toJson`、`parse`、`readTree`，以及 `ImageUtils.scale`、`Snowflake.nextId` | 优先复用已有 JSON 配置。主键、业务单号、排序号分别确认用途 |
+| JSON、图片与编号 | `org.pkaq.core.util.json.JsonUtil` 的 `toJson`、`parse`、`readTree`，以及 `ImageUtils.scale`（1.2.1.7 起迁至 `org.pkaq.core.util.file`）、`Snowflake.nextId` | 优先复用已有 JSON 配置。主键、业务单号、排序号分别确认用途 |
 | 枚举与数据库类型 | `BaseEnum`、`UniversalEnumTypeHandler` | 先核对枚举值、表字段类型和处理器注册。与业务可维护的字典分开处理 |
 | 接口文档与观测 | Springdoc、Knife4j、Actuator、Prometheus | 先看宿主依赖、环境开关与访问范围。开发文档入口查 `/doc.html`，不要默认向外部公开管理端点 |
 
 **JSON 迁移边界（EVA 1.2.1.3）**
 
-- `JsonUtil`、Web 和 Redis 业务值使用 Jackson 3。调用 `parse`、`readTree` 的项目若直接引用 `TypeReference`、`JsonParser` 或 `JsonNode`，请迁移到 `tools.jackson` 并重新编译。通用注解如 `@JsonFormat` 仍在 `com.fasterxml.jackson.annotation`。
+- `JsonUtil`、Web 和 Redis 业务值使用 Jackson 3。调用 `parse`、`readTree` 的项目若直接引用 `TypeReference` 或 `JsonNode`，请迁移到 `tools.jackson` 并重新编译。通用注解如 `@JsonFormat` 仍在 `com.fasterxml.jackson.annotation`。
 - `LocalDateTime` 默认输出 `yyyy-MM-dd HH:mm:ss`，精度到秒。读取时兼容原有带 `T` 和小数秒的 ISO 文本。字段有专用格式时使用 `@JsonFormat`。旧应用默认无法解析新格式，混合版本部署前需验证共享数据的读取兼容性。
+- 1.2.1.7 已[精简工具方法](../README.md#已精简的工具方法)。同名属性复制使用 Spring 的 `org.springframework.beans.BeanUtils.copyProperties`。防重复提交的摘要使用 Spring `DigestUtils`。集合转换优先用 JDK Stream 和 `Collectors`。反序列化泛型列表或映射时复用 `JsonUtil.parse` 和 `tools.jackson.core.type.TypeReference`，输入须符合目标结构。
 - Web 和 `JsonUtil` 把长整数输出为字符串。Redis 直接缓存的数值仍为数字。Spring MVC 默认请求绑定使用 Spring Boot 的 `JsonMapper`，不继承 `JsonUtil` 的宽松解析规则。直接调用工具的登录过滤器和签名正文处理仍按工具配置解析。
 - Jackson 3 MVC 现在识别 `@Dict` 字段，升级时核对需要原码的字段。未绑定身份、字典无匹配项或无读取权限时保留原码。
 

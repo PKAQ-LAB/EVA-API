@@ -1,6 +1,6 @@
 package org.pkaq.core.util.json;
 
-import org.pkaq.core.util.DatePatterns;
+import org.pkaq.core.util.date.DatePatterns;
 import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.SerializationFeature;

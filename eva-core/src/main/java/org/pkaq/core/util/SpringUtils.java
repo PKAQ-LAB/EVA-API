@@ -15,18 +15,10 @@ public class SpringUtils implements ApplicationContextAware {
 
     /**
      * 读取实例。
-     * 按请求的名称或类型从 Spring 上下文取出实例。
+     * 按类型从 Spring 上下文取出实例。
      */
     public static <T> T getBean(Class<T> clazz) {
         return context.getBean(clazz);
-    }
-
-    /**
-     * 读取实例。
-     * 按请求的名称或类型从 Spring 上下文取出实例。
-     */
-    public static Object getBean(String name) {
-        return context.getBean(name);
     }
 
     /**

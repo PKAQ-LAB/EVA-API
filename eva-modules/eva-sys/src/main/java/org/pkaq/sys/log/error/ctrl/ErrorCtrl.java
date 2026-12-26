@@ -8,7 +8,7 @@ import org.pkaq.core.log.base.ErrorIncidentRepository;
 import org.pkaq.core.mvc.bo.DateRangeBo;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.DateUtils;
+import org.pkaq.core.util.date.DateUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;

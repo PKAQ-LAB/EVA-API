@@ -10,12 +10,12 @@ import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.post.bo.PostAoeBo;
 import org.pkaq.sys.post.bo.PostQueryBo;
 import org.pkaq.sys.post.bo.PostSortBo;
 import org.pkaq.sys.post.service.PostService;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,7 +42,7 @@ public class PostCtrl extends Ctrl {
     public Response<Object> checkUnique(@Parameter(name = "bo", required = true, description = "岗位唯一性校验请求参数")
                                         @RequestBody PostAoeBo bo) {
         // 岗位判重至少需要编码或岗位名称
-        if (StrUtils.isAllBlank(bo.getCode(), bo.getTitle())) {
+        if (!StringUtils.hasText(bo.getCode()) && !StringUtils.hasText(bo.getTitle())) {
             return failure(SysCodes.MISS_CODE_OR_NAME);
         }
         boolean exists = this.postService.checkUnique(bo);

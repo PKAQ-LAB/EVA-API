@@ -1,4 +1,4 @@
-package org.pkaq.core.util;
+package org.pkaq.core.util.bcrypt;
 
 import org.pkaq.core.exception.BizException;
 

@@ -15,7 +15,7 @@
 | 缓存 | Redis（唯一共享缓存与安全状态存储） |
 | 鉴权 | 默认 Spring Session Redis，JWT 按构建参数选择 |
 | 对象映射 | MapStruct **1.6.3**（`defaultComponentModel = spring`） |
-| 文件存储 | MinIO 9.0.4 / Ali OSS / FastDFS / 本地目录（Condition 切换） |
+| 文件存储 | 本地目录、MinIO、RustFS（按 `eva.file.type` 选择） |
 | 接口文档 | SpringDoc **3.3.0** + Knife4j 5.0.0（`!prod` Profile） |
 | License | TrueLicense 1.33（独立 server + 拦截器） |
 | 私服 | `http://dev.jm-sk.com:12081/` |
@@ -57,7 +57,7 @@
 - JWT 实现位于 eva-auth-jwt。
 - **用户上下文**由 `UserContext` 使用 JDK 25 的 `ScopedValue` 绑定 `CurrentUser`。请求或任务结束后自动恢复外层身份。
 - HTTP 响应与异常处理由 eva-web 提供。
-- **工具类**：`SecureUtils`、`Snowflake`、`SpringUtils`、`DateUtils`、`Json/JacksonObjectMapper`、`Reflect*`、`FileUtils`、`Bean/Coll/Str/Array/Object/IO/Image/Net Utils`
+- **工具类**按职责放在 `org.pkaq.core.util` 下的 `date`、`collection`、`reflect`、`file`、`json` 等子包，详见[能力清单](EVA_CAPABILITIES.md)。
 - **依赖来源**：`agent/transmittable-thread-local-2.12.6.jar`（JVM Agent，在启动脚本中通过 `-javaagent` 注入）
 
 ### 4.2 `eva-data-mybatis` —— MyBatis-Plus 增强
@@ -75,7 +75,7 @@
 - `RedisConfiguration` —— 唯一 `CacheManager` 与 Redis 序列化配置
 - `RedisIdempotencyStore` —— 基于 `SET NX + TTL` 的跨节点重复提交控制
 - `SequenceGenerator` + `SequenceRepository` + `RuleFunction` —— 规则化序列号
-- `RedisUtil` —— 业务侧统一 Redis 操作入口
+- `RedisUtil` —— 字符串缓存、有效期与前缀游标扫描。通用命令使用宿主 RedisTemplate
 
 ### 4.4 `eva-log` —— 日志域
 - **入口**：`@BizLog` 注解 + `BizLogAdvice` AOP 切面
@@ -87,7 +87,7 @@
 
 ### 4.6 `eva-file` —— 文件上传
 - 控制器：`FileUploadCtrl`
-- **Provider（按 Condition 自动选择）**：MinIO / AliOSS / FastDFS / Nginx 目录 / 本地目录
+- `eva.file.type` 选择本地目录（默认、`ng` 或 `nginx`）、MinIO（`minio`）或 RustFS（`rustfs`）。
 - MinIO 实现：`MinioConfig` / `MinioInit` / `MinIOFileUtil`
 - 调度：`DirTempFileCleanTask` —— 本地临时文件清理
 
@@ -111,7 +111,7 @@
 - `RequestFilter`
 - `NoRepeatSubmitAdvice` 只依赖 `eva-core` 的 `IIdempotencyStore`；默认 Redis 实现由宿主的 `eva-cache` 提供，按开关装配。
 - 默认首页 `/ -> doc.html` 属于应用装配，`IndexCtrl` 位于 `eva-booter`，通用 Web 模块不携带应用首页。
-- Web 工具：`WebUtil`、`RequestUtil`、`ResponseUtil`、`HeaderUtil`、`CookieUtils`、`IpUtils`、`CachedRequestUtil`
+- Web 工具：`WebUtil`、`ResponseUtil`、`CookieUtils`、`IpUtils`
 
 ### 5.2 认证模块与权限
 - **Spring Security 装配**：`WebSecurityConfig` / `AuthenticationManagerConfig` / `PasswordEncoderBean`
@@ -175,7 +175,7 @@
 | `eva.tenant.*` | `Tenant` | 多租户隔离字段 |
 | `eva.cache.*` | `Cache` | 缓存类型选择 |
 | `eva.bizlog.*` | `BizLog` | 业务审计开关与 PostgreSQL 归档周期 |
-| `eva.upload.*` | `File` | 文件存储选型 |
+| `eva.file.type`、`eva.upload.*` | `UploadProperties` | 文件存储选型与上传参数 |
 | `eva.page.*` | `Page` | 分页默认值 |
 | `eva.data-permission.*` | `DataPermission` | 数据权限规则 |
 | `eva.resource-permission.*` | `ResourcePermission` | 资源权限 |

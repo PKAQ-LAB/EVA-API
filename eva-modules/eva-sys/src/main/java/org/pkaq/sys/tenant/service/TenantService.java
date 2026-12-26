@@ -6,17 +6,15 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.event.ModuleResourceChangedEvent.ChangeReason;
-import org.pkaq.core.event.UserOfflineEvent;
+import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.event.UserOfflineEvent.OfflineReason;
+import org.pkaq.core.event.UserOfflineEvent;
 import org.pkaq.core.mvc.bo.SingleArray;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.util.PageResult;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.role.mapper.RoleResourceMapper;
 import org.pkaq.sys.tenant.bo.TenantAoeBo;
@@ -25,8 +23,8 @@ import org.pkaq.sys.tenant.bo.TenantQueryBo;
 import org.pkaq.sys.tenant.convert.TenantConvert;
 import org.pkaq.sys.tenant.entity.TenantEntity;
 import org.pkaq.sys.tenant.entity.TenantResourceEntity;
-import org.pkaq.sys.tenant.mapper.TenantResourceMapper;
 import org.pkaq.sys.tenant.mapper.TenantAuthorizationMapper;
+import org.pkaq.sys.tenant.mapper.TenantResourceMapper;
 import org.pkaq.sys.tenant.util.TenantCodeRules;
 import org.pkaq.sys.tenant.vo.TenantDetailVo;
 import org.pkaq.sys.tenant.vo.TenantListVo;
@@ -35,6 +33,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Set;
@@ -88,7 +88,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
         requireSchemaTenantMode();
 
         // 未选择租户时跳过状态切换
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             return;
         }
 
@@ -130,7 +130,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
         requireSchemaTenantMode();
 
         // 没有选中租户时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
 
@@ -169,7 +169,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
         }
 
         // 首次创建租户必须提供管理员初始密码
-        if (isNew && StrUtils.isBlank(editBo.getAdminPass())) {
+        if (isNew && !StringUtils.hasText(editBo.getAdminPass())) {
             CommonCodes.PARAM_ERROR.newException();
         }
         long tenantId = isNew ? IdWorker.getId() : editBo.getId();
@@ -298,12 +298,12 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
         Long excludedId = null != checkBo.getId() && 0L != checkBo.getId() ? checkBo.getId() : null;
 
         // 核查租户编码时同时考虑保留的历史记录
-        if (StrUtils.isNotBlank(checkBo.getCode()) && this.mapper.countCodeAll(checkBo.getCode(), excludedId) > 0L) {
+        if (StringUtils.hasText(checkBo.getCode()) && this.mapper.countCodeAll(checkBo.getCode(), excludedId) > 0L) {
             return true;
         }
 
         // 未提供租户名称时无需继续检查重名
-        if (StrUtils.isBlank(checkBo.getName())) {
+        if (!StringUtils.hasText(checkBo.getName())) {
             return false;
         }
         LambdaQueryWrapper<TenantEntity> wrapper = new LambdaQueryWrapper<>();
@@ -539,7 +539,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
      */
     private Set<Long> sanitizeIds(List<Long> ids) {
         // 未提供编号时返回空的去重集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return new HashSet<>();
         }
         return ids.stream()
@@ -563,7 +563,7 @@ public class TenantService extends StdService<org.pkaq.sys.tenant.mapper.TenantM
         Set<Long> userIds = tenantPrivateAccountService.listActiveUserIds(tenantId);
 
         // 仅在租户下存在目标用户时发布下线通知
-        if (!CollUtils.isEmpty(userIds)) {
+        if (!CollectionUtils.isEmpty(userIds)) {
             eventPublisher.publishEvent(new UserOfflineEvent(this, tenantId, userIds, reason));
         }
     }

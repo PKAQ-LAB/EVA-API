@@ -7,14 +7,14 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.idempotency.IIdempotencyStore;
-import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.SecureUtils;
+import org.pkaq.core.exception.BizException;
+import org.pkaq.core.idempotency.IIdempotencyStore;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.util.DigestUtils;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -54,7 +54,8 @@ public class NoRepeatSubmitAdvice {
             // 同一设备轮换凭据后仍共享防重窗口；请求属性只由认证过滤器绑定。
             var key = tenantId + ":" + method + ":" + request.getAttribute("eva.auth.sessionId")
                     + "-" + request.getServletPath();
-            key = SecureUtils.md5(key);
+            // 沿用历史防重键的字符编码和十六进制摘要，保持现有防重窗口有效
+            key = DigestUtils.md5DigestAsHex(key.getBytes());
 
             // 存储原子占用失败表示同一窗口内已经存在相同请求。
             if (!idempotencyStore.acquire(key, webProperties.getNorepeatTtl())) {

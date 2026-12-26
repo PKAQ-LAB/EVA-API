@@ -2,7 +2,7 @@ package org.pkaq.core.upload.rustfs;
 
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.upload.UploadCodes;
-import org.pkaq.core.util.ImageUtils;
+import org.pkaq.core.util.file.ImageUtils;
 
 import javax.imageio.ImageIO;
 import javax.imageio.stream.MemoryCacheImageInputStream;

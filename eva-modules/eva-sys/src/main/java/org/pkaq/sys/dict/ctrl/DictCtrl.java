@@ -11,11 +11,11 @@ import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.service.DictService;
-import org.pkaq.sys.dict.vo.DictViewVo;
 import org.pkaq.sys.dict.vo.DictListResponse;
+import org.pkaq.sys.dict.vo.DictViewVo;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -117,7 +117,7 @@ public class DictCtrl extends Ctrl {
     public Response<DictViewVo> getDictByCode(@Parameter(name = "code", description = "字典编码")
                                               @PathVariable("code") String code) {
         // 按编码读取字典时拒绝空白编码
-        if (StrUtils.isBlank(code)) {
+        if (!StringUtils.hasText(code)) {
             CommonCodes.PARAM_ERROR.newException();
         }
         DictAoeBo bo = new DictAoeBo();
@@ -137,7 +137,7 @@ public class DictCtrl extends Ctrl {
     @Operation(summary = "校验 code")
     public Response<Object> checkUnique(@Parameter(name = "dictEntity", description = "要进行校验的参数")
                                         @RequestBody DictAoeBo bo) {
-        boolean exist = bo != null && StrUtils.isNotBlank(bo.getCode()) && this.service.checkUnique(bo);
+        boolean exist = bo != null && StringUtils.hasText(bo.getCode()) && this.service.checkUnique(bo);
         return exist ? this.failure() : this.success();
     }
 

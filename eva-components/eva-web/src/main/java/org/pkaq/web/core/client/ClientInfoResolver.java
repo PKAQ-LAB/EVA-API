@@ -4,8 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.constant.WebConstants;
 import org.pkaq.core.properties.EvaWebProperties;
-import org.pkaq.core.util.StrUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -67,7 +67,7 @@ public class ClientInfoResolver {
         String forwardedFor = request.getHeader("X-Forwarded-For");
 
         // 转发链非空时从离服务最近的代理开始核验
-        if (StrUtils.isNotBlank(forwardedFor)) {
+        if (StringUtils.hasText(forwardedFor)) {
             String[] addresses = forwardedFor.split(",");
 
             // 从右向左剥离已知的可信代理地址
@@ -95,7 +95,7 @@ public class ClientInfoResolver {
         }
         List<String> trustedProxies = webProperties.getClientInfo().getTrustedProxies();
         return trustedProxies != null && trustedProxies.stream()
-                .filter(StrUtils::isNotBlank)
+                .filter(StringUtils::hasText)
                 .anyMatch(range -> contains(range.trim(), address));
     }
 
@@ -140,7 +140,7 @@ public class ClientInfoResolver {
      */
     private String normalizeIp(String value) {
         // 空白地址不参与客户端来源解析
-        if (StrUtils.isBlank(value)) {
+        if (!StringUtils.hasText(value)) {
             return null;
         }
         String candidate = value.trim();
@@ -316,7 +316,7 @@ public class ClientInfoResolver {
      * 统一空白和未知值的展示形式。
      */
     private String valueOrUnknown(String value) {
-        return StrUtils.isBlank(value) ? UNKNOWN : value.trim();
+        return !StringUtils.hasText(value) ? UNKNOWN : value.trim();
     }
 
     /**

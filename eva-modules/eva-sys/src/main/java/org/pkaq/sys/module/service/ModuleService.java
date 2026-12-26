@@ -6,12 +6,11 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.event.ModuleResourceChangedEvent.ChangeReason;
+import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.util.TreeHelper;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.module.bo.ModuleAoeBo;
 import org.pkaq.sys.module.bo.ModuleFrozenBo;
@@ -33,6 +32,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -81,7 +81,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void deleteModule(Set<Long> ids) {
         // 没有选中模块时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
 
@@ -92,7 +92,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
                 .in(ModuleEntity::getPid, ids));
 
         // 存在未处理的下级模块时阻止删除父级
-        if (CollUtils.isNotEmpty(leafList)) {
+        if (!CollectionUtils.isEmpty(leafList)) {
             String nameStr = leafList.stream()
                     .map(ModuleEntity::getName)
                     .filter(Objects::nonNull)
@@ -206,7 +206,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
         this.eventPublisher.publishEvent(ClientVersionChanges.globalMenu());
 
         // 保存涉及资源时通知客户端刷新权限
-        if (CollUtils.isNotEmpty(bo.getResources()) || !diffResult.changedIds().isEmpty()) {
+        if (!CollectionUtils.isEmpty(bo.getResources()) || !diffResult.changedIds().isEmpty()) {
             this.eventPublisher.publishEvent(ClientVersionChanges.globalPermissions());
         }
     }
@@ -250,7 +250,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
         Map<Long, ModuleDetailVo> moduleMap = toDetailMap(this.mapper.selectModuleMapList(queryBo));
 
         // 没有可用模块时无需构建层级
-        if (CollUtils.isEmpty(moduleMap)) {
+        if (CollectionUtils.isEmpty(moduleMap)) {
             return Collections.emptyList();
         }
 
@@ -270,7 +270,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
         Map<Long, ModuleDetailVo> moduleMap = toDetailMap(this.mapper.listGrantedModules(uid));
 
         // 没有可用模块时无需构建层级
-        if (CollUtils.isEmpty(moduleMap)) {
+        if (CollectionUtils.isEmpty(moduleMap)) {
             return Collections.emptyList();
         }
 
@@ -289,7 +289,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
         Collection<ModuleDetailVo> modules = this.fetchUserModules(uid);
 
         // 没有授权模块时返回空菜单
-        if (CollUtils.isEmpty(modules)) {
+        if (CollectionUtils.isEmpty(modules)) {
             return Collections.emptyList();
         }
         return modules.stream()
@@ -358,7 +358,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void switchFrozen(ModuleFrozenBo bo) {
         // 缺少目标模块或状态时跳过切换
-        if (bo == null || CollUtils.isEmpty(bo.getParam()) || bo.getFrozen() == null) {
+        if (bo == null || CollectionUtils.isEmpty(bo.getParam()) || bo.getFrozen() == null) {
             return;
         }
         FrozenEnumm target;
@@ -456,7 +456,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
      */
     private void refreshParentLeaf(Set<Long> parentIds) {
         // 没有受影响的上级时跳过叶子检查
-        if (CollUtils.isEmpty(parentIds)) {
+        if (CollectionUtils.isEmpty(parentIds)) {
             return;
         }
 
@@ -539,13 +539,13 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
      */
     public Collection<ModuleDetailVo> fetchModulesByResourceIds(Set<Long> resourceIds) {
         // 没有资源授权时不反查模块
-        if (CollUtils.isEmpty(resourceIds)) {
+        if (CollectionUtils.isEmpty(resourceIds)) {
             return Collections.emptyList();
         }
         Map<Long, ModuleDetailVo> moduleMap = toDetailMap(this.mapper.listModulesByResourceIds(resourceIds));
 
         // 没有可用模块时无需构建层级
-        if (CollUtils.isEmpty(moduleMap)) {
+        if (CollectionUtils.isEmpty(moduleMap)) {
             return Collections.emptyList();
         }
         List<ModuleResources> resources = this.moduleResourceMapper.selectList(
@@ -597,7 +597,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
      */
     private Map<Long, ModuleDetailVo> toDetailMap(Map<Long, ModuleEntity> entityMap) {
         // 没有模块实体时返回空详情映射
-        if (CollUtils.isEmpty(entityMap)) {
+        if (CollectionUtils.isEmpty(entityMap)) {
             return Collections.emptyMap();
         }
         return this.convert.entityToDetailVo(new ArrayList<>(entityMap.values())).stream()
@@ -631,7 +631,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
                 .orElse(0D) + 1D;
 
         // 提交资源非空时先去重再计算变更
-        if (CollUtils.isNotEmpty(resources)) {
+        if (!CollectionUtils.isEmpty(resources)) {
             List<ModuleResourcesBo> distinct = distinctResources(resources);
             Set<Long> actionKeySubmittedIds = distinct.stream().filter(ModuleResourcesBo::isActionKeySubmitted)
                     .map(ModuleResourcesBo::getId).collect(Collectors.toSet());
@@ -750,7 +750,7 @@ public class ModuleService extends StdService<ModuleMapper, ModuleEntity> {
      */
     private void publishModuleResourceChanged(Set<Long> roleIds, ChangeReason reason) {
         // 没有角色受到影响时无需发布角色授权变更
-        if (CollUtils.isEmpty(roleIds)) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return;
         }
         this.eventPublisher.publishEvent(new ModuleResourceChangedEvent(this, roleIds, reason));

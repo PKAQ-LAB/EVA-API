@@ -5,13 +5,12 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.TreeHelper;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.post.bo.PostAoeBo;
 import org.pkaq.sys.post.bo.PostQueryBo;
@@ -21,14 +20,15 @@ import org.pkaq.sys.post.entity.PostEntity;
 import org.pkaq.sys.post.entity.PostUserEntity;
 import org.pkaq.sys.post.mapper.PostMapper;
 import org.pkaq.sys.post.mapper.PostUserMapper;
-import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.post.vo.PostDetailVo;
 import org.pkaq.sys.post.vo.PostListVo;
+import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
 import java.util.List;
@@ -191,7 +191,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void del(Set<Long> ids) {
         // 没有选中岗位时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
 
@@ -205,7 +205,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
                 .in(PostEntity::getPid, ids));
 
         // 存在下级岗位时禁止直接删除
-        if (CollUtils.isNotEmpty(leafList)) {
+        if (!CollectionUtils.isEmpty(leafList)) {
             String nameStr = leafList.stream()
                     .map(PostEntity::getTitle)
                     .filter(Objects::nonNull)
@@ -272,7 +272,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void switchFrozen(SingleArray<Long> ids) {
         // 未选择岗位时跳过状态切换
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             return;
         }
 
@@ -301,7 +301,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
             this.mapper.cascadeFrozen(id, self.getPath(), target.getCode());
 
             // 岗位状态变更后刷新关联用户的权限版本
-            if (CollUtils.isNotEmpty(affectedUsers)) {
+            if (!CollectionUtils.isEmpty(affectedUsers)) {
                 affectedUsers.stream().filter(Objects::nonNull).distinct()
                         .forEach(this.userMapper::incrementPermVer);
                 this.eventPublisher.publishEvent(ClientVersionChanges.permissions());
@@ -353,7 +353,7 @@ public class PostService extends StdService<PostMapper, PostEntity> {
      */
     private void refreshParentLeaf(Set<Long> parentIds) {
         // 没有受影响的上级时跳过叶子检查
-        if (CollUtils.isEmpty(parentIds)) {
+        if (CollectionUtils.isEmpty(parentIds)) {
             return;
         }
 

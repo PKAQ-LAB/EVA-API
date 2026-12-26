@@ -7,33 +7,33 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.auth.AuthCodes;
-import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.auth.authorization.service.ResourceAuthorizationService;
-import org.pkaq.core.auth.spi.model.AccountSnapshot;
-import org.pkaq.core.auth.spi.IAccountQuery;
-import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.auth.spi.ITenantIdentityResolver;
-import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.exception.BizException;
-import org.pkaq.core.auth.spi.IAuthSessionStore;
+import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.session.SessionDecision;
 import org.pkaq.core.auth.session.SessionTransport;
-import org.springframework.dao.DataAccessException;
-import org.springframework.http.HttpStatus;
-import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.AuthConfig;
+import org.pkaq.core.auth.spi.IAccountQuery;
+import org.pkaq.core.auth.spi.IAuthSessionStore;
+import org.pkaq.core.auth.spi.ITenantAuthRouter;
+import org.pkaq.core.auth.spi.ITenantIdentityResolver;
+import org.pkaq.core.auth.spi.model.AccountSnapshot;
+import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.enums.FrozenEnumm;
+import org.pkaq.core.exception.BizException;
+import org.pkaq.core.mvc.vo.Response;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.web.core.utils.ResponseUtil;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -244,14 +244,14 @@ public class UserSessionFilter extends OncePerRequestFilter {
         String servletPath = request.getServletPath();
 
         // 优先使用容器解析出的应用内路径
-        if (StrUtils.isNotBlank(servletPath)) {
+        if (StringUtils.hasText(servletPath)) {
             return servletPath;
         }
         String requestUri = request.getRequestURI();
         String contextPath = request.getContextPath();
 
         // 仅剥离真实上下文路径段，防止/api错误匹配/apix等相似前缀。
-        if (StrUtils.isNotBlank(contextPath) && null != requestUri
+        if (StringUtils.hasText(contextPath) && null != requestUri
                 && (requestUri.equals(contextPath) || requestUri.startsWith(contextPath + "/"))) {
             return requestUri.substring(contextPath.length());
         }

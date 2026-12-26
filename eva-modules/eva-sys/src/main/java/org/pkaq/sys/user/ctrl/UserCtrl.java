@@ -11,7 +11,6 @@ import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.post.service.UserPostRefSerivce;
 import org.pkaq.sys.role.service.UserRoleRefSerivce;
@@ -22,6 +21,7 @@ import org.pkaq.sys.user.bo.UserGrantBo;
 import org.pkaq.sys.user.bo.UserPostBo;
 import org.pkaq.sys.user.bo.UserQueryBo;
 import org.pkaq.sys.user.service.UserService;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,7 +58,7 @@ public class UserCtrl extends Ctrl {
     public Response<Object> checkUnique(@Parameter(name = "bo", description = "要进行校验的参数")
                                         @RequestBody @Valid UserCheckBo bo) {
         // 用户查重至少需要账号或业务编码
-        if (StrUtils.isBlank(bo.getAccount()) && StrUtils.isBlank(bo.getCode())) {
+        if (!StringUtils.hasText(bo.getAccount()) && !StringUtils.hasText(bo.getCode())) {
             SysCodes.CHECKFIELD_ALREADY_EXIST.newException();
         }
         boolean exist = this.service.checkUnique(bo);
@@ -66,11 +66,11 @@ public class UserCtrl extends Ctrl {
         // 检测到冲突后按实际提供的字段反馈重复原因
         if (exist) {
             // 只校验编码时提示用户编码冲突
-            if (StrUtils.isBlank(bo.getAccount())) {
+            if (!StringUtils.hasText(bo.getAccount())) {
                 return failure(SysCodes.CODE_ALREADY_EXIST);
             }
             // 只校验账号时提示登录账号冲突
-            else if (StrUtils.isBlank(bo.getCode())) {
+            else if (!StringUtils.hasText(bo.getCode())) {
                 return failure(SysCodes.ACCOUNT_ALREADY_EXIST);
             } else {
                 return failure(SysCodes.ACCOUNT_OR_CODE_ALREADY_EXIST);

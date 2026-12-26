@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
-import org.pkaq.core.util.BCryptUtils;
+import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 

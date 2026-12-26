@@ -1,19 +1,13 @@
 package org.pkaq.core.util.json;
 
 import tools.jackson.core.JacksonException;
-import tools.jackson.core.JsonParser;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.exception.Exceptions;
-import org.pkaq.core.util.StrUtils;
-import org.pkaq.core.util.StringPool;
 
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -193,38 +187,6 @@ public class JsonUtil {
     }
 
     /**
-     * 将json反序列化成List对象
-     * 按指定元素类型反序列化 JSON 数组。
-     *
-     * @param content      content
-     * @param valueTypeRef class
-     * @param <T>          T 泛型标记
-     * @return List
-     */
-    public static <T> List<T> parseArray(String content, Class<T> valueTypeRef) {
-        try {
-
-            // 按约定补齐输入缺失的 JSON 外层结构
-            if (!StrUtils.startsWithIgnoreCase(content, StringPool.BRACKET_START)) {
-                content = StringPool.BRACKET_START + content + StringPool.BRACKET_END;
-            }
-
-            List<Map<String, Object>> list = objectMapper.readValue(content, new TypeReference<>() {
-            });
-            List<T> result = new ArrayList<>();
-
-            // 逐条转换列表中的属性映射
-            for (Map<String, Object> map : list) {
-                result.add(toPojo(map, valueTypeRef));
-            }
-            return result;
-        } catch (JacksonException e) {
-            log.error(e.getMessage(), e);
-        }
-        return null;
-    }
-
-    /**
      * 转换为映射。
      * 将输入的属性名和值映射成键值对。
      */
@@ -235,35 +197,6 @@ public class JsonUtil {
             log.error(e.getMessage(), e);
         }
         return null;
-    }
-
-    /**
-     * 转换为映射。
-     * 将输入的属性名和值映射成键值对。
-     */
-    public static <T> Map<String, T> toMap(String content, Class<T> valueTypeRef) {
-        try {
-            Map<String, Map<String, Object>> map = objectMapper.readValue(content, new TypeReference<>() {
-            });
-            Map<String, T> result = new HashMap<>(16);
-
-            // 按键读取对象属性并写入当前记录
-            for (Map.Entry<String, Map<String, Object>> entry : map.entrySet()) {
-                result.put(entry.getKey(), toPojo(entry.getValue(), valueTypeRef));
-            }
-            return result;
-        } catch (JacksonException e) {
-            log.error(e.getMessage(), e);
-        }
-        return null;
-    }
-
-    /**
-     * 转换为对象。
-     * 使用目标类型的字段定义还原业务对象。
-     */
-    public static <T> T toPojo(Map fromValue, Class<T> toValueType) {
-        return objectMapper.convertValue(fromValue, toValueType);
     }
 
     /**
@@ -313,21 +246,4 @@ public class JsonUtil {
             throw Exceptions.unchecked(e);
         }
     }
-
-    /**
-     * 将json字符串转成 JsonNode
-     * 将 JSON 解析为可逐级读取的节点树。
-     *
-     * @param jsonParser JsonParser
-     * @return jsonString json字符串
-     */
-    public static JsonNode readTree(JsonParser jsonParser) {
-        try {
-            return objectMapper.readTree(jsonParser);
-        } catch (JacksonException e) {
-            log.error(e.getMessage(), e);
-            throw Exceptions.unchecked(e);
-        }
-    }
 }
-

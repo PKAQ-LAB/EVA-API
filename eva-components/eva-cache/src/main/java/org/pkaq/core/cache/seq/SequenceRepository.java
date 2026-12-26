@@ -3,6 +3,7 @@ package org.pkaq.core.cache.seq;
 import org.pkaq.core.cache.CacheCodes;
 import org.pkaq.core.exception.BizException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
@@ -73,6 +74,6 @@ public class SequenceRepository {
             default ->
                     throw new BizException(CacheCodes.SERVER_ERROR_CACHE_PERIOD, "Unsupported reset period: " + resetPeriod);
         };
-        redisTemplate.expire(redisKey, duration, timeUnit);
+        redisTemplate.expire(redisKey, Expiration.milliseconds(timeUnit.toMillis(duration)));
     }
 }

@@ -3,7 +3,7 @@ package org.pkaq.core.mybatis.util;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.pkaq.core.mvc.vo.StdTreeVo;
-import org.pkaq.core.util.StrUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.*;
 import java.util.function.Function;
@@ -22,7 +22,7 @@ public class TreeHelper {
      */
     public static String assemblePath(String parentPath, String currentPath, String oldParentPath) {
         // 节点移动时替换原有父路径
-        if (StrUtils.isNotBlank(oldParentPath)) {
+        if (StringUtils.hasText(oldParentPath)) {
             //把子路径里原来的父路径替换成现在的父路径
             currentPath = currentPath.replace(oldParentPath, parentPath);
         } else {

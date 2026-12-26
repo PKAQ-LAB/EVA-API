@@ -2,18 +2,16 @@ package org.pkaq.core.auth.config;
 
 import org.pkaq.core.properties.Jwt;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.auth.openapi.filter.AppKeyAuthenticationFilter;
 import org.pkaq.core.auth.authentication.entrypoint.UnauthorizedHandler;
 import org.pkaq.core.auth.authentication.entrypoint.UrlAuthenticationFailureHandler;
 import org.pkaq.core.auth.authentication.entrypoint.UrlAuthenticationSuccessHandler;
 import org.pkaq.core.auth.authentication.entrypoint.UrlLogoutSuccessHandler;
-import org.pkaq.core.auth.authorization.entrypoint.UrlAccessDeniedHandler;
 import org.pkaq.core.auth.authentication.filter.JwtAuthFilter;
 import org.pkaq.core.auth.authentication.provider.JwtUsernamePasswordAuthenticationFilter;
+import org.pkaq.core.auth.authorization.entrypoint.UrlAccessDeniedHandler;
+import org.pkaq.core.auth.openapi.filter.AppKeyAuthenticationFilter;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.properties.AuthConfig;
-import org.pkaq.core.util.ArrayUtils;
-import org.pkaq.core.util.CollUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -31,6 +29,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -98,7 +98,7 @@ public class WebSecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        boolean hasCreditUrl = !CollUtils.isEmpty(jwt.getCreditUrl());
+        boolean hasCreditUrl = !CollectionUtils.isEmpty(jwt.getCreditUrl());
 
         // 拒绝允许携带凭据的无效跨域来源
         if (hasCreditUrl && jwt.getCreditUrl().stream().anyMatch(value -> value == null
@@ -288,7 +288,7 @@ public class WebSecurityConfig {
 
             // 将配置中的静态资源路径合并到忽略列表
             if (null != evaConfig.getAuth().getWebstatic()) {
-                paths = ArrayUtils.addAll(evaConfig.getAuth().getWebstatic(), staticPath);
+                paths = StringUtils.concatenateStringArrays(evaConfig.getAuth().getWebstatic(), staticPath);
             }
 
             web.ignoring()

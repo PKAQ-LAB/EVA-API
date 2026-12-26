@@ -1,21 +1,39 @@
 package org.pkaq.core.upload.minio;
 
-import io.minio.*;
+import io.minio.BucketExistsArgs;
+import io.minio.CopyObjectArgs;
+import io.minio.GetObjectArgs;
+import io.minio.GetObjectResponse;
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import io.minio.RemoveObjectArgs;
+import io.minio.SetBucketPolicyArgs;
+import io.minio.SourceObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.upload.condition.MinIOCondition;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.DateUtils;
-import org.pkaq.core.util.IOUtils;
-import org.pkaq.core.util.ImageUtils;
+import org.pkaq.core.util.date.DateUtils;
 import org.pkaq.core.util.file.FileTypeUtils;
+import org.pkaq.core.util.file.IOUtils;
+import org.pkaq.core.util.file.ImageUtils;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.*;
-import java.util.*;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * 文件上传工具类 - 使用MinIO
@@ -44,8 +62,15 @@ public class MinIOFileUtil implements FileProvider {
      */
     @Override
     public String upload(MultipartFile file, String path) throws Exception {
-        // 判断桶是否存在 fileType/yyyyMM
-        String fileType = FileTypeUtils.getType(file.getInputStream());
+        String fileType;
+        try (InputStream input = file.getInputStream()) {
+            fileType = FileTypeUtils.getType(input);
+        }
+
+        // 未能识别文件类型时不按空类型构造存储路径
+        if (null == fileType) {
+            throw new IOException("无法识别上传文件类型");
+        }
         String times = DateUtils.format(new Date(), "yyyyMM");
         String dirName = TEMP + fileType + "/" + times;
 
@@ -302,15 +327,5 @@ public class MinIOFileUtil implements FileProvider {
         } catch (Exception e) {
             log.error(e.getMessage(), e);
         }
-    }
-
-    /**
-     * 判断文件是否为图片
-     * 根据文件类型判断是否适合生成缩略图。
-     */
-    private boolean isPicture(MultipartFile file) throws IOException {
-        String suffixStr = ".bmp .dib .gif .jfif .jpe .jpeg .jpg .png .tif .tiff .ico";
-        String fileType = FileTypeUtils.getType(file.getInputStream());
-        return suffixStr.contains(fileType);
     }
 }

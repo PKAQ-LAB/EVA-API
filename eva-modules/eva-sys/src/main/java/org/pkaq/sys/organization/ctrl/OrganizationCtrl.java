@@ -11,13 +11,13 @@ import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.organization.bo.OrganizationAoeBo;
 import org.pkaq.sys.organization.bo.OrganizationFrozenBo;
 import org.pkaq.sys.organization.bo.OrganizationQueryBo;
 import org.pkaq.sys.organization.bo.OrganizationSortBo;
 import org.pkaq.sys.organization.service.OrganizationService;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -42,7 +42,7 @@ public class OrganizationCtrl extends Ctrl {
     public Response<Object> checkUnique(@Parameter(name = "bo", description = "组织唯一性校验参数")
                                         @RequestBody OrganizationAoeBo bo) {
         // 组织唯一性检查至少需要编码或名称
-        if (StrUtils.isAllBlank(bo.getCode(), bo.getName())) {
+        if (!StringUtils.hasText(bo.getCode()) && !StringUtils.hasText(bo.getName())) {
             return failure(SysCodes.MISS_CODE_OR_NAME);
         }
         boolean exists = this.service.checkUnique(bo);

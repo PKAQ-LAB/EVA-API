@@ -5,9 +5,9 @@ import org.pkaq.core.auth.adapter.mybatis.user.entity.AuthUserEntity;
 import org.pkaq.core.auth.adapter.mybatis.user.mapper.AuthUserMapper;
 import org.pkaq.core.auth.spi.IAccountQuery;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
-import org.pkaq.core.util.BeanUtils;
-import org.springframework.stereotype.Service;
 import org.pkaq.core.properties.EvaConfig;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Service;
 
 /**
  * 只读账号查询的 MyBatis 适配器。

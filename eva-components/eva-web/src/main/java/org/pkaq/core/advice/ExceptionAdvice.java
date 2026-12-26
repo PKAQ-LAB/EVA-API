@@ -4,12 +4,12 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.DateUtils;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.util.date.DateUtils;
 import org.slf4j.MDC;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -100,7 +100,7 @@ public class ExceptionAdvice {
     @ResponseStatus(HttpStatus.OK)
     @ExceptionHandler(BizException.class)
     public Response<Object> handleBindException(BizException e) {
-        String msg = StrUtils.defaultIfBlank(e.getMessage(), e.getEstr());
+        String msg = StringUtils.defaultIfBlank(e.getMessage(), e.getEstr());
         log.error("业务异常: {}", msg, e);
 
         publishExceptionInfo(e);
@@ -144,8 +144,8 @@ public class ExceptionAdvice {
                     .setClassName(ste != null ? ste.getClassName() : "")
                     .setMethod(ste != null ? ste.getMethodName() : "")
                     .setExceptionType(e.getClass().getName())
-                    .setSummary(StrUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()))
-                    .setTraceId(StrUtils.defaultIfBlank(MDC.get("traceId"), MDC.get("trace_id")))
+                    .setSummary(StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()))
+                    .setTraceId(StringUtils.defaultIfBlank(MDC.get("traceId"), MDC.get("trace_id")))
                     .setLoginUser(safeGetUserName())
                     .setTenantId(safeGetTenantId());
 

@@ -1,9 +1,9 @@
 package org.pkaq.core.upload.condition;
 
-import org.pkaq.core.util.StrUtils;
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import org.springframework.util.StringUtils;
 
 /**
  * 文件上传启用条件， 默认使用 ng
@@ -19,6 +19,6 @@ public class DefaultNgCondition implements Condition {
     @Override
     public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
         String fileType = context.getEnvironment().getProperty("eva.file.type");
-        return StrUtils.isBlank(fileType) || "ng".equalsIgnoreCase(fileType) || "nginx".equalsIgnoreCase(fileType);
+        return !StringUtils.hasText(fileType) || "ng".equalsIgnoreCase(fileType) || "nginx".equalsIgnoreCase(fileType);
     }
 }

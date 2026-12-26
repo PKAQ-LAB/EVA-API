@@ -1,10 +1,9 @@
-package org.pkaq.core.util;
+package org.pkaq.core.util.date;
 
 import org.apache.commons.lang3.time.DateFormatUtils;
 
 import java.text.ParseException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Date;
 
 /**
@@ -40,8 +39,7 @@ public class DateUtils {
      * 按当前系统时钟生成时间值。
      */
     public static String now() {
-        return LocalDateTime.now()
-                .format(DateTimeFormatter.ofPattern(DatePatterns.NORM_DATETIME_PATTERN));
+        return LocalDateTime.now().format(DatePatterns.NORM_DATETIME_FORMATTER);
     }
 
     /**
@@ -60,7 +58,6 @@ public class DateUtils {
         return org.apache.commons.lang3.time.DateUtils.parseDate(date, DatePatterns.NORM_DATETIME_PATTERN);
     }
 
-
     /**
      * 解析日期。
      * 用约定的日期格式解释输入文本。
@@ -70,19 +67,10 @@ public class DateUtils {
     }
 
     /**
-     * 结束转换日期。
-     * 取指定日期的结束边界，供日期范围过滤使用。
-     */
-    public static Date endOfDay(Date date) {
-        return org.apache.commons.lang3.time.DateUtils.ceiling(date, java.util.Calendar.DAY_OF_MONTH);
-    }
-
-    /**
      * 开始转换日期。
      * 将时间对齐到当天零点。
      */
     public static Date beginOfDay(Date date) {
         return org.apache.commons.lang3.time.DateUtils.truncate(date, java.util.Calendar.DAY_OF_MONTH);
     }
-
 }

@@ -3,19 +3,17 @@ package org.pkaq.sys.dict.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mvc.bo.SingleArray;
+import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.mybatis.mvc.entity.StdEntity;
-import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.dict.bo.DictAoeBo;
 import org.pkaq.sys.dict.bo.DictLineBo;
+import org.pkaq.sys.dict.cache.DictCacheHelper.Owner;
 import org.pkaq.sys.dict.cache.DictCacheHelper;
 import org.pkaq.sys.dict.convert.DictConvert;
 import org.pkaq.sys.dict.entity.DictEntity;
@@ -26,11 +24,13 @@ import org.pkaq.sys.dict.vo.DictViewVo;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -143,7 +143,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     @Transactional(readOnly = true)
     public Map<String, String> queryDict(String type) {
         // 未指定字典类型时返回空映射
-        if (StrUtils.isBlank(type)) {
+        if (!StringUtils.hasText(type)) {
             return Collections.emptyMap();
         }
         Map<Owner, List<DictEntity>> matches = inventory(type);
@@ -173,7 +173,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
         businessAccess.validateCategory(bo == null ? null : bo.getCategory());
 
         // 按编号或编码至少提供一种字典定位条件
-        if (bo == null || (bo.getId() == null && StrUtils.isBlank(bo.getCode()))) {
+        if (bo == null || (bo.getId() == null && !StringUtils.hasText(bo.getCode()))) {
             SysCodes.RECORD_NOT_FOUND.newException();
             return null;
         }
@@ -278,7 +278,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     @TenantSchema
     @Transactional(readOnly = true)
     public boolean validateItem(String type, String value) {
-        return StrUtils.isNotBlank(type) && StrUtils.isNotBlank(value) && queryDict(type).containsKey(value);
+        return StringUtils.hasText(type) && StringUtils.hasText(value) && queryDict(type).containsKey(value);
     }
 
     /**
@@ -344,7 +344,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
         }
 
         // 保存前要求提供字典编码和名称
-        if (bo == null || StrUtils.isBlank(bo.getCode()) || StrUtils.isBlank(bo.getName())) {
+        if (bo == null || !StringUtils.hasText(bo.getCode()) || !StringUtils.hasText(bo.getName())) {
             SysCodes.RECORD_NOT_FOUND.newException();
             return;
         }
@@ -417,7 +417,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
     @Transactional(readOnly = true)
     public boolean checkUnique(DictAoeBo bo) {
         // 缺少编码时不能通过字典唯一性校验
-        if (bo == null || StrUtils.isBlank(bo.getCode())) {
+        if (bo == null || !StringUtils.hasText(bo.getCode())) {
             return false;
         }
         businessAccess.validateCategory(bo.getCategory());
@@ -475,7 +475,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
         businessAccess.requireWrite("POST", "/sys/dictionary/switch");
 
         // 未选中字典时不执行状态切换
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             SysCodes.RECORD_NOT_FOUND.newException();
             return;
         }
@@ -535,7 +535,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
      */
     private DictEntity toEntity(DictAoeBo bo, DictEntity oldEntity) {
         DictEntity entity = this.convert.boToEntity(bo);
-        entity.setType(StrUtils.isBlank(bo.getType()) ? bo.getCode() : bo.getType());
+        entity.setType(!StringUtils.hasText(bo.getType()) ? bo.getCode() : bo.getType());
 
         // 转换时保留原有只读标记，避免客户端解除保护
         if (oldEntity != null && oldEntity.getFrozen() == FrozenEnumm.READ_ONLY) {
@@ -565,7 +565,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
             }
 
             // 跳过没有有效编码或显示值的明细
-            if (line == null || StrUtils.isBlank(line.getKeyName()) || StrUtils.isBlank(line.getKeyValue())) {
+            if (line == null || !StringUtils.hasText(line.getKeyName()) || !StringUtils.hasText(line.getKeyValue())) {
                 continue;
             }
             DictItemEntity item = this.convert.lineBoToEntity(line);
@@ -618,7 +618,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
         // 逐行核对提交的字典明细及归属
         for (DictLineBo line : lines == null ? Collections.<DictLineBo>emptyList() : lines) {
             // 明细缺少编码或显示文字时拒绝整批保存
-            if (line == null || StrUtils.isBlank(line.getKeyName()) || StrUtils.isBlank(line.getKeyValue())) {
+            if (line == null || !StringUtils.hasText(line.getKeyName()) || !StringUtils.hasText(line.getKeyValue())) {
                 SysCodes.RECORD_NOT_FOUND.newException();
             }
             DictItemEntity old = line.getId() == null ? null : oldMap.get(line.getId());
@@ -690,7 +690,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
      */
     private void ensureUniqueLineCode(List<DictLineBo> lines) {
         // 没有明细时无需校验编码重复
-        if (CollUtils.isEmpty(lines)) {
+        if (CollectionUtils.isEmpty(lines)) {
             return;
         }
         Set<String> codes = new HashSet<>();
@@ -698,7 +698,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
         // 在同一字典内逐项检查明细编码
         for (DictLineBo line : lines) {
             // 跳过未提供编码的行，交由必填校验处理
-            if (line == null || StrUtils.isBlank(line.getKeyName())) {
+            if (line == null || !StringUtils.hasText(line.getKeyName())) {
                 continue;
             }
 
@@ -751,7 +751,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
      */
     private Set<Long> sanitizeIds(Set<Long> ids) {
         // 没有待处理编号时返回空集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return Collections.emptySet();
         }
         return ids.stream()
@@ -764,7 +764,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
      * 按当前业务来源收集变更前后的编码，提交后定向清理。
      */
     private void reloadTypesAfterCommit(Set<String> types) {
-        Set<String> safeTypes = types.stream().filter(StrUtils::isNotBlank).collect(Collectors.toSet());
+        Set<String> safeTypes = types.stream().filter(StringUtils::hasText).collect(Collectors.toSet());
         Owner owner = businessAccess.businessOwner();
 
         // 仅在支持提交回调的事务中安排缓存刷新
@@ -804,7 +804,7 @@ public class DictService extends StdService<DictMapper, DictEntity> implements I
             // 汇总所有可读来源的字典编码
             for (DictEntity dict : dicts) {
                 // 字典缺少编码或来源之间编码冲突时停止汇总
-                if (StrUtils.isBlank(dict.getCode()) || !codes.add(dict.getCode())) {
+                if (!StringUtils.hasText(dict.getCode()) || !codes.add(dict.getCode())) {
                     throw new DictSourceException();
                 }
             }

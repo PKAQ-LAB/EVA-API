@@ -2,7 +2,7 @@ package org.pkaq.core.upload.job;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.upload.condition.DirFileCondition;
+import org.pkaq.core.upload.condition.DefaultNgCondition;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
@@ -26,7 +26,7 @@ import java.time.Duration;
 @Configuration
 @EnableScheduling
 @RequiredArgsConstructor
-@Conditional(DirFileCondition.class)
+@Conditional(DefaultNgCondition.class)
 public class DirTempFileCleanTask implements SchedulingConfigurer {
 
     // 文件上传实现
@@ -39,10 +39,7 @@ public class DirTempFileCleanTask implements SchedulingConfigurer {
     @Override
     public void configureTasks(ScheduledTaskRegistrar taskRegistrar) {
 
-        /**
-         * nginx 清空缓存目录
-         * fastdfs 清空当前时间点 1 小时之前的文件
-         */
+        // 仅在目录模式下按两小时间隔清理过期临时文件。
         taskRegistrar.addTriggerTask(() -> {
                     log.info("File Tmp Clear ---- > ");
                     fileUploadProvider.tempClean();

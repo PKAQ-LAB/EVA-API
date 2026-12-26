@@ -8,7 +8,7 @@ import org.pkaq.core.account.IAccountCreation;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.account.entity.AccountEntity;
 import org.pkaq.core.mybatis.account.mapper.AccountMapper;
-import org.pkaq.core.util.BCryptUtils;
+import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

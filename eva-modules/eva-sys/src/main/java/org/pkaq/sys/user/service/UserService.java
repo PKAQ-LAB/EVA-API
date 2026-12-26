@@ -2,30 +2,28 @@ package org.pkaq.sys.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.account.IAccountCreation;
 import org.pkaq.core.account.AccountCreationCommand;
 import org.pkaq.core.account.AccountCreationException;
+import org.pkaq.core.account.IAccountCreation;
+import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.event.UserOfflineEvent;
 import org.pkaq.core.event.UserOfflineEvent.OfflineReason;
+import org.pkaq.core.event.UserOfflineEvent;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mvc.entity.Entity;
 import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mvc.vo.Vo;
 import org.pkaq.core.mybatis.mvc.service.StdService;
-import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
+import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.PageResult;
 import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.context.UserContext;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.BCryptUtils;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.util.bcrypt.BCryptUtils;
 import org.pkaq.sys.SysCodes;
-import org.pkaq.sys.module.service.ModuleService;
 import org.pkaq.sys.module.convert.ModuleConvert;
+import org.pkaq.sys.module.service.ModuleService;
 import org.pkaq.sys.module.vo.ModuleDetailVo;
 import org.pkaq.sys.organization.entity.OrganizationEntity;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
@@ -33,8 +31,8 @@ import org.pkaq.sys.post.entity.PostUserEntity;
 import org.pkaq.sys.post.mapper.PostUserMapper;
 import org.pkaq.sys.post.service.UserPostRefSerivce;
 import org.pkaq.sys.role.entity.RoleUserEntity;
-import org.pkaq.sys.role.mapper.RoleUserMapper;
 import org.pkaq.sys.role.mapper.RoleResourceMapper;
+import org.pkaq.sys.role.mapper.RoleUserMapper;
 import org.pkaq.sys.role.service.UserRoleRefSerivce;
 import org.pkaq.sys.user.bo.RePwdBo;
 import org.pkaq.sys.user.bo.UserAoeBo;
@@ -44,8 +42,8 @@ import org.pkaq.sys.user.bo.UserPostBo;
 import org.pkaq.sys.user.bo.UserQueryBo;
 import org.pkaq.sys.user.bo.UserTenantAdminBo;
 import org.pkaq.sys.user.convert.UserConvert;
-import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.entity.AccountProfileEntity;
+import org.pkaq.sys.user.entity.UserEntity;
 import org.pkaq.sys.user.mapper.AccountProfileMapper;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.vo.UserDetailVo;
@@ -56,6 +54,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.io.IOException;
 import java.util.Collection;
@@ -430,7 +430,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
     @TenantSchema
     public boolean checkUnique(UserCheckBo user) {
         // 未提供账号和用户编码时无需查重
-        if (user == null || (StrUtils.isBlank(user.getAccount()) && StrUtils.isBlank(user.getCode()))) {
+        if (user == null || (!StringUtils.hasText(user.getAccount()) && !StringUtils.hasText(user.getCode()))) {
             return false;
         }
         return this.mapper.countDuplicate(user.getAccount(), user.getCode(), user.getId()) > 0;
@@ -455,7 +455,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         this.validateUsername(user.getAccount());
 
         // 创建租户管理员必须提供初始密码
-        if (StrUtils.isBlank(user.getPassword())) {
+        if (!StringUtils.hasText(user.getPassword())) {
             SysCodes.BAD_ORG_PASSWORD.newException();
         }
         UserEntity entity = this.convert.boToEntity(user);
@@ -513,7 +513,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      */
     private void ensureUsersEditable(Set<Long> userIds) {
         // 没有目标用户时跳过用户范围处理
-        if (CollUtils.isEmpty(userIds)) {
+        if (CollectionUtils.isEmpty(userIds)) {
             return;
         }
         Long readOnlyCount = this.mapper.countReadOnlyAccounts(userIds);
@@ -591,7 +591,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      */
     private void ensurePasswordPresent(String password) {
         // 需要设置密码时不接受空白密码
-        if (StrUtils.isBlank(password)) {
+        if (!StringUtils.hasText(password)) {
             SysCodes.BAD_ORG_PASSWORD.newException();
         }
     }
@@ -614,7 +614,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         // 原样回传已保存的头像时不访问存储。
         if (!Objects.equals(oldAvatar, user.getAvatar())) {
             // 只有替换或清除原头像时才删除旧文件。
-            if (StrUtils.isNotBlank(oldAvatar)) {
+            if (StringUtils.hasText(oldAvatar)) {
                 avatarStorage().delFromStorage(oldAvatar);
             }
 
@@ -622,7 +622,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         }
 
         // 仅在用户提交新密码时重新计算密码摘要
-        if (StrUtils.isNotBlank(user.getPassword())) {
+        if (StringUtils.hasText(user.getPassword())) {
             user.setPassword(BCryptUtils.hashpw(user.getPassword()));
         } else {
             user.setPassword(null);
@@ -635,7 +635,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      */
     private void storageAvatarThumbnail(String avatar) {
         // 没有头像时不生成缩略图
-        if (StrUtils.isBlank(avatar)) {
+        if (!StringUtils.hasText(avatar)) {
             return;
         }
 
@@ -652,7 +652,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      */
     private Set<Long> sanitizeIds(Set<Long> ids) {
         // 未提供编号时返回空的去重集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return new HashSet<>();
         }
         return ids.stream()
@@ -666,7 +666,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
      */
     private List<Long> sanitizeListIds(List<Long> ids) {
         // 没有候选编号时返回空用户列表
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return Collections.emptyList();
         }
         return ids.stream()

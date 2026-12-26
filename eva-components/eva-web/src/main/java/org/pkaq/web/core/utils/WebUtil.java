@@ -5,12 +5,12 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.util.ClassUtils;
-import org.pkaq.core.util.StrUtils;
-import org.pkaq.core.util.StringPool;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
+import org.jspecify.annotations.Nullable;
 import org.pkaq.core.util.json.JsonUtil;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.MediaType;
-import org.springframework.lang.Nullable;
 import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.context.request.RequestAttributes;
@@ -39,15 +39,12 @@ public class WebUtil extends WebUtils {
     public static final String UN_KNOWN = "unknown";
 
     /**
-     * 判断是否ajax请求
-     * spring ajax 返回含有 ResponseBody 或者 RestController注解
-     *
-     * @param handlerMethod HandlerMethod
-     * @return 是否ajax请求
+     * 判断处理器是否直接写入响应体。
+     * 先检查方法上的合并注解，再检查控制器类型及组合注解。
      */
     public static boolean isBody(HandlerMethod handlerMethod) {
-        ResponseBody responseBody = ClassUtils.getAnnotation(handlerMethod, ResponseBody.class);
-        return responseBody != null;
+        return null != handlerMethod.getMethodAnnotation(ResponseBody.class)
+                || null != AnnotatedElementUtils.findMergedAnnotation(handlerMethod.getBeanType(), ResponseBody.class);
     }
 
     /**
@@ -57,8 +54,7 @@ public class WebUtil extends WebUtils {
      * @param name cookie name
      * @return cookie value
      */
-    @Nullable
-    public static String getCookieVal(String name) {
+    public static @Nullable String getCookieVal(String name) {
         HttpServletRequest request = WebUtil.getRequest();
         Assert.notNull(request, "request from RequestContextHolder is null");
         return getCookieVal(request, name);
@@ -72,8 +68,7 @@ public class WebUtil extends WebUtils {
      * @param name    cookie name
      * @return cookie value
      */
-    @Nullable
-    public static String getCookieVal(HttpServletRequest request, String name) {
+    public static @Nullable String getCookieVal(HttpServletRequest request, String name) {
         Cookie cookie = getCookie(request, name);
         return cookie != null ? cookie.getValue() : null;
     }
@@ -163,41 +158,40 @@ public class WebUtil extends WebUtils {
      * @param request HttpServletRequest
      * @return {String}
      */
-    @Nullable
-    public static String getIP(HttpServletRequest request) {
+    public static @Nullable String getIP(HttpServletRequest request) {
         Assert.notNull(request, "HttpServletRequest is null");
         String ip = request.getHeader("X-Requested-For");
 
         // 真实地址缺失时尝试读取转发链
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("X-Forwarded-For");
         }
 
         // 转发链为空时尝试代理客户端地址
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("Proxy-Client-IP");
         }
 
         // 兼容应用服务器提供的代理客户端地址
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("WL-Proxy-Client-IP");
         }
 
         // 代理来源不明时尝试客户端地址头
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("HTTP_CLIENT_IP");
         }
 
         // 继续读取服务器转发的来源地址
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getHeader("HTTP_X_FORWARDED_FOR");
         }
 
         // 所有来源头都无效时采用直连地址
-        if (StrUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
+        if (StringUtils.isBlank(ip) || UN_KNOWN.equalsIgnoreCase(ip)) {
             ip = request.getRemoteAddr();
         }
-        return StrUtils.isBlank(ip) ? null : ip.split(",")[0];
+        return StringUtils.isBlank(ip) ? null : ip.split(",")[0];
     }
 
 
@@ -212,7 +206,7 @@ public class WebUtil extends WebUtils {
         try {
             return getRequestStr(request);
         } catch (Exception ex) {
-            return StringPool.EMPTY;
+            return "";
         }
     }
 
@@ -228,7 +222,7 @@ public class WebUtil extends WebUtils {
         String queryString = request.getQueryString();
 
         // 查询串非空时优先读取地址参数
-        if (StrUtils.isNotBlank(queryString)) {
+        if (StringUtils.isNotBlank(queryString)) {
             return new String(queryString.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("&amp;", "&").replaceAll("%22", "\"");
         }
         return getRequestStr(request, getRequestBytes(request));
@@ -284,17 +278,17 @@ public class WebUtil extends WebUtils {
         String str = new String(buffer, charEncoding).trim();
 
         // 正文为空时尝试从表单参数还原请求内容
-        if (StrUtils.isBlank(str)) {
-            String sb = StringPool.EMPTY;
+        if (StringUtils.isBlank(str)) {
+            String sb = "";
             Enumeration<String> parameterNames = request.getParameterNames();
 
             // 逐项读取表单参数并拼接请求内容
             while (parameterNames.hasMoreElements()) {
                 String key = parameterNames.nextElement();
                 String value = request.getParameter(key);
-                sb = StrUtils.join(true, key, "=", value, "&");
+                sb = StringUtils.join(true, key, "=", value, "&");
             }
-            str = StrUtils.removeEnd(sb, "&");
+            str = Strings.CS.removeEnd(sb, "&");
         }
         return str.replaceAll("&amp;", "&");
     }
@@ -353,7 +347,7 @@ public class WebUtil extends WebUtils {
             String queryString = request.getQueryString();
 
             // 查询串非空时优先读取地址参数
-            if (StrUtils.isNotBlank(queryString)) {
+            if (StringUtils.isNotBlank(queryString)) {
                 return new String(queryString.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("&amp;", "&").replaceAll("%22", "\"");
             }
             String charEncoding = request.getCharacterEncoding();
@@ -366,8 +360,8 @@ public class WebUtil extends WebUtils {
             String str = new String(buffer, charEncoding).trim();
 
             // 正文为空时尝试从表单参数还原请求内容
-            if (StrUtils.isBlank(str)) {
-                String sb = StringPool.EMPTY;
+            if (StringUtils.isBlank(str)) {
+                String sb = "";
 
                 Enumeration<String> parameterNames = request.getParameterNames();
 
@@ -375,14 +369,14 @@ public class WebUtil extends WebUtils {
                 while (parameterNames.hasMoreElements()) {
                     String key = parameterNames.nextElement();
                     String value = request.getParameter(key);
-                    sb = StrUtils.join(true, key, "=", value, "&");
+                    sb = StringUtils.join(true, key, "=", value, "&");
                 }
-                str = StrUtils.removeEnd(sb.toString(), "&");
+                str = Strings.CS.removeEnd(sb, "&");
             }
             return str.replaceAll("&amp;", "&");
         } catch (Exception ex) {
             ex.printStackTrace();
-            return StringPool.EMPTY;
+            return "";
         }
     }
 

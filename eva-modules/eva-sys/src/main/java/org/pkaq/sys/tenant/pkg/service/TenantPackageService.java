@@ -8,8 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mvc.bo.SingleArray;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.role.mapper.RoleResourceMapper;
 import org.pkaq.sys.tenant.mapper.TenantAuthorizationMapper;
@@ -23,6 +21,8 @@ import org.pkaq.sys.tenant.pkg.mapper.TenantPackageResourceMapper;
 import org.pkaq.sys.tenant.pkg.vo.TenantPackageVo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -62,8 +62,8 @@ public class TenantPackageService {
         TenantPackageQueryBo safeQueryBo = queryBo == null ? new TenantPackageQueryBo() : queryBo;
         Page<TenantPackageEntity> page = new Page<>(safeQueryBo.getPageNo(), safeQueryBo.getPageSize());
         return this.tenantPackageMapper.selectPage(page, new LambdaQueryWrapper<TenantPackageEntity>()
-                        .like(StrUtils.isNotBlank(safeQueryBo.getCode()), TenantPackageEntity::getCode, safeQueryBo.getCode())
-                        .like(StrUtils.isNotBlank(safeQueryBo.getName()), TenantPackageEntity::getName, safeQueryBo.getName())
+                        .like(StringUtils.hasText(safeQueryBo.getCode()), TenantPackageEntity::getCode, safeQueryBo.getCode())
+                        .like(StringUtils.hasText(safeQueryBo.getName()), TenantPackageEntity::getName, safeQueryBo.getName())
                         .orderByDesc(TenantPackageEntity::getUtcModify))
                 .convert(this.convert::entityToVo);
     }
@@ -97,7 +97,7 @@ public class TenantPackageService {
      */
     public boolean checkUnique(TenantPackageAoeBo bo) {
         // 没有提供套餐编码或名称时跳过查重
-        if (bo == null || StrUtils.isAllBlank(bo.getCode(), bo.getName())) {
+        if (bo == null || (!StringUtils.hasText(bo.getCode()) && !StringUtils.hasText(bo.getName()))) {
             return false;
         }
         return checkUnique(bo.getId(), bo.getCode(), bo.getName());
@@ -112,7 +112,7 @@ public class TenantPackageService {
     @Transactional(rollbackFor = Exception.class)
     public void edit(TenantPackageAoeBo bo) {
         // 维护租户套餐需要完整的编码和名称
-        if (bo == null || StrUtils.isBlank(bo.getCode()) || StrUtils.isBlank(bo.getName())) {
+        if (bo == null || !StringUtils.hasText(bo.getCode()) || !StringUtils.hasText(bo.getName())) {
             CommonCodes.PARAM_ERROR.newException();
             return;
         }
@@ -148,7 +148,7 @@ public class TenantPackageService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Long> ids) {
         // 没有选中租户套餐时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
         ensurePackagesEditable(ids);
@@ -172,7 +172,7 @@ public class TenantPackageService {
     @Transactional(rollbackFor = Exception.class)
     public void switchFrozen(SingleArray<Long> ids) {
         // 切换租户套餐状态前必须提供目标租户套餐
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             CommonCodes.PARAM_ERROR.newException();
             return;
         }
@@ -199,22 +199,22 @@ public class TenantPackageService {
      * 按套餐标识检查是否与其他记录冲突。
      */
     private boolean checkUnique(Long id, String code, String name) {
-        String safeCode = StrUtils.isBlank(code) ? null : code.trim();
-        String safeName = StrUtils.isBlank(name) ? null : name.trim();
+        String safeCode = !StringUtils.hasText(code) ? null : code.trim();
+        String safeName = !StringUtils.hasText(name) ? null : name.trim();
         return this.tenantPackageMapper.selectCount(new LambdaQueryWrapper<TenantPackageEntity>()
                 .and(w -> {
                     // 按非空套餐编码检查是否重复
-                    if (StrUtils.isNotBlank(safeCode)) {
+                    if (StringUtils.hasText(safeCode)) {
                         w.eq(TenantPackageEntity::getCode, safeCode);
                     }
 
                     // 套餐编码和名称任一冲突均视为重复
-                    if (StrUtils.isNotBlank(safeCode) && StrUtils.isNotBlank(safeName)) {
+                    if (StringUtils.hasText(safeCode) && StringUtils.hasText(safeName)) {
                         w.or();
                     }
 
                     // 按非空套餐名称检查是否重名
-                    if (StrUtils.isNotBlank(safeName)) {
+                    if (StringUtils.hasText(safeName)) {
                         w.eq(TenantPackageEntity::getName, safeName);
                     }
                 })
@@ -244,7 +244,7 @@ public class TenantPackageService {
      */
     private void ensureResourcesValid(Set<Long> resourceIds) {
         // 清空资源时无需核验新资源编号
-        if (CollUtils.isEmpty(resourceIds)) {
+        if (CollectionUtils.isEmpty(resourceIds)) {
             return;
         }
         Set<Long> validIds = this.roleResourceMapper.selectValidResourceIds(resourceIds);
@@ -261,7 +261,7 @@ public class TenantPackageService {
      */
     private Set<Long> sanitizeIds(java.util.List<Long> ids) {
         // 未提供编号时返回空的去重集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return new HashSet<>();
         }
         return ids.stream()

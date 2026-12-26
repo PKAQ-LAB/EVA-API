@@ -6,7 +6,6 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.log.annotation.BizLog;
 import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.post.entity.PostEntity;
 import org.pkaq.sys.post.entity.PostUserEntity;
@@ -20,6 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -178,7 +178,7 @@ public class UserPostRefSerivce {
      */
     private Set<Long> sanitizeIds(List<Long> ids) {
         // 没有待处理编号时返回空集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return Collections.emptySet();
         }
         return ids.stream()

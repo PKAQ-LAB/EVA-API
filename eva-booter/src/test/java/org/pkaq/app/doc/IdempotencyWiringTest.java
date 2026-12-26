@@ -6,7 +6,6 @@ import org.pkaq.core.cache.store.RedisIdempotencyStore;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.properties.EvaWebProperties;
-import org.pkaq.core.util.SecureUtils;
 import org.pkaq.web.core.advice.NoRepeatSubmitAdvice;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -48,7 +47,7 @@ class IdempotencyWiringTest {
                     ValueOperations<Object, Object> values = mock(ValueOperations.class);
                     EvaWebProperties config = context.getBean(EvaWebProperties.class);
                     Duration ttl = config.getNorepeatTtl();
-                    String key = "eva:idempotency:" + SecureUtils.md5("0:POST:null-/sync-proof");
+                    String key = "eva:idempotency:8d5130f36ab6e45830cac1cf09fe6fe9";
                     when(redisTemplate.opsForValue()).thenReturn(values);
                     when(values.setIfAbsent(key, Boolean.TRUE, ttl)).thenReturn(true, false);
                     MockHttpServletRequest request = new MockHttpServletRequest("POST", "/sync-proof");

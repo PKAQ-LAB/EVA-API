@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.pkaq.core.mvc.entity.Entity;
-import org.pkaq.core.util.StrUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -73,7 +73,7 @@ public class TreeEntity implements Entity {
      * 将路径分隔符替换为点并添加 menu 前缀，路径为空时返回空串。
      */
     public String getLocale() {
-        return StrUtils.isNotBlank(this.path) ? "menu" + this.path.replaceAll("/", ".") : "";
+        return StringUtils.hasText(this.path) ? "menu" + this.path.replaceAll("/", ".") : "";
     }
 
     /**

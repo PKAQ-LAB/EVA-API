@@ -75,7 +75,7 @@ class JwtTenantClaimsTest {
 
     private Jwt config() {
         Jwt jwt = new Jwt();
-        jwt.setSecert("01234567890123456789012345678901");
+        jwt.setSecret("01234567890123456789012345678901");
         jwt.setSign("eva-test");
         jwt.setAlphaTtl(60_000L);
         return jwt;

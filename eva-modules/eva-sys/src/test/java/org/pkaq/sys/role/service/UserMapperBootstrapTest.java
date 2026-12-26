@@ -183,8 +183,9 @@ class UserMapperBootstrapTest {
             assertTrue(configuration.getTypeHandlerRegistry().getTypeHandler(FrozenEnumm.class)
                     instanceof UniversalEnumTypeHandler<?>);
             assertEquals(1, configuration.getInterceptors().size());
-            assertTrue(configuration.getIncompleteResultMaps().isEmpty());
-            assertTrue(configuration.getIncompleteStatements().isEmpty());
+            // 严格解析剩余映射与语句，未解决的引用必须导致测试失败。
+            assertDoesNotThrow(() -> configuration.parsePendingResultMaps(true));
+            assertDoesNotThrow(() -> configuration.parsePendingStatements(true));
             assertTrue(fixture.metadataReads > 0);
             assertTrue(fixture.connectionRequests > 0);
             assertMappedAccount(readAccount(fixture), fixture.target);

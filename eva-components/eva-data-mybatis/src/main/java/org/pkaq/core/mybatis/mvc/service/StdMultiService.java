@@ -8,10 +8,10 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.pkaq.core.mybatis.mvc.entity.StdLineEntity;
 import org.pkaq.core.mybatis.mvc.entity.StdMultiEntity;
 import org.pkaq.core.mybatis.util.PageResult;
-import org.pkaq.core.util.CollUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Set;
@@ -121,7 +121,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
             this.mapper.insert(entity);
 
             // 保存子表
-            if (CollUtils.isNotEmpty(entity.getLines())) {
+            if (!CollectionUtils.isEmpty(entity.getLines())) {
                 entity.getLines().forEach(item -> {
                     item.setMainId(mainId);
                     lineMapper.insert(item);
@@ -131,7 +131,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
             this.mapper.updateById(entity);
 
             // 更新子表， 先删除再插入
-            if (CollUtils.isNotEmpty(entity.getLines())) {
+            if (!CollectionUtils.isEmpty(entity.getLines())) {
                 LambdaQueryWrapper<S> deleteWrapper = Wrappers.lambdaQuery();
                 deleteWrapper.eq(S::getMainId, id);
                 this.lineMapper.delete(deleteWrapper);

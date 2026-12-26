@@ -1,12 +1,12 @@
 package org.pkaq.core.auth.authentication.domain;
 
-import org.pkaq.core.auth.spi.model.RoleSnapshot;
-import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
+import org.pkaq.core.auth.spi.model.AccountSnapshot;
+import org.pkaq.core.auth.spi.model.RoleSnapshot;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.util.BeanUtils;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -36,7 +36,7 @@ public final class JwtUserFactory {
      * @return 登录身份
      */
     public static JwtUserDetail create(AccountSnapshot user, List<RoleSnapshot> roles, AccountProfileSnapshot profile) {
-        String profileName = null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName() : null;
+        String profileName = null != profile && StringUtils.hasText(profile.getName()) ? profile.getName() : null;
         var detail = new JwtUserDetail(
                 user.getId(),
                 user.getAccount(),
@@ -44,13 +44,13 @@ public final class JwtUserFactory {
                 user.getPassword(),
                 null == profile ? null : profile.getDeptId(),
                 null != profileName ? profileName
-                        : StrUtils.isNotBlank(user.getNickName()) ? user.getNickName() : user.getAccount(),
+                        : StringUtils.hasText(user.getNickName()) ? user.getNickName() : user.getAccount(),
                 user.getNickName(),
                 FrozenEnumm.FROZEN == user.getFrozen(),
-                CollUtils.isEmpty(roles) ? Collections.emptyList() : mapToGrantedAuthorities(roles));
+                CollectionUtils.isEmpty(roles) ? Collections.emptyList() : mapToGrantedAuthorities(roles));
 
         // 设置角色ID列表和权限版本号（用于写入JWT）
-        if (CollUtils.isNotEmpty(roles)) {
+        if (!CollectionUtils.isEmpty(roles)) {
             detail.setRoleIds(roles.stream().map(RoleSnapshot::getId).toList());
         }
         detail.setProfileName(profileName);

@@ -13,10 +13,10 @@ import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mvc.vo.Vo;
 import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 import org.pkaq.core.mybatis.util.PageResult;
-import org.pkaq.core.util.CollUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -260,7 +260,7 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<Long> param) {
         // 按当前删除入口的参数约束检查目标集合
-        if (CollUtils.isNotEmpty(param)) {
+        if (!CollectionUtils.isEmpty(param)) {
             CommonCodes.PARAM_ERROR.newException();
         }
 

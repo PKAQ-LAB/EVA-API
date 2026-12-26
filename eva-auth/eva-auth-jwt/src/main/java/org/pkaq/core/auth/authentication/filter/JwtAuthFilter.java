@@ -8,24 +8,23 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.auth.AuthCodes;
-import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.auth.authorization.service.ResourceAuthorizationService;
-import org.pkaq.core.auth.spi.model.AccountSnapshot;
+import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.spi.IAccountQuery;
-import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.auth.tenant.TenantLoginIdentity;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
+import org.pkaq.core.auth.spi.model.AccountSnapshot;
+import org.pkaq.core.auth.tenant.TenantLoginIdentity;
+import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.properties.AuthConfig;
-import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.web.core.utils.ResponseUtil;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.core.annotation.Order;
@@ -35,6 +34,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -119,7 +119,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String authToken = tokenUtil.getToken(request);
 
         // 收到访问凭据后才执行签名和有效期校验
-        if (StrUtils.isNotBlank(authToken)) {
+        if (StringUtils.hasText(authToken)) {
             try {
                 // 验证token是否合法
                 isvalid = jwtUtil.valid(authToken) && jwtUtil.isAccessToken(authToken);
@@ -138,7 +138,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     String channel = TokenUtils.channel(request);
 
                     // 会话缺失或凭据不匹配时明确通知客户端认证被拒
-                    if (StrUtils.isBlank(sessionId)
+                    if (!StringUtils.hasText(sessionId)
                             || !cacheTokenUtil.matchesChannelToken(tenantId, uid, sessionId, channel, authToken, false)) {
                         response.setHeader("X-EVA-Auth-Rejected", "1");
                         ResponseUtil.write(response, Response.failure(AuthCodes.LOGIN_EXPIRED));
@@ -162,7 +162,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String account = jwtUtil.getAccount(authToken);
 
             // 凭据携带账号时核验其权限版本
-            if (StrUtils.isNotBlank(account)) {
+            if (StringUtils.hasText(account)) {
                 // JWT仅携带权限版本，不将其中的角色声明作为本次请求的授权依据。
                 long tokenPermVer = jwtUtil.getPermVer(authToken);
 
@@ -253,14 +253,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String servletPath = request.getServletPath();
 
         // 优先使用容器解析出的应用内路径
-        if (StrUtils.isNotBlank(servletPath)) {
+        if (StringUtils.hasText(servletPath)) {
             return servletPath;
         }
         String requestUri = request.getRequestURI();
         String contextPath = request.getContextPath();
 
         // 仅剥离真实上下文路径段，防止/api错误匹配/apix等相似前缀。
-        if (StrUtils.isNotBlank(contextPath) && null != requestUri
+        if (StringUtils.hasText(contextPath) && null != requestUri
                 && (requestUri.equals(contextPath) || requestUri.startsWith(contextPath + "/"))) {
             return requestUri.substring(contextPath.length());
         }

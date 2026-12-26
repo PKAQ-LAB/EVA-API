@@ -29,9 +29,6 @@ public class UploadProperties {
     // 后缀名集
     private String allowSuffixName;
 
-    // DFS 服务器地址
-    private String serverUrl;
-
     /**
      * 配置 MinIO 对象存储服务地址与访问凭据。
      */

@@ -3,6 +3,7 @@ package org.pkaq.core.util.file;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
 
 /**
@@ -10,6 +11,9 @@ import java.util.Map;
  * 仅依赖 JDK，无第三方库
  */
 public class FileTypeUtils {
+
+    // 最长的 WMV 特征占八个字节
+    private static final int HEADER_SIZE = 8;
 
     // 常见文件魔数映射
     private static final Map<String, String> MAGIC_NUMBER_MAP = new HashMap<>();
@@ -42,31 +46,33 @@ public class FileTypeUtils {
      * 获取文件类型（扩展名）
      * 读取文件头并与已登记的格式特征逐一匹配。
      *
-     * @param inputStream 文件输入流
+     * @param inputStream 可复位的流会恢复原位置，其他流最多消耗八个字节，调用方负责关闭
      * @return 扩展名，例如 "jpg", "png", "pdf"，无法识别返回 null
-     * @throws IOException
+     * @throws IOException 读取或复位失败
      */
     public static String getType(InputStream inputStream) throws IOException {
         // 缺少文件流时无法识别内容类型
         if (inputStream == null) {
             return null;
         }
-        inputStream.mark(20);
-        byte[] firstBytes = new byte[16];
-        int read = inputStream.read(firstBytes);
-        inputStream.reset();
 
-        // 文件头未读到数据时结束识别
-        if (read <= 0) return null;
+        boolean resettable = inputStream.markSupported();
 
-        StringBuilder sb = new StringBuilder();
-
-        // 仅将实际读到的字节转换为文件头特征
-        for (int i = 0; i < read; i++) {
-            sb.append(String.format("%02X", firstBytes[i]));
+        // 仅在支持复位的流上记录探测起点
+        if (resettable) {
+            inputStream.mark(HEADER_SIZE);
         }
 
-        String fileHeader = sb.toString();
+        byte[] header;
+        try {
+            header = inputStream.readNBytes(HEADER_SIZE);
+        } finally {
+            // 即使读取失败也尝试恢复调用方的读取位置
+            if (resettable) {
+                inputStream.reset();
+            }
+        }
+        String fileHeader = HexFormat.of().withUpperCase().formatHex(header);
 
         // 依次核对已知文件格式的特征码
         for (Map.Entry<String, String> entry : MAGIC_NUMBER_MAP.entrySet()) {

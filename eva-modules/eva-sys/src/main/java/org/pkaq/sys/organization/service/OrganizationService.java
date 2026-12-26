@@ -9,7 +9,6 @@ import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.TreeHelper;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.organization.bo.OrganizationAoeBo;
 import org.pkaq.sys.organization.bo.OrganizationFrozenBo;
@@ -24,6 +23,7 @@ import org.pkaq.sys.user.mapper.UserMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
 import java.util.List;
@@ -202,7 +202,7 @@ public class OrganizationService extends StdService<OrganizationMapper, Organiza
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<Long> ids) {
         // 没有选中组织时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
 
@@ -212,7 +212,7 @@ public class OrganizationService extends StdService<OrganizationMapper, Organiza
                 .in(OrganizationEntity::getPid, ids));
 
         // 组织仍有下级时禁止直接删除
-        if (CollUtils.isNotEmpty(leafList)) {
+        if (!CollectionUtils.isEmpty(leafList)) {
             String nameStr = leafList.stream()
                     .map(OrganizationEntity::getName)
                     .filter(Objects::nonNull)
@@ -275,7 +275,7 @@ public class OrganizationService extends StdService<OrganizationMapper, Organiza
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void switchFrozen(OrganizationFrozenBo bo) {
         // 缺少目标组织或状态时跳过切换
-        if (bo == null || CollUtils.isEmpty(bo.getParam()) || bo.getFrozen() == null) {
+        if (bo == null || CollectionUtils.isEmpty(bo.getParam()) || bo.getFrozen() == null) {
             return;
         }
         FrozenEnumm target;
@@ -395,7 +395,7 @@ public class OrganizationService extends StdService<OrganizationMapper, Organiza
      */
     private void refreshParentLeaf(Set<Long> parentIds) {
         // 没有受影响的上级时跳过叶子检查
-        if (CollUtils.isEmpty(parentIds)) {
+        if (CollectionUtils.isEmpty(parentIds)) {
             return;
         }
 

@@ -74,7 +74,7 @@ class CacheTokenUtilTest {
     void shouldStoreHashesAndMatchTokensWithinExactSession() {
         IAuthSessionStore sessionStore = mock(IAuthSessionStore.class);
         Jwt jwt = new Jwt();
-        jwt.setSecert("01234567890123456789012345678901");
+        jwt.setSecret("01234567890123456789012345678901");
         JwtUtil jwtUtil = new JwtUtil(jwt);
         CacheTokenUtil util = new CacheTokenUtil(jwtUtil, sessionStore,
                 new ClientInfoResolver(new EvaWebProperties()), jwt, 60L);

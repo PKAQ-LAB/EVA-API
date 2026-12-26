@@ -3,7 +3,6 @@ package org.pkaq.core.util;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
-import java.net.UnknownHostException;
 
 /**
  * 获取当前主机的网卡地址，用于设备身份校验。
@@ -42,15 +41,5 @@ public class NetUtils {
             e.printStackTrace();
             return null;
         }
-    }
-
-    /**
-     * 启动应用。
-     * 调用网络接口查询逻辑以便本机诊断。
-     */
-    public static void main(String[] args) throws UnknownHostException {
-        InetAddress local = InetAddress.getLocalHost();
-        String mac = getMacAddress(local);
-        System.out.println("MAC 地址: " + mac);
     }
 }

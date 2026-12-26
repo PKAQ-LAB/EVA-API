@@ -2,18 +2,18 @@ package org.pkaq.core.auth.authorization.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
 import org.pkaq.core.auth.spi.IAccountProfileQuery;
+import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
+import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.RoleSnapshot;
 import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.constant.PlatformCapabilities;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.properties.EvaConfig;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -165,8 +165,8 @@ public class AuthPermissionContextService {
         }
         return new CurrentUser().setUserId(userId).setTenantId(tenantId).setAccount(account)
                 .setApplicationMode(evaConfig.getMode())
-                .setName(null != profile && StrUtils.isNotBlank(profile.getName()) ? profile.getName()
-                        : StrUtils.isNotBlank(authState.getNickName()) ? authState.getNickName() : account)
+                .setName(null != profile && StringUtils.hasText(profile.getName()) ? profile.getName()
+                        : StringUtils.hasText(authState.getNickName()) ? authState.getNickName() : account)
                 .setDeptId(null == profile || null == profile.getDeptId() ? 0L : profile.getDeptId())
                 .setRoles(rolesMap.keySet().stream().map(String::valueOf).toArray(String[]::new))
                 .setRolesMap(rolesMap).setDataScopes(dataScopes)

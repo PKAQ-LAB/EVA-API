@@ -6,14 +6,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.auth.spi.model.AppCredentialSnapshot;
-import org.pkaq.core.auth.audit.openapi.bo.OpenApiCallLogQueryBo;
 import org.pkaq.core.auth.adapter.mybatis.audit.entity.OpenApiCallLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.OpenApiCallLogMapper;
+import org.pkaq.core.auth.audit.openapi.bo.OpenApiCallLogQueryBo;
 import org.pkaq.core.auth.audit.openapi.vo.OpenApiCallLogVo;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.auth.spi.model.AppCredentialSnapshot;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 
@@ -73,11 +73,11 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
         OpenApiCallLogQueryBo safeQueryBo = queryBo == null ? new OpenApiCallLogQueryBo() : queryBo;
         Page<OpenApiCallLogEntity> page = new Page<>(safeQueryBo.getPageNo(), safeQueryBo.getPageSize());
         return this.openApiCallLogMapper.selectPage(page, Wrappers.<OpenApiCallLogEntity>lambdaQuery()
-                        .like(StrUtils.isNotBlank(safeQueryBo.getAppKey()),
+                        .like(StringUtils.hasText(safeQueryBo.getAppKey()),
                                 OpenApiCallLogEntity::getAppKey, safeQueryBo.getAppKey())
-                        .like(StrUtils.isNotBlank(safeQueryBo.getAppName()),
+                        .like(StringUtils.hasText(safeQueryBo.getAppName()),
                                 OpenApiCallLogEntity::getAppName, safeQueryBo.getAppName())
-                        .like(StrUtils.isNotBlank(safeQueryBo.getRequestPath()),
+                        .like(StringUtils.hasText(safeQueryBo.getRequestPath()),
                                 OpenApiCallLogEntity::getRequestPath, safeQueryBo.getRequestPath())
                         .eq(safeQueryBo.getSuccess() != null,
                                 OpenApiCallLogEntity::getSuccess, safeQueryBo.getSuccess())
@@ -113,7 +113,7 @@ public class OpenApiCallLogService implements org.pkaq.core.auth.spi.IOpenApiAud
             entity.setRequestPath(limit(requestPath, MAX_PATH_LENGTH));
             entity.setRequestMethod(limit(request.getMethod(), MAX_METHOD_LENGTH));
             entity.setStatusCode(statusCode);
-            entity.setSuccess(statusCode >= 200 && statusCode < 400 && StrUtils.isBlank(errorMsg));
+            entity.setSuccess(statusCode >= 200 && statusCode < 400 && !StringUtils.hasText(errorMsg));
             entity.setSpendTime((System.nanoTime() - startTime) / 1_000_000L);
             entity.setIp(limit(clientInfoResolver.resolve(request).ip(), MAX_IP_LENGTH));
             entity.setErrorMsg(limit(errorMsg, MAX_ERROR_LENGTH));

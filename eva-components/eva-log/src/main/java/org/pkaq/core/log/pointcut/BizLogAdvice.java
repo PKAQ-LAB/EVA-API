@@ -8,6 +8,8 @@ import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.log.annotation.BizLog;
 import org.pkaq.core.log.base.BizLogCodes;
@@ -16,18 +18,16 @@ import org.pkaq.core.log.config.BizLogProperties;
 import org.pkaq.core.log.events.BizLogEvent;
 import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.util.LogSanitizer;
-import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.ArrayUtils;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.DateUtils;
-import org.pkaq.core.util.ReflectUtils;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.util.date.DateUtils;
 import org.pkaq.core.util.json.JsonUtil;
-import org.springframework.context.ApplicationEventPublisher;
+import org.pkaq.core.util.reflect.ReflectUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.ObjectUtils;
+import org.springframework.util.StringUtils;
 
 import java.text.MessageFormat;
 import java.util.ArrayList;
@@ -94,7 +94,7 @@ public class BizLogAdvice {
         // 如果是以{}包裹的字符串就使用i18n获取国际化文案
 
         // 按资源键解析日志描述的本地化文本
-        if (StrUtils.isNotBlank(description) && description.startsWith("{") && description.endsWith("}")) {
+        if (StringUtils.hasText(description) && description.startsWith("{") && description.endsWith("}")) {
             description = i18NHelper.getMessage(description.replace("{", "").replace("}", ""), description);
         }
 
@@ -110,8 +110,8 @@ public class BizLogAdvice {
         var descriptionArgs = bizlog.args();
 
         // 需要记录业务主键时为描述参数保留位置
-        if (StrUtils.isNotBlank(bizlog.bizId())) {
-            descriptionArgs = ArrayUtils.add(descriptionArgs, bizlog.bizId());
+        if (StringUtils.hasText(bizlog.bizId())) {
+            descriptionArgs = ObjectUtils.addObjectToArray(descriptionArgs, bizlog.bizId());
         }
         var formatArgs = new Object[descriptionArgs.length];
         var rMap = processArgs(joinPoint.getArgs(), descriptionArgs, formatArgs);
@@ -165,7 +165,7 @@ public class BizLogAdvice {
             }
 
             // 只有配置了主键且成功提取参数时才记录业务标识
-            if (StrUtils.isNotBlank(bizlog.bizId()) && safeFormatArgs[safeFormatArgs.length - 1] != null) {
+            if (StringUtils.hasText(bizlog.bizId()) && safeFormatArgs[safeFormatArgs.length - 1] != null) {
                 bizLogEntity.setBId(String.valueOf(safeFormatArgs[safeFormatArgs.length - 1]));
             }
             bizLogEntity.setDescription(LogSanitizer.sanitize(
@@ -314,7 +314,7 @@ public class BizLogAdvice {
      */
     private void processResult(Object result, Map<String, List<Integer>> rMap, Object[] formatArgs) {
         // 未定义结果映射时无需解析返回对象
-        if (CollUtils.isEmpty(rMap)) {
+        if (CollectionUtils.isEmpty(rMap)) {
             return;
         }
         try {

@@ -9,8 +9,6 @@ import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.PageResult;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.notice.bo.NoticeAoeBo;
 import org.pkaq.sys.notice.bo.NoticeQueryBo;
@@ -19,6 +17,8 @@ import org.pkaq.sys.notice.mapper.NoticeMapper;
 import org.pkaq.sys.notice.vo.NoticeVo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -56,8 +56,8 @@ public class NoticeService {
     public PageVo<NoticeVo> list(NoticeQueryBo queryBo) {
         NoticeQueryBo query = queryBo == null ? new NoticeQueryBo() : queryBo;
         LambdaQueryWrapper<NoticeEntity> wrapper = new LambdaQueryWrapper<>();
-        wrapper.like(StrUtils.isNotBlank(query.getTitle()), NoticeEntity::getTitle, query.getTitle());
-        wrapper.eq(StrUtils.isNotBlank(query.getType()), NoticeEntity::getType, query.getType());
+        wrapper.like(StringUtils.hasText(query.getTitle()), NoticeEntity::getTitle, query.getTitle());
+        wrapper.eq(StringUtils.hasText(query.getType()), NoticeEntity::getType, query.getType());
         wrapper.orderByDesc(NoticeEntity::getDatetime).orderByDesc(NoticeEntity::getId);
         PageResult<NoticeEntity> page = new PageResult<>(query.getPageNo(), query.getPageSize());
         return this.noticeMapper.selectPage(page, wrapper).map(this::toVo);
@@ -89,7 +89,7 @@ public class NoticeService {
     @Transactional(rollbackFor = Exception.class)
     public void edit(NoticeAoeBo bo) {
         // 保存通知前检查标题和类型等必填内容
-        if (bo == null || StrUtils.isBlank(bo.getTitle()) || StrUtils.isBlank(bo.getType())) {
+        if (bo == null || !StringUtils.hasText(bo.getTitle()) || !StringUtils.hasText(bo.getType())) {
             CommonCodes.PARAM_ERROR.newException();
             return;
         }
@@ -120,7 +120,7 @@ public class NoticeService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Set<Long> ids) {
         // 删除通知必须选择目标记录
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             CommonCodes.NULL_ID.newException();
             return;
         }
@@ -143,7 +143,7 @@ public class NoticeService {
     @Transactional(rollbackFor = Exception.class)
     public void switchFrozen(SingleArray<Long> ids) {
         // 切换通知状态必须选择目标记录
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             CommonCodes.NULL_ID.newException();
             return;
         }

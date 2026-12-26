@@ -3,13 +3,13 @@ package org.pkaq.core.auth.authorization.provider;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.util.CollUtils;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.util.UrlPathHelper;
 
 import java.util.Collection;
@@ -60,7 +60,7 @@ public final class DynamiclAccessDecisionManager implements AuthorizationManager
             Collection<String> requiredPermissions = urlPermissionMap.get(requestUrl);
 
             // 如果没有配置权限，默认拒绝
-            if (CollUtils.isEmpty(requiredPermissions)) {
+            if (CollectionUtils.isEmpty(requiredPermissions)) {
                 return new AuthorizationDecision(false);
             }
 

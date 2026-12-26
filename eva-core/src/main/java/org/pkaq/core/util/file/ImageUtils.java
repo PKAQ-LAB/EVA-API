@@ -1,15 +1,20 @@
-package org.pkaq.core.util;
+package org.pkaq.core.util.file;
 
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.util.file.FileToolCodes;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
-import java.io.*;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
- * 纯 JDK 图片缩放工具类（替代
+ * 按比例缩放本地或流式图片，统一输出 PNG。
  */
 public class ImageUtils {
 
@@ -75,16 +80,5 @@ public class ImageUtils {
 
         // 默认输出 PNG（兼容透明背景）
         ImageIO.write(scaledImage, "png", destStream);
-    }
-
-    /**
-     * 获取文件扩展名（辅助方法）
-     * 从文件名的扩展部分提取文件类型标识。
-     */
-    private static String getFileExtension(String filename) {
-        int dotIndex = filename.lastIndexOf('.');
-        return (dotIndex >= 0 && dotIndex < filename.length() - 1)
-                ? filename.substring(dotIndex + 1).toLowerCase()
-                : null;
     }
 }

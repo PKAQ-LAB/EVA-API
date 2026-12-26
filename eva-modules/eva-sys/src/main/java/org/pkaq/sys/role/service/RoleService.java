@@ -6,34 +6,33 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.constant.AccessConstants;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.event.ModuleResourceChangedEvent.ChangeReason;
+import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.mvc.bo.IdCodeBo;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.vo.PageVo;
+import org.pkaq.core.mybatis.enums.DataPermissionEnumm;
 import org.pkaq.core.mybatis.mvc.service.StdService;
-import org.pkaq.sys.post.entity.PostEntity;
-import org.pkaq.sys.post.mapper.PostMapper;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.mybatis.util.PageResult;
 import org.pkaq.core.mybatis.util.TreeHelper;
-import org.pkaq.core.mybatis.enums.DataPermissionEnumm;
-import org.pkaq.sys.organization.mapper.OrganizationMapper;
-import org.pkaq.sys.organization.entity.OrganizationEntity;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
-import org.pkaq.sys.module.mapper.ModuleMapper;
 import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.entity.ModuleEntity;
 import org.pkaq.sys.module.entity.ModuleResources;
+import org.pkaq.sys.module.mapper.ModuleMapper;
 import org.pkaq.sys.module.vo.ModuleDetailVo;
 import org.pkaq.sys.module.vo.ModuleResourcesVo;
+import org.pkaq.sys.organization.entity.OrganizationEntity;
+import org.pkaq.sys.organization.mapper.OrganizationMapper;
+import org.pkaq.sys.post.entity.PostEntity;
+import org.pkaq.sys.post.mapper.PostMapper;
 import org.pkaq.sys.role.bo.RoleAoeBo;
 import org.pkaq.sys.role.bo.RoleQueryBo;
 import org.pkaq.sys.role.bo.RoleResourceRefBo;
@@ -49,17 +48,18 @@ import org.pkaq.sys.role.vo.RoleDetailVo;
 import org.pkaq.sys.role.vo.RoleGrantedModuleVo;
 import org.pkaq.sys.role.vo.RoleGrantedUserVo;
 import org.pkaq.sys.tenant.mapper.TenantResourceMapper;
+import org.pkaq.sys.user.bo.UserQueryBo;
 import org.pkaq.sys.user.convert.UserConvert;
 import org.pkaq.sys.user.entity.UserEntity;
-import org.pkaq.sys.user.bo.UserQueryBo;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -178,13 +178,13 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
     @TenantSchema
     public void delete(Set<Long> ids) {
         // 没有选中角色时跳过删除
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return;
         }
         Set<Long> roleIds = sanitizeIds(ids);
 
         // 没有目标角色时跳过本次角色维护
-        if (CollUtils.isEmpty(roleIds)) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return;
         }
         ensureRolesEditable(roleIds);
@@ -272,7 +272,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
     @TenantSchema
     public void switchFrozen(SingleArray<Long> ids) {
         // 切换角色状态前必须提供目标角色
-        if (ids == null || CollUtils.isEmpty(ids.getParam())) {
+        if (ids == null || CollectionUtils.isEmpty(ids.getParam())) {
             CommonCodes.PARAM_ERROR.newException();
             return;
         }
@@ -821,7 +821,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void ensureRolesEditable(Set<Long> roleIds) {
         // 没有目标角色时跳过本次角色维护
-        if (CollUtils.isEmpty(roleIds)) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return;
         }
         Long readOnlyCount = this.mapper.selectCount(new LambdaQueryWrapper<RoleEntity>()
@@ -840,7 +840,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void ensureResourcesValid(Set<Long> resourceIds) {
         // 清空资源时无需核验新资源编号
-        if (CollUtils.isEmpty(resourceIds)) {
+        if (CollectionUtils.isEmpty(resourceIds)) {
             return;
         }
         Set<Long> validIds = this.roleResourceMapper.selectValidResourceIds(resourceIds);
@@ -857,7 +857,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void ensureTenantResourcesAuthorized(Set<Long> resourceIds) {
         // 清空资源时无需核验新资源编号
-        if (CollUtils.isEmpty(resourceIds)) {
+        if (CollectionUtils.isEmpty(resourceIds)) {
             return;
         }
         long tenantId = UserContext.getTenantId();
@@ -880,7 +880,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void ensureUsersValid(Set<Long> userIds) {
         // 没有目标用户时跳过用户范围处理
-        if (CollUtils.isEmpty(userIds)) {
+        if (CollectionUtils.isEmpty(userIds)) {
             return;
         }
         Set<Long> validIds = this.userMapper.selectList(new LambdaQueryWrapper<UserEntity>()
@@ -985,7 +985,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void ensureSchemaResourcesAuthorized(Set<Long> resourceIds) {
         // 清空资源时无需核验新资源编号
-        if (CollUtils.isEmpty(resourceIds)) {
+        if (CollectionUtils.isEmpty(resourceIds)) {
             return;
         }
         long tenantId = UserContext.getTenantId();
@@ -1020,7 +1020,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private Set<Long> fetchVisibleUserIds(Set<Long> userIds) {
         // 没有候选用户时返回空的可见成员集合
-        if (CollUtils.isEmpty(userIds)) {
+        if (CollectionUtils.isEmpty(userIds)) {
             return new HashSet<>();
         }
         return this.userMapper.selectList(new LambdaQueryWrapper<UserEntity>()
@@ -1055,7 +1055,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private Set<Long> sanitizeIds(Collection<Long> ids) {
         // 未提供编号时返回空的去重集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return new HashSet<>();
         }
         return ids.stream()
@@ -1077,7 +1077,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private Set<Long> fetchUsersByRoleIds(Set<Long> roleIds) {
         // 没有角色发生变化时无需反查关联用户
-        if (CollUtils.isEmpty(roleIds)) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return new HashSet<>();
         }
         LambdaQueryWrapper<RoleUserEntity> wrapper = new LambdaQueryWrapper<>();
@@ -1095,7 +1095,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
      */
     private void incrementPermVer(Set<Long> userIds) {
         // 没有目标用户时跳过用户范围处理
-        if (CollUtils.isEmpty(userIds)) {
+        if (CollectionUtils.isEmpty(userIds)) {
             return;
         }
 

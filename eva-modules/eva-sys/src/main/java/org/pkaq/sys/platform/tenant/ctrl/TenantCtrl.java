@@ -11,7 +11,6 @@ import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.tenant.bo.TenantAoeBo;
 import org.pkaq.sys.tenant.bo.TenantCheckBo;
@@ -19,6 +18,7 @@ import org.pkaq.sys.tenant.bo.TenantQueryBo;
 import org.pkaq.sys.tenant.service.TenantService;
 import org.pkaq.sys.tenant.vo.TenantDetailVo;
 import org.pkaq.sys.tenant.vo.TenantListVo;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -57,11 +57,11 @@ public class TenantCtrl extends Ctrl {
         // 发现冲突后按提交的字段返回明确的判重结果
         if (exist) {
             // 仅按编码检查时提示租户编码已存在
-            if (StrUtils.isBlank(checkBo.getName())) {
+            if (!StringUtils.hasText(checkBo.getName())) {
                 return failure(SysCodes.TENANT_CODE_ALREADY_EXIST);
             }
             // 仅按名称检查时提示租户名称已存在
-            else if (StrUtils.isBlank(checkBo.getCode())) {
+            else if (!StringUtils.hasText(checkBo.getCode())) {
                 return failure(SysCodes.TENANT_NAME_ALREADY_EXIST);
             } else {
                 return failure(SysCodes.TENANT_CODE_OR_NAME_ALREADY_EXIST);

@@ -1,13 +1,14 @@
 package org.pkaq.core.util.file;
 
-import org.pkaq.core.exception.BizException;
+import org.springframework.util.FileSystemUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.Comparator;
 
 /**
  * 处理文件移动、空目录判断和文件删除。
@@ -18,57 +19,48 @@ public class FileUtils {
      * 根据源路径和目标路径执行文件迁移。
      */
     public static void move(File src, File target, boolean isOverride) throws IOException {
-        Files.move(
-                src.toPath(),
-                target.toPath(),
-                isOverride ? StandardCopyOption.REPLACE_EXISTING : StandardCopyOption.COPY_ATTRIBUTES
-        );
+        // 仅显式允许覆盖时才替换已有目标文件
+        if (isOverride) {
+            Files.move(src.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } else {
+            Files.move(src.toPath(), target.toPath());
+        }
     }
 
     /**
-     * 判断目录中是否还有内容。
-     * 先核验路径是否可列举，再检查其中的文件与子目录。
+     * 判断目录是否为空。
+     * 读取首个目录项即可判定，无法列举时沿用不执行清理的约定。
      */
     public static boolean isDirEmpty(File folder) {
-        // 无有效目录可供列举时按空目录处理
-        if (folder == null || !folder.exists() || !folder.isDirectory()) {
+        // 路径为空或并非目录时没有可清理的目录项
+        if (null == folder || !folder.isDirectory()) {
             return true;
         }
-        String[] files = folder.list();
-        return files == null || files.length == 0;
+        try (var entries = Files.newDirectoryStream(folder.toPath())) {
+            return !entries.iterator().hasNext();
+        } catch (IOException | DirectoryIteratorException ex) {
+            return true;
+        }
     }
 
     /**
-     * 移除文件或目录。
-     * 目录按先子项后父级的顺序清理，目标不存在时不重复操作。
+     * 删除文件或目录树。
+     * 使用 Spring 按子项在前的顺序清理，不跟随目录符号链接。已不存在的路径视为成功。
      */
     public static boolean del(File file) {
-        // 文件已不存在时无需再次删除
-        if (file == null || !file.exists()) {
+        // 未指定文件时无需清理
+        if (null == file) {
             return true;
         }
         Path path = file.toPath();
         try {
-            // 删除目录时先处理子项，再处理父目录
-            if (file.isDirectory()) {
-                // 递归删除目录
-                Files.walk(path)
-                        // 先删子文件，再删父目录
-                        .sorted(Comparator.reverseOrder())
-                        .forEach(p -> {
-                            try {
-                                Files.deleteIfExists(p);
-                            } catch (IOException e) {
-                                throw new BizException(FileToolCodes.FILEDEL_ERROR);
-                            }
-                        });
-            } else {
-                // 删除单个文件
+            // 只删除链接本身，即使目标已失效也不能沿链接清理目标目录
+            if (Files.isSymbolicLink(path)) {
                 Files.deleteIfExists(path);
+                return true;
             }
-            return true;
-        } catch (RuntimeException | IOException e) {
-            e.printStackTrace();
+            return FileSystemUtils.deleteRecursively(path) || Files.notExists(path, LinkOption.NOFOLLOW_LINKS);
+        } catch (IOException | SecurityException ex) {
             return false;
         }
     }

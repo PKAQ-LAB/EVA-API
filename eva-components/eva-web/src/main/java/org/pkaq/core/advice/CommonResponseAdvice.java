@@ -1,12 +1,12 @@
 package org.pkaq.core.advice;
 
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.pkaq.core.codes.BizCode;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.mvc.ctrl.Ctrl;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.util.StrUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
@@ -51,7 +51,7 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
     @Override
     public Object beforeBodyWrite(Object body, MethodParameter returnType, MediaType selectedContentType,
                                   Class selectedConverterType, ServerHttpRequest request, ServerHttpResponse response) {
-        response.getHeaders().set("version", StrUtils.isNotEmpty(version) ? version : "unknown");
+        response.getHeaders().set("version", StringUtils.isNotBlank(version) ? version : "unknown");
 
         var res = new Response<>();
 
@@ -70,8 +70,8 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
 
             var mtype = res.getMtype();
 
-            String code = StrUtils.defaultIfBlank(res.getCode(), "");
-            String message = StrUtils.defaultIfBlank(res.getMessage(), "");
+            String code = StringUtils.defaultIfBlank(res.getCode(), "");
+            String message = StringUtils.defaultIfBlank(res.getMessage(), "");
 
             String key;
 

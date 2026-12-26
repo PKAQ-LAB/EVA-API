@@ -7,10 +7,11 @@ import org.pkaq.core.enums.DelEnumm;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.mybatis.mvc.entity.StdTreeEntity;
 import org.pkaq.core.mybatis.mvc.mapper.StdTreeMapper;
-import org.pkaq.core.util.CollUtils;
+import org.pkaq.core.util.collection.CollUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -68,7 +69,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         List<T> leafList = this.mapper.selectList(oew);
 
         // 存在关联叶节点时先处理其删除约束
-        if (CollUtils.isNotEmpty(leafList)) {
+        if (!CollectionUtils.isEmpty(leafList)) {
             List<Object> list = CollUtils.getFieldValues(leafList, "parentName");
             String name = CollUtils.join(list, ",");
             response = new Response().failure(CommonCodes.CHILD_EXIST, name);
@@ -142,7 +143,7 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
         //新增
         if (null == oldOrgin) {
             //设置path路径 把path路径加上自己本身
-            //String path= StrUtils.isBlank(organization.getPath()) ? organization.getId() : organization.getPath() + "/" + organization.getId();
+
             this.mapper.updateById(entity);
         } else {
             //刷新子节点相关数据

@@ -2,16 +2,15 @@ package org.pkaq.sys.role.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.context.CurrentUser;
+import org.pkaq.core.context.UserContext;
+import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
+import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.tenant.TenantSchemaResolver;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
-import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.context.UserContext;
-import org.pkaq.core.mybatis.tenant.TenantSchema;
-import org.pkaq.core.util.CollUtils;
 import org.pkaq.sys.SysCodes;
 import org.pkaq.sys.role.entity.RoleEntity;
 import org.pkaq.sys.role.entity.RoleUserEntity;
@@ -25,10 +24,11 @@ import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.ConnectionHolder;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -334,7 +334,7 @@ public class UserRoleRefSerivce implements IUserRoleRefSerivce {
      */
     private Set<Long> sanitizeIds(List<Long> ids) {
         // 没有待处理编号时返回空集合
-        if (CollUtils.isEmpty(ids)) {
+        if (CollectionUtils.isEmpty(ids)) {
             return Collections.emptySet();
         }
         return ids.stream()

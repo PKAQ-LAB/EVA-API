@@ -24,6 +24,43 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
 
+### 1.2.1.7 升级说明
+
+本次调整了工具类的包名。使用 1.2.1.6 的项目仍沿用原路径。升级时统一 EVA 组件版本，更新导入、反射类名和配置中的全限定名后重新编译。
+
+| 模块 | 新包名 | 从 `org.pkaq.core.util` 迁入的类 |
+| --- | --- | --- |
+| eva-core | `org.pkaq.core.util.date` | DateUtils、DatePatterns |
+| eva-core | `org.pkaq.core.util.collection` | CollUtils |
+| eva-core | `org.pkaq.core.util.reflect` | ReflectUtils |
+| eva-core | `org.pkaq.core.util.file` | ImageUtils、IOUtils |
+| eva-account | `org.pkaq.core.util.bcrypt` | BCryptCodes、BCryptUtils |
+
+已移除 FastDFS 和 `eva.upload.server-url`。原先配置 `eva.file.type=dfs` 的应用须先迁移存量文件并核对业务引用，再明确选择 `ng`（本地目录）、`minio` 或 `rustfs`。保留 `dfs` 不会启用上传，也不会自动切换到本地目录。使用内置 `POST /upload/file` 时请选择本地目录或 RustFS，MinIO 仅提供存储实现。
+
+文件头探测支持分段读取，可复位流恢复原位置，其他流最多消耗八字节。MinIO 遇到未知类型时关闭探测流并拒绝本次操作。
+文件移动禁止覆盖时保留已有目标，复制缓冲区必须大于零。集合字段读取支持继承字段，缺少字段的元素跳过，字段值为 null 时保留。
+
+#### 已精简的工具方法
+
+以下调整自 1.2.1.7 起生效。对外项目升级前请检索旧调用，更新静态导入和反射配置后重新编译。
+
+| 移除项 | 调用方迁移方式 |
+| --- | --- |
+| `BeanUtils.copyProperties` | 直接使用 `org.springframework.beans.BeanUtils.copyProperties`，参数顺序和忽略字段不变 |
+| `SecureUtils.md5` | 防重键使用 Spring `DigestUtils.md5DigestAsHex(text.getBytes())`，保留原有编码和键格式。仅用于兼容原防重键 |
+| `StrUtils` | 非空白判断使用 Spring `StringUtils.hasText`，空白判断取反。旧版 `isNotEmpty` 把纯空格视为空白。拼接、移除后缀、空白默认值可复用项目已有的 Commons Lang |
+| `ArrayUtils`、`CollUtils.isEmpty/isNotEmpty` | 数组追加和字符串数组合并使用 Spring `ObjectUtils.addObjectToArray` 和 `StringUtils.concatenateStringArrays`。合并空数组时可能复用输入数组，要求独立副本或合并其他类型时请用 `Arrays.copyOf` 与 `System.arraycopy`。集合与映射使用 Spring `CollectionUtils.isEmpty`，非空判断取反 |
+| `ClassUtils`、`HeaderUtil`、`RequestUtil`、`CachedRequestUtil` | 注解解析用 Spring `HandlerMethod` 与 `AnnotatedElementUtils`。请求头按业务约定读取和解码，身份取自认证上下文。查找已包装请求用 Spring `WebUtils.getNativeRequest`，只读已有缓存 |
+| `RedisUtil` 的通用命令及按模式取键操作 | 仅保留 `get`、`scanPureAll`、`setForTimeMS`、`setForTimeMIN`、`setForTimeCustom`、`expire`。普通键值、哈希、列表、集合和有序集合直接注入原 `RedisTemplate<Object, Object>`。按前缀取键使用 SCAN，核对键前缀、TTL、序列化及租户边界，避免直接替换为批量删除 |
+| `GatherUtil` | 用 Stream 和 `Collectors` 转换集合。明确空集合、重复键的保留策略、空值过滤和结果是否可修改。旧版 `convertMap` 默认保留第一条 |
+| `ObjectUtils.isNull`、`ReflectHelper`、`ReflectUtils.getFieldValue(Object, Field)` | 使用 `null == value` 和类型明确的访问器。日志按字段名读取仍使用 `ReflectUtils.getFieldValue(Object, String)` |
+| `ExceptionUtils` | 对非空异常用 `Exceptions.getStackTraceAsString` 获取完整堆栈。原先按包过滤的调用须保留过滤和脱敏，不能直接改为输出全量堆栈 |
+| 其他数组与字符串操作 | 数组使用 Spring `ObjectUtils` 的 `containsElement`、`isEmpty`。文本使用 `StringUtils.hasLength` 取反、`Objects.toString(value, null)` 或 `String.regionMatches`，按场景处理空值 |
+| `DateUtils.endOfDay` | 旧方法取次日零点。范围查询用 `DateUtils.addDay(DateUtils.beginOfDay(date), 1)` 作为不包含的上限 |
+| `JsonUtil.parseArray`、双参数 `toMap`、`toPojo`、`readTree(JsonParser)` | 泛型列表可用 `JsonUtil.parse(json, new TypeReference<List<UserVo>>() {})`，映射改用 `TypeReference<Map<String, UserVo>>`。单对象需显式包装为数组，解析失败会抛异常。已有 Map 或解析器时按原序列化配置使用 Jackson 的 `convertValue` 或 `readTree` |
+| `StringPool`、`SpringUtils.getBean(String)`、`NetUtils.main` | 空字符串和方括号直接使用字面量。优先按类型注入，多实现按需加 `@Qualifier`。网卡诊断移出生产入口 |
+
 ### 1.2.1.6 使用 RustFS 私有对象存储
 
 引入 `eva-file` 后，可在宿主的受保护配置文件中选择 RustFS。未启用时沿用原有存储方式。选择器是 `eva.file.type`，连接参数位于 `eva.upload.rustfs`。下例的空值须按部署环境填写，真实密钥不进入项目或发布包。
@@ -50,7 +87,7 @@ eva:
 
 ### 1.2.1.6 文件工具分包与依赖调整
 
-`eva-core` 的 `FileToolCodes`、`FileTypeUtils`、`FileUtils` 从 `org.pkaq.core.util` 迁至 `org.pkaq.core.util.file`。直接使用时请更新导入、反射类名并重新编译，所有 EVA 组件统一升级。原有方法与错误码保持不变，`ImageUtils` 仍在原包。
+`eva-core` 的 `FileToolCodes`、`FileTypeUtils`、`FileUtils` 从 `org.pkaq.core.util` 迁至 `org.pkaq.core.util.file`。直接使用时请更新导入、反射类名并重新编译，所有 EVA 组件统一升级。原有方法与错误码保持不变。在 1.2.1.6 中，`ImageUtils` 仍在原包。
 
 Core 仅在编译映射配置时使用 MapStruct。使用映射的业务模块应显式声明 MapStruct，生成实现时还需配置注解处理器。MVC 与 Security 专项测试库由用到它们的模块自行声明。
 

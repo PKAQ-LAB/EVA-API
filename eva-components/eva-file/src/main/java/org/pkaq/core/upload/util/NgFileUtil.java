@@ -8,16 +8,16 @@ import org.pkaq.core.upload.UploadCodes;
 import org.pkaq.core.upload.UploadProperties;
 import org.pkaq.core.upload.condition.DefaultNgCondition;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.CollUtils;
-import org.pkaq.core.util.DateUtils;
-import org.pkaq.core.util.ImageUtils;
 import org.pkaq.core.util.Snowflake;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.util.date.DateUtils;
 import org.pkaq.core.util.file.FileUtils;
+import org.pkaq.core.util.file.ImageUtils;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
@@ -67,7 +67,7 @@ public class NgFileUtil implements FileProvider {
         String newFileName = "";
 
         // 根据原始文件名识别待上传的文件类型
-        if (StrUtils.isNotBlank(fileName)) {
+        if (StringUtils.hasText(fileName)) {
             suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
             newFileName = snowflake.nextId() + "." + suffixName;
         } else {
@@ -79,7 +79,7 @@ public class NgFileUtil implements FileProvider {
             String destPath = upload.getTempPath();
 
             // 统一目录末尾的分隔符，避免路径拼接错误
-            if (StrUtils.isNotBlank(destPath) && !destPath.endsWith("/")) {
+            if (StringUtils.hasText(destPath) && !destPath.endsWith("/")) {
                 destPath += "/";
             }
 
@@ -236,7 +236,7 @@ public class NgFileUtil implements FileProvider {
         }
 
         // 清单为空时避免无效的磁盘访问
-        if (CollUtils.isEmpty(tmpFileList)) {
+        if (CollectionUtils.isEmpty(tmpFileList)) {
             return;
         }
 

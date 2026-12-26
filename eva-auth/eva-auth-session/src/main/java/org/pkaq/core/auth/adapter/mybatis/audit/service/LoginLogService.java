@@ -6,21 +6,21 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.auth.audit.consts.LoginAuditConsts;
-import org.pkaq.core.auth.spi.ILoginAudit;
-import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
 import org.pkaq.core.auth.adapter.mybatis.audit.entity.LoginLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper;
+import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
+import org.pkaq.core.auth.audit.consts.LoginAuditConsts;
 import org.pkaq.core.auth.audit.vo.LoginLogVo;
+import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.context.CurrentUser;
-import org.pkaq.core.tenant.TenantLogContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.pkaq.core.context.UserContext;
-import org.pkaq.core.util.StrUtils;
+import org.pkaq.core.tenant.TenantLogContext;
 import org.pkaq.web.core.client.ClientInfo;
 import org.pkaq.web.core.client.ClientInfoResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -194,7 +194,7 @@ public class LoginLogService implements ILoginAudit {
                 () -> FILE_LOG.info("logout tenantId={} userId={}", tenantId, userId));
         write(() -> {
             // 按会话沿用登录时保存的真实姓名
-            if (StrUtils.isNotBlank(sessionId)) {
+            if (StringUtils.hasText(sessionId)) {
                 entity.setUserName(loginLogMapper.getSessionUserName(tenantId, userId, sessionId));
             }
             doCloseSession(tenantId, userId, sessionId, logoutReason);
@@ -216,7 +216,7 @@ public class LoginLogService implements ILoginAudit {
      */
     public void closeSession(Long tenantId, Long userId, String sessionId, String logoutReason) {
         // 缺少租户、用户或会话标识时不关闭登录记录
-        if (tenantId == null || userId == null || StrUtils.isBlank(sessionId)) {
+        if (tenantId == null || userId == null || !StringUtils.hasText(sessionId)) {
             return;
         }
         write(() -> doCloseSession(tenantId, userId, sessionId, logoutReason));
@@ -228,7 +228,7 @@ public class LoginLogService implements ILoginAudit {
      */
     private void doCloseSession(Long tenantId, Long userId, String sessionId, String logoutReason) {
         // 禁止用空会话编号更新登录记录
-        if (StrUtils.isBlank(sessionId)) {
+        if (!StringUtils.hasText(sessionId)) {
             return;
         }
         LocalDateTime now = LocalDateTime.now();
@@ -318,7 +318,7 @@ public class LoginLogService implements ILoginAudit {
         Object account = request.getAttribute(LoginAuditConsts.LOGIN_ACCOUNT_ATTRIBUTE);
 
         // 优先采用审计上下文中的非空账号
-        if (account instanceof String accountValue && StrUtils.isNotBlank(accountValue)) {
+        if (account instanceof String accountValue && StringUtils.hasText(accountValue)) {
             return accountValue;
         }
         return null;
