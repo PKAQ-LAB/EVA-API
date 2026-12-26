@@ -8,7 +8,7 @@ import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.constant.PlatformCapabilities;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.mock;
 class LoginUserInfoVoCapabilitiesTest {
     @Test
     void derivesCapabilityForPlatformAdministratorOnly() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.setMode("platform");
         UrlAuthenticationSuccessHandler handler = new UrlAuthenticationSuccessHandler(
                 config, mock(ILoginAudit.class),

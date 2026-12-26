@@ -24,7 +24,7 @@ import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.jwt.JwtUtil;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.Jwt;
 import org.pkaq.sys.dict.service.DictService;
 import org.pkaq.sys.dict.service.DictSyncHttpTest;
@@ -74,8 +74,8 @@ class JwtDictSyncHttpTest extends DictSyncHttpTest {
     @EnableWebMvc
     @Import({WebSecurityConfig.class, AuthCtrl.class, CommonResponseAdvice.class, ExceptionAdvice.class})
     static class Beans {
-        @Bean EvaConfig evaConfig() {
-            EvaConfig config = new EvaConfig();
+        @Bean AuthConfig evaConfig() {
+            AuthConfig config = new AuthConfig();
             var openApi = new org.pkaq.core.properties.Auth.OpenApi();
             openApi.setEnabled(false);
             config.getAuth().setOpenApi(openApi);

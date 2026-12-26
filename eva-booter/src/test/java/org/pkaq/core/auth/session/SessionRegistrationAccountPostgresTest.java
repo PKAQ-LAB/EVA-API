@@ -8,7 +8,7 @@ import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.auth.spi.IAccountQuery;
 import org.pkaq.core.auth.spi.IAccountRegistration;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.sys.user.RegistrationAccountPostgresTest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -17,12 +17,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SessionRegistrationAccountPostgresTest extends RegistrationAccountPostgresTest {
     @Override
-    protected AccountRegistrationService registrationService(EvaConfig config, IAccountRegistration accounts) {
+    protected AccountRegistrationService registrationService(AuthConfig config, IAccountRegistration accounts) {
         return new AccountRegistrationService(config, accounts);
     }
 
     @Override
-    protected LoginAuthenticationProvider loginProvider(IAccountQuery accounts, EvaConfig config,
+    protected LoginAuthenticationProvider loginProvider(IAccountQuery accounts, AuthConfig config,
             AuthPermissionContextService permissions, BCryptPasswordEncoder encoder, ITenantAuthRouter router) {
         return new LoginAuthenticationProvider(new AccountDetailsService(accounts, config, permissions), encoder, router);
     }

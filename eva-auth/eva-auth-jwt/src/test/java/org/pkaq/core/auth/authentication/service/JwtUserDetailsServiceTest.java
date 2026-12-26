@@ -10,10 +10,10 @@ import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
 import org.pkaq.core.auth.spi.model.RoleSnapshot;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 
 import java.util.List;
 
@@ -33,7 +33,7 @@ import static org.mockito.Mockito.when;
 class JwtUserDetailsServiceTest {
     @Test
     void identityLoginDoesNotQueryPermissionStorage() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         IAccountQuery accounts = mock(IAccountQuery.class);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         IAccountProfileQuery profiles = mock(IAccountProfileQuery.class);
@@ -53,14 +53,14 @@ class JwtUserDetailsServiceTest {
 
     @Test
     void dataOnlyLoginObtainsTrustedRoleSnapshot() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getDataPermission().setEnable(true);
         IAccountQuery accounts = mock(IAccountQuery.class);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         when(accounts.getAccount("demo")).thenReturn(account());
         RoleSnapshot role = new RoleSnapshot();
         role.setId(9L);
-        role.setCode(CommonConstant.ADMIN_ROLE_NAME);
+        role.setCode(AccessConstants.ADMIN_ROLE_NAME);
         when(permissions.findRoles(7L)).thenReturn(List.of(role));
         var service = new JwtUserDetailsService(accounts, config,
                 new AuthPermissionContextService(config, permissions, mock(ITenantAuthRouter.class),
@@ -69,12 +69,12 @@ class JwtUserDetailsServiceTest {
         JwtUserDetail detail = (JwtUserDetail) service.loadUserByUsername("demo");
 
         assertEquals(List.of(9L), detail.getRoleIds());
-        assertEquals(CommonConstant.ADMIN_ROLE_NAME, detail.getAuthorities().iterator().next().getAuthority());
+        assertEquals(AccessConstants.ADMIN_ROLE_NAME, detail.getAuthorities().iterator().next().getAuthority());
     }
 
     @Test
     void managementLoginCombinesOptionalProfileWithoutChangingAccountIdentity() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getResourcePermission().setEnable(true);
         IAccountQuery accounts = mock(IAccountQuery.class);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
@@ -99,12 +99,12 @@ class JwtUserDetailsServiceTest {
 
     @Test
     void platformCapabilitiesKeepRoleLookupWithOtherPermissionsDisabled() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.setMode("platform");
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         RoleSnapshot role = new RoleSnapshot();
         role.setId(9L);
-        role.setCode(CommonConstant.ADMIN_ROLE_NAME);
+        role.setCode(AccessConstants.ADMIN_ROLE_NAME);
         when(permissions.findRoles(7L)).thenReturn(List.of(role));
         var current = new AuthPermissionContextService(config, permissions, mock(ITenantAuthRouter.class),
                 mock(IAccountProfileQuery.class))

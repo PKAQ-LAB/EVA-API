@@ -23,7 +23,7 @@ import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.UserContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.webmvc.autoconfigure.DispatcherServletPath;
@@ -57,7 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @date 2026-10-07
  */
 class WebSecurityCapabilitiesTest {
-    private static EvaConfig testConfig;
+    private static AuthConfig testConfig;
 
     @Test
     void disabledRegistrationCannotBeOpenedByAnonymousWildcard() throws Exception {
@@ -125,7 +125,7 @@ class WebSecurityCapabilitiesTest {
     }
 
     private AnnotationConfigWebApplicationContext createContext(boolean enabled, boolean registration) {
-        testConfig = new EvaConfig();
+        testConfig = new AuthConfig();
         testConfig.getAuth().getRegistration().setEnabled(registration);
         testConfig.getAuth().getAuthentication().setEnabled(enabled);
         Auth.OpenApi openApi = new Auth.OpenApi();
@@ -143,7 +143,7 @@ class WebSecurityCapabilitiesTest {
     @EnableWebMvc
     @Import({WebSecurityConfig.class, RegistrationCtrl.class, AccountRegistrationService.class})
     static class TestBeans {
-        @Bean EvaConfig evaConfig() { return testConfig; }
+        @Bean AuthConfig evaConfig() { return testConfig; }
         @Bean org.pkaq.core.i18n.I18NHelper i18nHelper() {
             return mock(org.pkaq.core.i18n.I18NHelper.class);
         }

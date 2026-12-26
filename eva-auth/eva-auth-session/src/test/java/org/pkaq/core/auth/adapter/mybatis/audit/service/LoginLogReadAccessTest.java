@@ -9,7 +9,7 @@ import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogSqlProvider;
 import org.pkaq.core.auth.authorization.service.ResourceAuthorizationService;
 import org.pkaq.core.auth.spi.IOpenApiAuditAdministratorQuery;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
 import org.pkaq.core.context.CurrentUser;
@@ -94,7 +94,7 @@ class LoginLogReadAccessTest {
 
     @Test
     void onlyRealPlatformTenantZeroHasGlobalScope() {
-        schema(CommonConstant.MODE_PLATFORM);
+        schema(AccessConstants.MODE_PLATFORM);
         config.getResourcePermission().setEnable(false);
         when(administrators.isActiveAdministrator(7L)).thenReturn(true);
         UserContext.runWith(user(0L), () -> {
@@ -111,7 +111,7 @@ class LoginLogReadAccessTest {
 
     @Test
     void privateMembershipUsesOnlyTrustedTenantAndBothReadsAreFiltered() {
-        schema(CommonConstant.MODE_PLATFORM);
+        schema(AccessConstants.MODE_PLATFORM);
         config.getResourcePermission().setEnable(false);
         privateAdministrator(true);
         CurrentUser subject = user(23L).setRolesMap(
@@ -131,7 +131,7 @@ class LoginLogReadAccessTest {
 
     @Test
     void inactivePrivateMembershipCannotBorrowCoreAdminQualification() {
-        schema(CommonConstant.MODE_SAAS);
+        schema(AccessConstants.MODE_SAAS);
         privateAdministrator(false);
         UserContext.runWith(user(23L), () -> assertThrows(RuntimeException.class,
                 () -> access.read("/monitor/log/login/get/3", null, LoginLogSqlProvider::detail)));
@@ -160,7 +160,7 @@ class LoginLogReadAccessTest {
 
     @Test
     void missingTrustedTenantMappingDoesNotReadCoreHistory() {
-        schema(CommonConstant.MODE_SAAS);
+        schema(AccessConstants.MODE_SAAS);
         org.mockito.Mockito.doThrow(new IllegalStateException("synthetic missing mapping"))
                 .when(router).execute(eq(23L), any());
         UserContext.runWith(user(23L), () -> assertThrows(RuntimeException.class,

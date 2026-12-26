@@ -22,7 +22,8 @@ class RedisJsonTest {
     @Test
     @SuppressWarnings("unchecked")
     void preservesNumericCountersAndNestedSnapshots() {
-        var template = new RedisConfiguration(null).redisTemplate(mock(RedisConnectionFactory.class));
+        var template = new RedisConfiguration(new EvaCacheProperties())
+                .redisTemplate(mock(RedisConnectionFactory.class));
         var serializer = (RedisSerializer<Object>) template.getValueSerializer();
         var time = LocalDateTime.of(2026, 12, 15, 8, 15, 0, 123000000);
         assertEquals("\"2026-12-15 08:15:00\"", new String(serializer.serialize(time), StandardCharsets.UTF_8));

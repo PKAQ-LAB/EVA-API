@@ -3,7 +3,7 @@ package org.pkaq.core.auth.audit.service;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
@@ -73,7 +73,7 @@ class OnlineUserServiceTest {
         doReturn(List.of(session("u", 7, 11), session("u2", 70, 12)))
                 .when(tokenUtil).list(7L);
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_SAAS);
+        config.setMode(AccessConstants.MODE_SAAS);
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
 
         final List<?>[] result = new List<?>[1];
@@ -90,11 +90,11 @@ class OnlineUserServiceTest {
         doReturn(List.of(session("u", 7, 11), session("u2", 70, 12)))
                 .when(tokenUtil).list(null);
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_PLATFORM);
+        config.setMode(AccessConstants.MODE_PLATFORM);
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
         CurrentUser admin = new CurrentUser().setApplicationMode(config.getMode()).setUserId(9L)
                 .setTenantId(0L).setRolesMap(Map.of(1L,
-                new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                new CurrentUser.GrantedRoles("平台管理员", AccessConstants.ADMIN_ROLE_NAME)));
 
         final List<?>[] result = new List<?>[1];
         UserContext.runWith(admin, () -> result[0] = service.list(null, null));
@@ -111,11 +111,11 @@ class OnlineUserServiceTest {
     void tenantAdminCannotManageOtherSessions() {
         IAuthSessionStore tokenUtil = mock(IAuthSessionStore.class);
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_PLATFORM);
+        config.setMode(AccessConstants.MODE_PLATFORM);
         OnlineUserService service = new OnlineUserService(tokenUtil, config, mock(ILoginAudit.class));
         CurrentUser admin = new CurrentUser().setApplicationMode(config.getMode()).setUserId(9L)
                 .setTenantId(7L).setRolesMap(Map.of(
-                        1L, new CurrentUser.GrantedRoles("仿冒角色", CommonConstant.ADMIN_ROLE_NAME),
+                        1L, new CurrentUser.GrantedRoles("仿冒角色", AccessConstants.ADMIN_ROLE_NAME),
                         2L, new CurrentUser.GrantedRoles("租户管理员", "ROLE_TENANT_ADMIN")));
 
         UserContext.runWith(admin, () -> {

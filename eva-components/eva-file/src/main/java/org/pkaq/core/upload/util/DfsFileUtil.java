@@ -2,10 +2,10 @@ package org.pkaq.core.upload.util;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.UploadConstants;
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.upload.UploadCodes;
+import org.pkaq.core.upload.UploadProperties;
 import org.pkaq.core.upload.condition.FastDfsCondition;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.CollUtils;
@@ -24,7 +24,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 文件上传工具类 - 使用fastdfs
@@ -50,8 +54,8 @@ public class DfsFileUtil implements FileProvider {
     // 应用缓存管理器
     private final CacheManager cacheManager;
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 文件上传与存储配置
+    private final UploadProperties upload;
 
     /**
      * 文件上传 默认上传到配置的tmp目录
@@ -80,7 +84,7 @@ public class DfsFileUtil implements FileProvider {
             throw new BizException(UploadCodes.FILENAME_ERROR);
         }
         // 判断上传文件是否符合格式
-        if (evaConfig.getUpload().getAllowSuffixName().toUpperCase().contains(suffixName)) {
+        if (upload.getAllowSuffixName().toUpperCase().contains(suffixName)) {
             InputStreamResource isr = null;
             try {
                 isr = new InputStreamResource(file.getInputStream(), newFileName);
@@ -174,7 +178,7 @@ public class DfsFileUtil implements FileProvider {
      */
     @Override
     public void delFromStorage(String path) {
-        restTemplate.postForEntity(evaConfig.getUpload().getServerUrl() + DELETE_API, path, String.class);
+        restTemplate.postForEntity(upload.getServerUrl() + DELETE_API, path, String.class);
     }
 
     /**
@@ -184,7 +188,7 @@ public class DfsFileUtil implements FileProvider {
      * @return
      */
     public String transfer(Map<String, Object> map) {
-        return restTemplate.postForObject(evaConfig.getUpload().getServerUrl() + UPLOAD_API, map, String.class);
+        return restTemplate.postForObject(upload.getServerUrl() + UPLOAD_API, map, String.class);
     }
 
     /**
@@ -193,9 +197,9 @@ public class DfsFileUtil implements FileProvider {
      */
     @Override
     public void tempClean() {
-        Cache cache = cacheManager.getCache(CommonConstant.CACHE_UPLOADFILES);
+        Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
 
-        String k = CommonConstant.FILE_CACHE_PREFIX + DateUtils.format(DateUtils.addHours(new Date(), -2), "HH");
+        String k = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(DateUtils.addHours(new Date(), -2), "HH");
         var cacheWrapper = cache.get(k);
 
         List<String> tmpFileList = null == cacheWrapper ? null : (List<String>) cacheWrapper.get();
@@ -207,7 +211,7 @@ public class DfsFileUtil implements FileProvider {
 
         // 按缓存中的临时文件清单逐项执行清理
         for (String item : tmpFileList) {
-            restTemplate.postForObject(evaConfig.getUpload().getServerUrl() + UPLOAD_API, item, String.class);
+            restTemplate.postForObject(upload.getServerUrl() + UPLOAD_API, item, String.class);
         }
 
         // 删除完毕 从缓存中移除此key
@@ -231,9 +235,9 @@ public class DfsFileUtil implements FileProvider {
      * @param v
      */
     private void cachePut(String v) {
-        Cache cache = cacheManager.getCache(CommonConstant.CACHE_UPLOADFILES);
+        Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
 
-        String k = CommonConstant.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
+        String k = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
         Cache.ValueWrapper valueWrapper = cache.get(k);
 
         List<String> tmpFileList = new ArrayList<>();

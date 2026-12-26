@@ -2,9 +2,9 @@ package org.pkaq.core.cache.config;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.util.json.JavaTimeModule;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,6 +30,7 @@ import java.util.Map;
  */
 @Slf4j
 @Configuration
+@EnableConfigurationProperties(EvaCacheProperties.class)
 @RequiredArgsConstructor
 public class RedisConfiguration {
 
@@ -37,8 +38,8 @@ public class RedisConfiguration {
     private static final JacksonJsonRedisSerializer<Object> VALUE_SERIALIZER = new JacksonJsonRedisSerializer<>(
             JsonMapper.builder().addModule(new JavaTimeModule()).build(), Object.class);
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 各缓存空间的过期策略
+    private final EvaCacheProperties cacheProperties;
 
     /**
      * Redis模板。
@@ -98,10 +99,10 @@ public class RedisConfiguration {
         RedisCacheConfiguration defaultCache = buildCache(Duration.ofMinutes(30));
 
         // 只为有独立策略的缓存覆盖默认配置
-        if (null != evaConfig.getCache() && null != evaConfig.getCache().getConfig()) {
-            Map<String, RedisCacheConfiguration> cacheMap = HashMap.newHashMap(evaConfig.getCache().getConfig().size());
+        if (null != cacheProperties.getConfig()) {
+            Map<String, RedisCacheConfiguration> cacheMap = HashMap.newHashMap(cacheProperties.getConfig().size());
 
-            evaConfig.getCache().getConfig().forEach(item ->
+            cacheProperties.getConfig().forEach(item ->
                     cacheMap.put(item.getName(), buildCache(item.getTtl())));
 
             return RedisCacheManager.builder(RedisCacheWriter.nonLockingRedisCacheWriter(redisConnectionFactory))

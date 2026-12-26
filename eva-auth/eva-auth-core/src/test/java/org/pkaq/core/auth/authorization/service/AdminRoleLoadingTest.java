@@ -7,7 +7,7 @@ import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.RoleSnapshot;
 import org.pkaq.core.context.UserContext;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 
 import java.util.List;
 
@@ -28,7 +28,7 @@ class AdminRoleLoadingTest {
      */
     @Test
     void loadsRolesOnlyWhenEnabled() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         IPermissionSnapshotQuery roles = mock(IPermissionSnapshotQuery.class);
         IAccountProfileQuery profiles = mock(IAccountProfileQuery.class);
         var service = new AuthPermissionContextService(config, roles, mock(ITenantAuthRouter.class), profiles);

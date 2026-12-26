@@ -17,7 +17,7 @@ import org.pkaq.core.auth.openapi.exception.AppKeyAuthenticationException;
 import org.pkaq.core.auth.spi.IOpenApiAudit;
 import org.pkaq.core.auth.openapi.security.SignatureValidator;
 import org.pkaq.core.auth.spi.IAppCredentialQuery;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.util.json.JsonUtil;
 import org.pkaq.web.core.filter.CachedBodyHttpServletRequest;
 import org.springframework.core.annotation.Order;
@@ -52,7 +52,7 @@ public class AppKeyAuthenticationFilter extends OncePerRequestFilter {
     private final IOpenApiAudit openApiCallLogService;
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // JWT 保护路径配置
     private final JwtAccessProperties jwtAccess;

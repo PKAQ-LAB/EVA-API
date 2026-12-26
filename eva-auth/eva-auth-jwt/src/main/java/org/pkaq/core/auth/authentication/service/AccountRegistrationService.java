@@ -7,7 +7,7 @@ import org.pkaq.core.auth.AuthCodes;
 import org.pkaq.core.auth.authentication.bo.RegistrationBo;
 import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.spi.IAccountRegistration;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class AccountRegistrationService {
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // 自助注册策略
     private final IAccountRegistration registration;

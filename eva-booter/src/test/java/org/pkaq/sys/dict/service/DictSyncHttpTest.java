@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.spi.IAccountQuery;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.sys.module.service.AuthorizedMenuService;
 import org.pkaq.sys.version.ClientVersionAdvice;
@@ -70,7 +70,7 @@ public abstract class DictSyncHttpTest {
             context.refresh();
             authenticate(context);
             MockMvc mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-            EvaConfig config = context.getBean(EvaConfig.class);
+            AuthConfig config = context.getBean(AuthConfig.class);
             AuthorizedMenuService menus = context.getBean(AuthorizedMenuService.class);
             mvc.perform(get("/auth/version-probe"))
                     .andExpect(header().string("X-EVA-Version", "12.35.8"))

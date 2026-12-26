@@ -2,8 +2,8 @@ package org.pkaq.web.core.client;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.constant.CommonConstant;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.constant.WebConstants;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.util.StrUtils;
 import org.springframework.stereotype.Component;
 
@@ -32,7 +32,7 @@ public class ClientInfoResolver {
             Pattern.CASE_INSENSITIVE);
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final EvaWebProperties webProperties;
 
     /**
      * 解析客户端信息。
@@ -43,11 +43,11 @@ public class ClientInfoResolver {
      */
     public ClientInfo resolve(HttpServletRequest request) {
         String userAgent = valueOrUnknown(request.getHeader("User-Agent"));
-        String deviceType = resolveDeviceType(userAgent, request.getHeader(CommonConstant.DEVICE));
+        String deviceType = resolveDeviceType(userAgent, request.getHeader(WebConstants.DEVICE));
         String deviceModel = resolveDeviceModel(userAgent);
         NameVersion os = resolveOs(userAgent);
         NameVersion browser = resolveBrowser(userAgent);
-        String clientVersion = valueOrUnknown(request.getHeader(CommonConstant.VERSION));
+        String clientVersion = valueOrUnknown(request.getHeader(WebConstants.VERSION));
         String fingerprintSource = String.join("|", deviceType, deviceModel, os.name(), browser.name());
         return new ClientInfo(resolveIp(request), userAgent, deviceType, deviceModel, os.name(), os.version(),
                 browser.name(), browser.version(), clientVersion, sha256(fingerprintSource));
@@ -93,7 +93,7 @@ public class ClientInfoResolver {
         if (address == null) {
             return false;
         }
-        List<String> trustedProxies = evaConfig.getClientInfo().getTrustedProxies();
+        List<String> trustedProxies = webProperties.getClientInfo().getTrustedProxies();
         return trustedProxies != null && trustedProxies.stream()
                 .filter(StrUtils::isNotBlank)
                 .anyMatch(range -> contains(range.trim(), address));

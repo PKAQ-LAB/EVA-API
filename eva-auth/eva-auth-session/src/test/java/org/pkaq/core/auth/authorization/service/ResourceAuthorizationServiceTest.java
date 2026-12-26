@@ -3,7 +3,7 @@ package org.pkaq.core.auth.authorization.service;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.spi.IResourcePermissionQuery;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 
 import java.util.List;
 
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.when;
 class ResourceAuthorizationServiceTest {
     @Test
     void disabledPermissionDoesNotAccessResourceCache() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         IResourcePermissionQuery cache = mock(IResourcePermissionQuery.class);
         assertTrue(new ResourceAuthorizationService(config, cache)
                 .hasPermission(0L, List.of(), "GET", "/sys/user/list"));
@@ -31,11 +31,10 @@ class ResourceAuthorizationServiceTest {
 
     @Test
     void enabledPermissionRequiresRoleAndMatchesPermitPaths() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getResourcePermission().setEnable(true);
-        Auth auth = new Auth();
+        Auth auth = config.getAuth();
         auth.setPermit(new String[]{"/auth/**"});
-        config.setAuth(auth);
         IResourcePermissionQuery cache = mock(IResourcePermissionQuery.class);
         ResourceAuthorizationService service = new ResourceAuthorizationService(config, cache);
         assertTrue(service.hasPermission(0L, List.of(), "GET", "/auth/info"));

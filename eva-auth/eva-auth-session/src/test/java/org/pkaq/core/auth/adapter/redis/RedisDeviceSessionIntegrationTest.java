@@ -6,7 +6,7 @@ import org.pkaq.core.auth.SessionFixtures;
 import org.pkaq.core.auth.session.SessionDecision;
 import org.pkaq.core.auth.session.SessionKey;
 import org.pkaq.core.auth.session.SessionRecord;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
@@ -34,7 +34,7 @@ class RedisDeviceSessionIntegrationTest {
         long tenant = ThreadLocalRandom.current().nextLong(1_000_000, Long.MAX_VALUE);
         long user = 9_007_199_254_740_993L;
         try {
-            var config = new EvaConfig();
+            var config = new AuthConfig();
             var policy = config.getAuth().getSession();
             policy.setRotationInterval(Duration.ofMillis(20));
             policy.setIdleTimeout(Duration.ofSeconds(8));
@@ -121,7 +121,7 @@ class RedisDeviceSessionIntegrationTest {
         }
     }
 
-    private void verifyLimits(RedisSessionStore store, EvaConfig config, long tenant, long user,
+    private void verifyLimits(RedisSessionStore store, AuthConfig config, long tenant, long user,
                               SessionRecord.Profile profile) throws InterruptedException {
         var policy = config.getAuth().getSession();
         policy.setIdleTimeout(Duration.ofSeconds(2));

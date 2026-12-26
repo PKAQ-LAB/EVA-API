@@ -11,7 +11,7 @@ import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
 class AuthLoginCapabilityTest {
     @Test
     void serializesCurrentEnable() throws Exception {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         JwtUtil jwt = mock(JwtUtil.class);
         Jwt properties = new Jwt();
         when(jwt.jwtConfig()).thenReturn(properties);

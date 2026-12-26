@@ -1,5 +1,6 @@
 package org.pkaq.core.auth.authentication;
 
+import org.pkaq.core.cache.config.EvaCacheProperties;
 import org.pkaq.core.properties.Jwt;
 import org.pkaq.core.auth.config.JwtAccessProperties;
 import jakarta.servlet.http.Cookie;
@@ -33,7 +34,7 @@ import org.pkaq.core.cache.config.RedisConfiguration;
 import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.boot.webmvc.autoconfigure.DispatcherServletPath;
@@ -221,8 +222,8 @@ class JwtHttpRedisTest {
             return jwtPaths;
         }
 
-        @Bean EvaConfig config() {
-            var config = new EvaConfig();
+        @Bean AuthConfig config() {
+            var config = new AuthConfig();
             var api = new Auth.OpenApi();
             api.setEnabled(false);
             config.getAuth().setOpenApi(api);
@@ -242,8 +243,8 @@ class JwtHttpRedisTest {
             return new LettuceConnectionFactory("127.0.0.1", Integer.parseInt(System.getenv("EVA_TEST_REDIS_PORT")));
         }
 
-        @Bean RedisTemplate<Object, Object> redisTemplate(EvaConfig config, LettuceConnectionFactory connection) {
-            return new RedisConfiguration(config).redisTemplate(connection);
+        @Bean RedisTemplate<Object, Object> redisTemplate(LettuceConnectionFactory connection) {
+            return new RedisConfiguration(new EvaCacheProperties()).redisTemplate(connection);
         }
 
         @Bean ITenantIdentityResolver tenants() {

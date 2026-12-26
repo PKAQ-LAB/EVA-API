@@ -6,7 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.properties.Cloud;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -22,14 +22,14 @@ import java.io.IOException;
 @Component
 public class RequestFilter extends OncePerRequestFilter {
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final EvaWebProperties webProperties;
 
     /**
      * 初始化请求入口策略。
      * 保存当前应用的网关与访问配置。
      */
-    public RequestFilter(EvaConfig evaConfig) {
-        this.evaConfig = evaConfig;
+    public RequestFilter(EvaWebProperties webProperties) {
+        this.webProperties = webProperties;
     }
 
     /**
@@ -39,7 +39,7 @@ public class RequestFilter extends OncePerRequestFilter {
     @Override
     public void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws IOException, ServletException {
-        Cloud cloud = this.evaConfig.getCloud();
+        Cloud cloud = this.webProperties.getCloud();
         boolean corsPreflight = HttpMethod.OPTIONS.matches(request.getMethod());
 
         // 云端模式拒绝缺少网关标记的非预检请求

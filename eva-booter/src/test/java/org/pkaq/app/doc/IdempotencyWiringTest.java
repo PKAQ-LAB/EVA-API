@@ -5,7 +5,7 @@ import org.pkaq.core.annotation.NoRepeatSubmit;
 import org.pkaq.core.cache.store.RedisIdempotencyStore;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.idempotency.IIdempotencyStore;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.util.SecureUtils;
 import org.pkaq.web.core.advice.NoRepeatSubmitAdvice;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -46,7 +46,7 @@ class IdempotencyWiringTest {
                 .run(context -> {
                     RedisTemplate<Object, Object> redisTemplate = context.getBean(RedisTemplate.class);
                     ValueOperations<Object, Object> values = mock(ValueOperations.class);
-                    EvaConfig config = context.getBean(EvaConfig.class);
+                    EvaWebProperties config = context.getBean(EvaWebProperties.class);
                     Duration ttl = config.getNorepeatTtl();
                     String key = "eva:idempotency:" + SecureUtils.md5("0:POST:null-/sync-proof");
                     when(redisTemplate.opsForValue()).thenReturn(values);
@@ -95,8 +95,8 @@ class IdempotencyWiringTest {
 
         /** 提供本测试的默认配置。 */
         @Bean
-        EvaConfig evaConfig() {
-            return new EvaConfig();
+        EvaWebProperties webProperties() {
+            return new EvaWebProperties();
         }
 
         /** 提供不会发起网络连接的 Redis 客户端。 */

@@ -25,7 +25,7 @@ import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.context.annotation.Bean;
@@ -62,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @date 2026-10-07
  */
 class WebSecurityCapabilitiesTest {
-    private static EvaConfig testConfig;
+    private static AuthConfig testConfig;
 
     @Test
     void unconfiguredCorsAllowsAnyOriginWithoutCrossOriginCredentials() throws Exception {
@@ -162,7 +162,7 @@ class WebSecurityCapabilitiesTest {
     }
 
     private AnnotationConfigWebApplicationContext createContext(boolean enabled, boolean registration) {
-        testConfig = new EvaConfig();
+        testConfig = new AuthConfig();
         testConfig.getAuth().getRegistration().setEnabled(registration);
         testConfig.getAuth().getAuthentication().setEnabled(enabled);
         Auth.OpenApi openApi = new Auth.OpenApi();
@@ -182,7 +182,7 @@ class WebSecurityCapabilitiesTest {
     static class TestBeans {
         @Bean Jwt jwtSettings() { return new Jwt(); }
         @Bean JwtAccessProperties jwtAccess() { return new JwtAccessProperties(); }
-        @Bean EvaConfig evaConfig() { return testConfig; }
+        @Bean AuthConfig evaConfig() { return testConfig; }
         @Bean org.pkaq.core.i18n.I18NHelper i18nHelper() {
             return mock(org.pkaq.core.i18n.I18NHelper.class);
         }

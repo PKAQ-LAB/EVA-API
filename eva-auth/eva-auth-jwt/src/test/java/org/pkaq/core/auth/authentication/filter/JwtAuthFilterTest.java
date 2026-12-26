@@ -22,10 +22,10 @@ import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -78,7 +78,7 @@ class JwtAuthFilterTest {
 
     @Test
     void shouldRejectRequestWhenPermVerChanged() throws Exception {
-        EvaConfig evaConfig = buildEvaConfig();
+        AuthConfig evaConfig = buildEvaConfig();
         JwtAuthFilter filter = new JwtAuthFilter(
                 jwtUtil,
                 evaConfig,
@@ -125,7 +125,7 @@ class JwtAuthFilterTest {
     @ParameterizedTest
     @ValueSource(longs = {0L, 8L})
     void shouldBuildThreadUserFromTrustedServerRoles(long tenantId) throws Exception {
-        EvaConfig evaConfig = buildEvaConfig();
+        AuthConfig evaConfig = buildEvaConfig();
         JwtAuthFilter filter = new JwtAuthFilter(
                 jwtUtil, evaConfig, cacheTokenUtil, tokenUtil, authUserService,
                 new ResourceAuthorizationService(evaConfig, roleResourceCacheService),
@@ -148,7 +148,7 @@ class JwtAuthFilterTest {
         RoleSnapshot adminRole = new RoleSnapshot();
         adminRole.setId(10L);
         adminRole.setName("平台管理员");
-        adminRole.setCode(CommonConstant.ADMIN_ROLE_NAME);
+        adminRole.setCode(AccessConstants.ADMIN_ROLE_NAME);
         AccountSnapshot authState = new AccountSnapshot();
         authState.setFrozen(FrozenEnumm.UN_FROZEN);
         authState.setPermVer(3L);
@@ -185,12 +185,11 @@ class JwtAuthFilterTest {
         return access;
     }
 
-    private EvaConfig buildEvaConfig() {
-        EvaConfig evaConfig = new EvaConfig();
+    private AuthConfig buildEvaConfig() {
+        AuthConfig evaConfig = new AuthConfig();
 
-        Auth auth = new Auth();
+        Auth auth = evaConfig.getAuth();
         auth.setPermit(new String[0]);
-        evaConfig.setAuth(auth);
 
         return evaConfig;
     }

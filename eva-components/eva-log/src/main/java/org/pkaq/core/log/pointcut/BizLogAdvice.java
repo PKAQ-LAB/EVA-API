@@ -12,6 +12,7 @@ import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.log.annotation.BizLog;
 import org.pkaq.core.log.base.BizLogCodes;
 import org.pkaq.core.log.base.BizLogEntity;
+import org.pkaq.core.log.config.BizLogProperties;
 import org.pkaq.core.log.events.BizLogEvent;
 import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.util.LogSanitizer;
@@ -47,7 +48,7 @@ import java.util.Objects;
 @Aspect
 @Component
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "eva.bizlog", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(prefix = BizLogProperties.PREFIX, name = "enabled", havingValue = "true")
 public class BizLogAdvice {
     private static final int MAX_PARAMS_LENGTH = 16_000;
     private static final int MAX_RESPONSE_LENGTH = 32_000;

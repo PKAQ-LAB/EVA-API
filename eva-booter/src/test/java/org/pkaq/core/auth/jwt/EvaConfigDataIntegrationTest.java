@@ -1,8 +1,9 @@
 package org.pkaq.core.auth.jwt;
 
+import org.pkaq.core.upload.UploadProperties;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.config.JwtConfiguration;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.EvaPropertiesConfiguration;
 import org.pkaq.core.properties.Jwt;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
@@ -19,7 +20,7 @@ class EvaConfigDataIntegrationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withUserConfiguration(EvaPropertiesConfiguration.class, JwtConfiguration.class)
+            .withUserConfiguration(EvaPropertiesConfiguration.class, UploadProperties.class, JwtConfiguration.class)
             .withPropertyValues("spring.config.import=classpath:config/eva/eva.yaml");
 
     /**
@@ -31,13 +32,13 @@ class EvaConfigDataIntegrationTest {
                         "spring.profiles.active=dev",
                         "EVA_MINIO_URL=http://test-minio")
                 .run(context -> {
-                    EvaConfig config = context.getBean(EvaConfig.class);
+                    AuthConfig config = context.getBean(AuthConfig.class);
 
                     assertThat(config.isStandaloneMode()).isTrue();
                     assertThat(context.getBean(Jwt.class).getSecret())
                             .isEqualTo("local-development-only-secret-change-me");
-                    assertThat(config.getUpload().getType()).isEqualTo("ng");
-                    assertThat(config.getUpload().getMinIo().getUrl()).isEqualTo("http://test-minio");
+                    assertThat(context.getBean(UploadProperties.class).getType()).isEqualTo("ng");
+                    assertThat(context.getBean(UploadProperties.class).getMinIo().getUrl()).isEqualTo("http://test-minio");
                     assertThat(config.getCookie().isSecure()).isFalse();
                     assertThat(config.getAuth().isOpenApiEnabled()).isTrue();
                     assertThat(config.getAuth().matchOpenApiPath("/apr/example")).isTrue();
@@ -54,12 +55,12 @@ class EvaConfigDataIntegrationTest {
                         "spring.profiles.active=prod",
                         "EVA_JWT_SECRET=01234567890123456789012345678901")
                 .run(context -> {
-                    EvaConfig config = context.getBean(EvaConfig.class);
+                    AuthConfig config = context.getBean(AuthConfig.class);
 
                     assertThat(context.getBean(Jwt.class).getSecret())
                             .isEqualTo("01234567890123456789012345678901");
                     assertThat(config.getCookie().isSecure()).isTrue();
-                    assertThat(config.getUpload().getStoragePath()).isEqualTo("E://evapic/storage");
+                    assertThat(context.getBean(UploadProperties.class).getStoragePath()).isEqualTo("E://evapic/storage");
                 });
     }
 

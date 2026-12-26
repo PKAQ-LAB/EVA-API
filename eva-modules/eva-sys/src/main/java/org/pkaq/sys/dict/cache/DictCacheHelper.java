@@ -1,7 +1,7 @@
 package org.pkaq.sys.dict.cache;
 
 import org.pkaq.core.cache.util.RedisUtil;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.DictConstants;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -28,7 +28,7 @@ public class DictCacheHelper {
      * 取得字典缓存区域及范围清理所需的 Redis 访问对象。
      */
     public DictCacheHelper(CacheManager cacheManager, RedisUtil redisUtil) {
-        this.cache = cacheManager.getCache(CommonConstant.CACHE_DICTDATA);
+        this.cache = cacheManager.getCache(DictConstants.CACHE_DICTDATA);
         this.redisUtil = redisUtil;
     }
 
@@ -93,7 +93,7 @@ public class DictCacheHelper {
      */
     public void removeAll(Owner owner) {
         String prefix = owner.prefix();
-        Map<?, ?> entries = redisUtil.scanPureAll(CommonConstant.CACHE_DICTDATA, prefix);
+        Map<?, ?> entries = redisUtil.scanPureAll(DictConstants.CACHE_DICTDATA, prefix);
 
         // 仅清理已取得的字典缓存条目
         if (entries != null) {

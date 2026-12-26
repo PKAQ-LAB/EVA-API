@@ -1,5 +1,6 @@
 package org.pkaq.core.auth.adapter.mybatis.audit.service;
 
+import org.pkaq.core.properties.EvaWebProperties;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -12,7 +13,6 @@ import org.pkaq.core.auth.adapter.mybatis.audit.entity.LoginLogEntity;
 import org.pkaq.core.auth.adapter.mybatis.audit.mapper.LoginLogMapper;
 import org.pkaq.core.auth.audit.bo.LoginLogQueryBo;
 import org.pkaq.core.mybatis.log.LoginLogQueryScope;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -44,7 +44,7 @@ class LoginLogServiceTest {
     private final LoginLogStorage storage = mock(LoginLogStorage.class);
     private final LoginLogReadAccess access = mock(LoginLogReadAccess.class);
     private final LoginLogService service = new LoginLogService(mapper,
-            new ClientInfoResolver(new EvaConfig()), storage, access);
+            new ClientInfoResolver(new EvaWebProperties()), storage, access);
 
     @BeforeEach
     void initialize() {

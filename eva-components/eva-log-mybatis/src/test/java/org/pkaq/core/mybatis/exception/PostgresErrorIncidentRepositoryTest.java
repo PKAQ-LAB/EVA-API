@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.log.base.ErrorIncident;
 import org.pkaq.core.mvc.bo.DateRangeBo;
 import org.pkaq.core.mybatis.exception.entity.ErrorIncidentEntity;
@@ -53,7 +53,7 @@ class PostgresErrorIncidentRepositoryTest {
      */
     @Test
     void shouldFilterGetByCurrentTenant() {
-        this.evaConfig.setMode(CommonConstant.MODE_SAAS);
+        this.evaConfig.setMode(AccessConstants.MODE_SAAS);
 
         UserContext.runWith(allUser(12L), () -> this.repository.get("error-1"));
 
@@ -65,7 +65,7 @@ class PostgresErrorIncidentRepositoryTest {
      */
     @Test
     void shouldDenyUnauthenticatedGet() {
-        this.evaConfig.setMode(CommonConstant.MODE_PLATFORM);
+        this.evaConfig.setMode(AccessConstants.MODE_PLATFORM);
 
         assertThrows(RuntimeException.class, () -> this.repository.get("error-1"));
         assertThrows(RuntimeException.class, () -> this.repository.list(new DateRangeBo(), 1, 10));
@@ -77,7 +77,7 @@ class PostgresErrorIncidentRepositoryTest {
      */
     @Test
     void shouldUseTenantZeroInStandaloneMode() {
-        this.evaConfig.setMode(CommonConstant.MODE_STANDALONE);
+        this.evaConfig.setMode(AccessConstants.MODE_STANDALONE);
 
         UserContext.runWith(allUser(9L), () -> this.repository.get("error-1"));
 
@@ -89,7 +89,7 @@ class PostgresErrorIncidentRepositoryTest {
      */
     @Test
     void shouldFilterListByCurrentTenant() {
-        this.evaConfig.setMode(CommonConstant.MODE_SAAS);
+        this.evaConfig.setMode(AccessConstants.MODE_SAAS);
 
         UserContext.runWith(allUser(34L),
                 () -> this.repository.list(new DateRangeBo(), 1, 10));
@@ -119,7 +119,7 @@ class PostgresErrorIncidentRepositoryTest {
 
     @Test
     void usesExclusiveNextLocalDayForSelectedEndAndKeepsTenantAndInclusiveBegin() throws Exception {
-        evaConfig.setMode(CommonConstant.MODE_SAAS);
+        evaConfig.setMode(AccessConstants.MODE_SAAS);
         DateRangeBo bo = new DateRangeBo();
         java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyy-MM-dd");
         bo.setBegin(format.parse("2026-12-31"));

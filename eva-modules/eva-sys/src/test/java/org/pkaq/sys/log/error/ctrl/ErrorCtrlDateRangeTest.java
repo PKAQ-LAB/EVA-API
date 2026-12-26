@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.mvc.bo.DateRangeBo;
 import org.pkaq.core.mybatis.exception.PostgresErrorIncidentRepository;
 import org.pkaq.core.mybatis.exception.entity.ErrorIncidentEntity;
@@ -45,7 +45,7 @@ class ErrorCtrlDateRangeTest {
     void setUp() {
         mapper = mock(ErrorIncidentMapper.class);
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_SAAS);
+        config.setMode(AccessConstants.MODE_SAAS);
         config.getDataPermission().setEnable(true);
         controller = new ErrorCtrl(new PostgresErrorIncidentRepository(mapper, config));
     }

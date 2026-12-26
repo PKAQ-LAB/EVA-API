@@ -6,7 +6,7 @@ import org.pkaq.core.auth.authentication.bo.RegistrationBo;
 import org.pkaq.core.auth.config.RegistrationPolicy;
 import org.pkaq.core.auth.spi.IAccountRegistration;
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.util.DigestUtils;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,14 +30,14 @@ class AccountRegistrationServiceTest {
     @Test
     void registrationDefaultsClosedWithoutStorageAccess() {
         IAccountRegistration accounts = mock(IAccountRegistration.class);
-        assertThrows(BizException.class, () -> new AccountRegistrationService(new EvaConfig(), accounts)
+        assertThrows(BizException.class, () -> new AccountRegistrationService(new AuthConfig(), accounts)
                 .register(request("demo", "Password123")));
         verifyNoInteractions(accounts);
     }
 
     @Test
     void tenantPlatformOrDisabledAuthenticationCannotOpenRegistration() {
-        EvaConfig config = enabledConfig();
+        AuthConfig config = enabledConfig();
         config.setMode("platform");
         assertFalse(RegistrationPolicy.isEnabled(config));
         config.setMode("standalone");
@@ -125,8 +125,8 @@ class AccountRegistrationServiceTest {
         }
     }
 
-    private EvaConfig enabledConfig() {
-        EvaConfig config = new EvaConfig();
+    private AuthConfig enabledConfig() {
+        AuthConfig config = new AuthConfig();
         config.getAuth().getRegistration().setEnabled(true);
         return config;
     }

@@ -3,8 +3,7 @@ package org.pkaq.core.upload.minio;
 import io.minio.MinioClient;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaConfig;
-import org.pkaq.core.properties.File;
+import org.pkaq.core.upload.UploadProperties;
 import org.pkaq.core.upload.condition.MinIOCondition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
@@ -19,8 +18,8 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 @Conditional(MinIOCondition.class)
 public class MinioConfig {
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 上传模块的对象存储连接配置
+    private final UploadProperties upload;
 
     /**
      * 初始化MinioClient和存储桶
@@ -28,8 +27,6 @@ public class MinioConfig {
      */
     @Bean
     public MinioClient minioClient() {
-        File upload = evaConfig.getUpload();
-
         // 建立对象存储连接前核对服务地址
         if (!StringUtils.hasText(upload.getMinIo().getUrl())) {
             throw new BizException("请配置eva.file.minio.minio_url");

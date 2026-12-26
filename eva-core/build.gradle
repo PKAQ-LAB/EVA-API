@@ -1,6 +1,6 @@
 apply from: rootProject.file('publish.gradle')
 
-description = 'EVA 基础模型、上下文及工具'
+description = 'EVA 基础模型、通用配置及工具'
 
 dependencies {
     implementation libs.commons.lang

@@ -15,7 +15,7 @@ import org.mybatis.spring.transaction.SpringManagedTransactionFactory;
 import org.pkaq.config.JacksonCodeSerializer;
 import org.pkaq.config.MybatisPlusDataPermissionHandler;
 import org.pkaq.core.cache.util.RedisUtil;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.DictConstants;
 import org.pkaq.core.mvc.bo.SingleArray;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantRoutingOrder;
@@ -165,9 +165,9 @@ public class DictSchemaIsolationPostgresTest {
         CoreSchemaExecutor core = new CoreSchemaExecutor(jdbc, config);
         DictMapper mainMapper = sessions.getMapper(DictMapper.class);
         DictItemMapper itemMapper = sessions.getMapper(DictItemMapper.class);
-        caches = new ConcurrentMapCacheManager(CommonConstant.CACHE_DICTDATA);
+        caches = new ConcurrentMapCacheManager(DictConstants.CACHE_DICTDATA);
         RedisUtil redis = mock(RedisUtil.class);
-        when(redis.scanPureAll(eq(CommonConstant.CACHE_DICTDATA), anyString()))
+        when(redis.scanPureAll(eq(DictConstants.CACHE_DICTDATA), anyString()))
                 .thenAnswer(call -> new LinkedHashMap<>(nativeCache()));
         DictCacheHelper helper = new DictCacheHelper(caches, redis);
         DictBusinessAccess access = new DictBusinessAccess(config, jdbc, core, resolver);
@@ -534,7 +534,7 @@ public class DictSchemaIsolationPostgresTest {
 
     @SuppressWarnings("unchecked")
     private Map<Object, Object> nativeCache() {
-        return (Map<Object, Object>) caches.getCache(CommonConstant.CACHE_DICTDATA).getNativeCache();
+        return (Map<Object, Object>) caches.getCache(DictConstants.CACHE_DICTDATA).getNativeCache();
     }
 
     private static CurrentUser actor(long tenant, String scope) {

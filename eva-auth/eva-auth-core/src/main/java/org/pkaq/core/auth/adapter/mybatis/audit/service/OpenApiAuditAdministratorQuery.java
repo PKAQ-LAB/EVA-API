@@ -2,7 +2,7 @@ package org.pkaq.core.auth.adapter.mybatis.audit.service;
 
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.auth.spi.IOpenApiAuditAdministratorQuery;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -33,6 +33,6 @@ public class OpenApiAuditAdministratorQuery implements IOpenApiAuditAdministrato
                       AND role.TENANT_ID = 0 AND role.DELETED = 0 AND role.FROZEN IN (0, 9999)
                       AND role.CODE = ?
                 )
-                """, Boolean.class, userId, CommonConstant.ADMIN_ROLE_NAME));
+                """, Boolean.class, userId, AccessConstants.ADMIN_ROLE_NAME));
     }
 }

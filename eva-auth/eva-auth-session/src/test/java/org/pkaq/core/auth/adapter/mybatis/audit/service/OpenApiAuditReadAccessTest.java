@@ -20,6 +20,7 @@ import org.pkaq.config.MybatisPlusConfig;
 import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.tenant.TenantContext;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
@@ -62,7 +63,7 @@ class OpenApiAuditReadAccessTest {
     private final OpenApiAuditReadAccess access = new OpenApiAuditReadAccess(config, administrators,
             new ResourceAuthorizationService(config, resources), core);
     private final OpenApiCallLogService service = new OpenApiCallLogService(mapper,
-            new ClientInfoResolver(config), access);
+            new ClientInfoResolver(new EvaWebProperties()), access);
     private static final String STATEMENT =
             "org.pkaq.core.auth.adapter.mybatis.audit.mapper.OpenApiCallLogMapper.selectById";
 

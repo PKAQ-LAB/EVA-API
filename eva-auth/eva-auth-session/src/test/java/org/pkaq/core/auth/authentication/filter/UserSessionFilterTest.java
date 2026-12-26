@@ -22,9 +22,9 @@ import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.enums.FrozenEnumm;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.UserContext;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -72,7 +72,7 @@ class UserSessionFilterTest {
 
     @Test
     void shouldRejectRequestWhenPermVerChanged() throws Exception {
-        EvaConfig evaConfig = buildEvaConfig();
+        AuthConfig evaConfig = buildEvaConfig();
         UserSessionFilter filter = new UserSessionFilter(
                 evaConfig, cacheTokenUtil, new SessionTransport(evaConfig),
                 authUserService,
@@ -108,7 +108,7 @@ class UserSessionFilterTest {
     @ParameterizedTest
     @ValueSource(longs = {0L, 8L})
     void shouldBuildThreadUserFromTrustedServerRoles(long tenantId) throws Exception {
-        EvaConfig evaConfig = buildEvaConfig();
+        AuthConfig evaConfig = buildEvaConfig();
         UserSessionFilter filter = new UserSessionFilter(
                 evaConfig, cacheTokenUtil, new SessionTransport(evaConfig), authUserService,
                 new ResourceAuthorizationService(evaConfig, roleResourceCacheService),
@@ -123,7 +123,7 @@ class UserSessionFilterTest {
         RoleSnapshot adminRole = new RoleSnapshot();
         adminRole.setId(10L);
         adminRole.setName("平台管理员");
-        adminRole.setCode(CommonConstant.ADMIN_ROLE_NAME);
+        adminRole.setCode(AccessConstants.ADMIN_ROLE_NAME);
         AccountSnapshot authState = new AccountSnapshot();
         authState.setFrozen(FrozenEnumm.UN_FROZEN);
         authState.setPermVer(3L);
@@ -160,16 +160,15 @@ class UserSessionFilterTest {
                 .thenReturn(org.pkaq.core.auth.SessionFixtures.read(account, tenantId, 1001L, permVer));
     }
 
-    private EvaConfig buildEvaConfig() {
-        EvaConfig evaConfig = new EvaConfig();
+    private AuthConfig buildEvaConfig() {
+        AuthConfig evaConfig = new AuthConfig();
 
-        Auth auth = new Auth();
+        Auth auth = evaConfig.getAuth();
         Auth.Session authJwt = new Auth.Session();
         authJwt.setEnabled(true);
         authJwt.setPaths(new String[]{"/api/**"});
         auth.setSession(authJwt);
         auth.setPermit(new String[0]);
-        evaConfig.setAuth(auth);
 
         return evaConfig;
     }

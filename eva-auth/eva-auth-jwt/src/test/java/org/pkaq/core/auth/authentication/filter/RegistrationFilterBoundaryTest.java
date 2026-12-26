@@ -7,7 +7,7 @@ import org.pkaq.core.auth.openapi.filter.AppKeyAuthenticationFilter;
 import org.pkaq.core.auth.openapi.security.SignatureValidator;
 import org.pkaq.core.auth.spi.IAppCredentialQuery;
 import org.pkaq.core.auth.spi.IOpenApiAudit;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.web.core.utils.TokenUtils;
@@ -39,7 +39,7 @@ class RegistrationFilterBoundaryTest {
 
     @Test
     void jwtRegistrationWithEmptyServletPathStripsActualContextAndBypassesTokenRead() throws Exception {
-        EvaConfig config = enabledConfig();
+        AuthConfig config = enabledConfig();
         TokenUtils tokens = mock(TokenUtils.class);
         JwtUtil jwt = mock(JwtUtil.class);
         JwtAuthFilter filter = new JwtAuthFilter(jwt, config, mock(CacheTokenUtil.class), tokens,
@@ -55,7 +55,7 @@ class RegistrationFilterBoundaryTest {
 
     @Test
     void disabledRegistrationDoesNotBypassJwtAuthentication() throws Exception {
-        EvaConfig config = enabledConfig();
+        AuthConfig config = enabledConfig();
         config.getAuth().getRegistration().setEnabled(false);
         TokenUtils tokens = mock(TokenUtils.class);
         JwtAuthFilter filter = new JwtAuthFilter(mock(JwtUtil.class), config, mock(CacheTokenUtil.class), tokens,
@@ -68,7 +68,7 @@ class RegistrationFilterBoundaryTest {
 
     @Test
     void contextFallbackNeverStripsLookalikePrefixAndPreservesServletPath() {
-        EvaConfig config = enabledConfig();
+        AuthConfig config = enabledConfig();
         Object[] filters = {new JwtAuthFilter(null, config, null, null, null, null, null, null, null, new JwtAccessProperties()),
                 new AppKeyAuthenticationFilter(null, null, null, config, new JwtAccessProperties())};
         for (Object filter : filters) {
@@ -89,7 +89,7 @@ class RegistrationFilterBoundaryTest {
 
     @Test
     void disabledRegistrationStillChecksMalformedOpenApiCredentials() {
-        EvaConfig config = enabledConfig();
+        AuthConfig config = enabledConfig();
         config.getAuth().getRegistration().setEnabled(false);
         AppKeyAuthenticationFilter filter = new AppKeyAuthenticationFilter(mock(IAppCredentialQuery.class),
                 mock(SignatureValidator.class), mock(IOpenApiAudit.class), config, new JwtAccessProperties());
@@ -105,7 +105,7 @@ class RegistrationFilterBoundaryTest {
 
     @Test
     void publicRegistrationBypassesEvenMalformedOpenApiHeaders() throws Exception {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.setMode("standalone");
         config.getTenant().setEnable(false);
         config.getAuth().getAuthentication().setEnabled(true);
@@ -129,8 +129,8 @@ class RegistrationFilterBoundaryTest {
         verifyNoInteractions(credentials, validator, audit);
     }
 
-    private EvaConfig enabledConfig() {
-        EvaConfig config = new EvaConfig();
+    private AuthConfig enabledConfig() {
+        AuthConfig config = new AuthConfig();
         config.setMode("standalone");
         config.getTenant().setEnable(false);
         config.getAuth().getAuthentication().setEnabled(true);

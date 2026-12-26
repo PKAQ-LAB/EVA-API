@@ -7,7 +7,7 @@ import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
 import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
 import org.pkaq.core.auth.spi.IAccountProfileQuery;
 import org.pkaq.core.auth.spi.ITenantAuthRouter;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 
 import java.util.List;
 
@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 class AuthPermissionContextServiceTest {
     @Test
     void dataScopeIsNotParsedWhenDisabled() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         IAccountProfileQuery profiles = mock(IAccountProfileQuery.class);
         assertTrue(new AuthPermissionContextService(config, permissions, mock(ITenantAuthRouter.class), profiles)
@@ -37,7 +37,7 @@ class AuthPermissionContextServiceTest {
 
     @Test
     void dataScopeWorksWithoutResourcePermissionAndDropsInvalidOrganizations() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getDataPermission().setEnable(true);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         when(permissions.findRoles(1L)).thenReturn(List.of(roleWithScope("2,2,-1,abc,3")));
@@ -54,7 +54,7 @@ class AuthPermissionContextServiceTest {
 
     @Test
     void missingManagementProfileDoesNotBlockPermissionContext() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getResourcePermission().setEnable(true);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         IAccountProfileQuery profiles = mock(IAccountProfileQuery.class);
@@ -77,7 +77,7 @@ class AuthPermissionContextServiceTest {
 
     @Test
     void rebuildsPostEligibilityEveryRequestAndFailsClosedWithoutChangingOtherRoles() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         config.getDataPermission().setEnable(true);
         IPermissionSnapshotQuery permissions = mock(IPermissionSnapshotQuery.class);
         RoleSnapshot post = roleWithScope(null);

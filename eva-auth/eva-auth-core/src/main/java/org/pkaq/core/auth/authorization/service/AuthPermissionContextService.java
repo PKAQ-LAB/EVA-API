@@ -8,7 +8,7 @@ import org.pkaq.core.auth.spi.ITenantAuthRouter;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.spi.model.AccountProfileSnapshot;
 import org.pkaq.core.auth.spi.model.RoleSnapshot;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.context.CurrentUser;
@@ -99,12 +99,12 @@ public class AuthPermissionContextService {
      */
     private boolean matchesRoleScope(String code, long tenantId) {
         // 系统管理员仅适用于单体或平台的零租户账号
-        if (CommonConstant.ADMIN_ROLE_NAME.equals(code)) {
+        if (AccessConstants.ADMIN_ROLE_NAME.equals(code)) {
             return 0L == tenantId && (evaConfig.isPlatformMode() || evaConfig.isStandaloneMode());
         }
 
         // 租户管理员只能来自已经路由的业务租户
-        if (CommonConstant.TENANT_ADMIN_ROLE_NAME.equals(code)) {
+        if (AccessConstants.TENANT_ADMIN_ROLE_NAME.equals(code)) {
             return tenantId > 0L && evaConfig.getTenant().isSchemaMode()
                     && (evaConfig.isSaasMode() || evaConfig.isPlatformMode());
         }
@@ -130,7 +130,7 @@ public class AuthPermissionContextService {
                         (first, second) -> first, LinkedHashMap::new));
         boolean platformAdmin = evaConfig.isPlatformMode() && 0L == tenantId
                 && rolesMap.values().stream()
-                .anyMatch(role -> CommonConstant.ADMIN_ROLE_NAME.equals(role.getCode()));
+                .anyMatch(role -> AccessConstants.ADMIN_ROLE_NAME.equals(role.getCode()));
         List<CurrentUser.DataScope> dataScopes = evaConfig.getDataPermission().isEnable()
                 ? roles.stream()
                 .map(role -> new CurrentUser.DataScope(role.getDataScope(), parseOrgIds(role.getDataOrgIds()))).toList()

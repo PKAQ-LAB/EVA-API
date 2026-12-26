@@ -2,7 +2,7 @@ package org.pkaq.sys.tenant.service;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchemaRouter;
 import org.pkaq.core.properties.EvaConfig;
@@ -79,7 +79,7 @@ class PlatformTenantInspectSchemaPostgresTest {
 
     private EvaConfig schemaConfig() {
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_PLATFORM);
+        config.setMode(AccessConstants.MODE_PLATFORM);
         TenantProperties tenant = new TenantProperties();
         tenant.setEnable(true);
         tenant.setMode(TenantProperties.MODE_SCHEMA);
@@ -90,14 +90,14 @@ class PlatformTenantInspectSchemaPostgresTest {
     }
 
     private CurrentUser platformAdministrator() {
-        return new CurrentUser().setUserId(7L).setApplicationMode(CommonConstant.MODE_PLATFORM)
+        return new CurrentUser().setUserId(7L).setApplicationMode(AccessConstants.MODE_PLATFORM)
                 .setTenantId(0L).setRolesMap(Map.of(1L,
-                new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                new CurrentUser.GrantedRoles("平台管理员", AccessConstants.ADMIN_ROLE_NAME)));
     }
 
     private CurrentUser tenantAdministrator() {
-        return new CurrentUser().setUserId(7L).setApplicationMode(CommonConstant.MODE_PLATFORM)
+        return new CurrentUser().setUserId(7L).setApplicationMode(AccessConstants.MODE_PLATFORM)
                 .setTenantId(101L).setRolesMap(Map.of(1L,
-                new CurrentUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                new CurrentUser.GrantedRoles("租户管理员", AccessConstants.ADMIN_ROLE_NAME)));
     }
 }

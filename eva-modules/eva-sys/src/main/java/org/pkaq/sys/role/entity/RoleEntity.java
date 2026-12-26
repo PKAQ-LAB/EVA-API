@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.apache.ibatis.type.Alias;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 
 /**
@@ -53,8 +53,8 @@ public class RoleEntity extends StdEntity {
         String trimmed = code.trim();
 
         // 缺少角色前缀时补齐标准授权标识
-        if (!trimmed.toUpperCase().startsWith(CommonConstant.AUTH_PREFIX)) {
-            trimmed = CommonConstant.AUTH_PREFIX + trimmed;
+        if (!trimmed.toUpperCase().startsWith(AccessConstants.AUTH_PREFIX)) {
+            trimmed = AccessConstants.AUTH_PREFIX + trimmed;
         }
         this.code = trimmed.toUpperCase();
     }

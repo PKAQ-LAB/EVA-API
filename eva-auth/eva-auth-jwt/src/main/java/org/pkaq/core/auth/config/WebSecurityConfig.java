@@ -11,7 +11,7 @@ import org.pkaq.core.auth.authorization.entrypoint.UrlAccessDeniedHandler;
 import org.pkaq.core.auth.authentication.filter.JwtAuthFilter;
 import org.pkaq.core.auth.authentication.provider.JwtUsernamePasswordAuthenticationFilter;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.util.ArrayUtils;
 import org.pkaq.core.util.CollUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -50,7 +50,7 @@ import java.util.List;
 public class WebSecurityConfig {
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // 登录成功响应处理器
     private final UrlAuthenticationSuccessHandler urlAuthenticationSuccessHandler;

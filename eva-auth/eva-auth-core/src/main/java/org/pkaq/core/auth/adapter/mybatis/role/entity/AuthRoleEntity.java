@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.apache.ibatis.type.Alias;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.mybatis.mvc.entity.StdEntity;
 
 import java.util.Locale;
@@ -41,7 +41,7 @@ public class AuthRoleEntity extends StdEntity {
      * 补齐缺失的权限前缀，再将编码转成大写供权限匹配。
      */
     public String getCode() {
-        String authority = code.startsWith(CommonConstant.AUTH_PREFIX) ? code : CommonConstant.AUTH_PREFIX + code;
+        String authority = code.startsWith(AccessConstants.AUTH_PREFIX) ? code : AccessConstants.AUTH_PREFIX + code;
         return authority.toUpperCase(Locale.ROOT);
     }
 
@@ -55,8 +55,8 @@ public class AuthRoleEntity extends StdEntity {
             return false;
         }
         return switch (getCode()) {
-            case CommonConstant.ADMIN_ROLE_NAME -> CommonConstant.ADMIN_ROLE_NAME.equals(code);
-            case CommonConstant.TENANT_ADMIN_ROLE_NAME -> "TENANT_ADMIN".equals(code);
+            case AccessConstants.ADMIN_ROLE_NAME -> AccessConstants.ADMIN_ROLE_NAME.equals(code);
+            case AccessConstants.TENANT_ADMIN_ROLE_NAME -> "TENANT_ADMIN".equals(code);
             default -> true;
         };
     }

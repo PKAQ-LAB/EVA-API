@@ -23,7 +23,7 @@ import org.pkaq.core.auth.session.SessionTransport;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.StrUtils;
@@ -52,7 +52,7 @@ import java.util.List;
 public class UserSessionFilter extends OncePerRequestFilter {
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // 设备会话存储服务
     private final IAuthSessionStore sessions;

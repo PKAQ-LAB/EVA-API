@@ -4,13 +4,16 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 **新建业务系统**从 `Template-API` 开始，在自己的业务包里开发。**修改框架**从本仓库的 [eva-booter](eva-booter/build.gradle) 开始，它展示了怎样把各模块装配成一个可运行的应用。
 
+开发前先查 [EVA 脚手架能力清单](docs/EVA_CAPABILITIES.md)，按需求定位现有类、接口、配置开关和使用示例。
+
 ## 按场景选模块
 
 以下依赖的 group 均为 `org.pkaq`。同一个应用中的 EVA 库使用同一正式版本，版本集中维护在应用的 Gradle 版本目录中。
 
 | 要做的事 | 直接引入 | 提供的能力 |
 | --- | --- | --- |
-| 算料、数据转换 | `eva-core` | 基础模型、异常、上下文、配置和工具，无需 MVC 或数据库 |
+| 算料、数据转换 | `eva-core` | 基础模型、通用异常、分页、国际化和工具 |
+| 后台任务需要执行人或租户上下文 | `eva-access` | 包含 Core，提供 `CurrentUser`、`UserContext`、租户上下文与访问策略，无需 Web、Spring Security 或数据库 |
 | 批量抽取、写库 | `eva-data-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
 | 提供 HTTP 接口 | `eva-web` | Web 请求处理、统一响应、接口文档 |
 | 用 MyBatis 开发 CRUD 接口 | `eva-web-mybatis` | 包含 Web、数据访问、`StdCtrl` 和 `@BizLog` |
@@ -20,6 +23,15 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 用到缓存时加 `eva-cache`。单独接入业务日志用 `eva-log`，日志写库用 `eva-log-mybatis`。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
 
 应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
+
+### 1.2.1.3 模块拆分与配置迁移
+
+以下拆分尚未发布。升级时统一所有 EVA 制品版本并重新编译，原有 YAML 键保持不变。
+
+- `eva-web` 和 `eva-data-mybatis` 已公开传递 `eva-access`。只使用 Core 的任务如需绑定执行人，请直接依赖 `eva-access`。
+- `EvaConfig` 保留运行模式、租户与权限策略。读取会话、注册、OpenAPI 或 Cookie 时注入 `AuthConfig`。其他配置按[能力清单](docs/EVA_CAPABILITIES.md#配置与模块归属)选择。
+- 直接调用账号创建接口、密码工具或监听账号下线事件时引入 `eva-account`。使用 `AuthBootstrapResponse` 时引入 `eva-web`。这些类保留 Java 包名。
+- `CommonConstant` 中的角色和模式、请求头、文件缓存、字典缓存常量分别改用 `AccessConstants`、`WebConstants`、`UploadConstants`、`DictConstants`。
 
 ## 从源码构建
 

@@ -1,8 +1,13 @@
 package org.pkaq.core.license;
 
-import de.schlichtherle.license.*;
+import de.schlichtherle.license.CipherParam;
+import de.schlichtherle.license.DefaultCipherParam;
+import de.schlichtherle.license.DefaultKeyStoreParam;
+import de.schlichtherle.license.DefaultLicenseParam;
+import de.schlichtherle.license.KeyStoreParam;
+import de.schlichtherle.license.LicenseManager;
+import de.schlichtherle.license.LicenseParam;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.properties.EvaConfig;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
@@ -19,8 +24,8 @@ import java.util.prefs.Preferences;
 @ConditionalOnProperty(prefix = "eva.license", name = "enable", havingValue = "true")
 public class LicenseManagerHolder {
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 证书路径与公钥库配置
+    private final LicenseProperties properties;
 
     /**
      * 读取许可证管理器。
@@ -38,12 +43,12 @@ public class LicenseManagerHolder {
     private LicenseParam initLicenseParams() {
         Class<LicenseVerify> clazz = LicenseVerify.class;
         Preferences pre = Preferences.userNodeForPackage(clazz);
-        CipherParam cipherParam = new DefaultCipherParam(evaConfig.getLicense().getKeystorePwd());
+        CipherParam cipherParam = new DefaultCipherParam(properties.getKeystorePwd());
         KeyStoreParam pubStoreParam = new DefaultKeyStoreParam(clazz,
-                evaConfig.getLicense().getPath(),
-                evaConfig.getLicense().getAlias(),
-                evaConfig.getLicense().getKeystorePwd(), null);
-        return new DefaultLicenseParam(evaConfig.getLicense().getSubject(), pre, pubStoreParam, cipherParam);
+                properties.getPath(),
+                properties.getAlias(),
+                properties.getKeystorePwd(), null);
+        return new DefaultLicenseParam(properties.getSubject(), pre, pubStoreParam, cipherParam);
     }
 
 }

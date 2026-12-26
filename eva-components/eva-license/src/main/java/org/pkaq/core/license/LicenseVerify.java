@@ -5,7 +5,6 @@ import de.schlichtherle.license.LicenseContentException;
 import de.schlichtherle.license.LicenseManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.util.NetUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
@@ -26,8 +25,8 @@ import java.util.Objects;
 @ConditionalOnProperty(prefix = "eva.license", name = "enable", havingValue = "true")
 public class LicenseVerify {
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 证书路径与公钥库配置
+    private final LicenseProperties properties;
 
     // 许可证管理器
     private final LicenseManager licenseManager;
@@ -38,8 +37,8 @@ public class LicenseVerify {
      */
     public void init() {
         try {
-            log.info(new File(evaConfig.getLicense().getLicense()).getAbsolutePath());
-            ClassPathResource classPathResource = new ClassPathResource(evaConfig.getLicense().getLicense());
+            log.info(new File(properties.getLicense()).getAbsolutePath());
+            ClassPathResource classPathResource = new ClassPathResource(properties.getLicense());
 
             licenseManager.install(classPathResource.getFile());
             log.info("安装证书成功!");
@@ -55,7 +54,7 @@ public class LicenseVerify {
      */
     public void install() {
         try {
-            licenseManager.install(new File(evaConfig.getLicense().getLicense()));
+            licenseManager.install(new File(properties.getLicense()));
             log.info("安装证书成功!");
         } catch (Exception e) {
             log.error("授权已过期, 安装证书失败!", e);

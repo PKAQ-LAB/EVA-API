@@ -1,6 +1,6 @@
 package org.pkaq.core.auth.config;
 
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 
 /**
  * 自助注册的统一公开入口条件，配置失效时安全关闭。
@@ -20,7 +20,7 @@ public final class RegistrationPolicy {
      * 判断注册是否仅在独立模式和有效设备会话认证下开启。
      * 仅在单体部署且注册开关开启时允许。
      */
-    public static boolean isEnabled(EvaConfig config) {
+    public static boolean isEnabled(AuthConfig config) {
         return config.getAuth().getRegistration().isEnabled() && "standalone".equalsIgnoreCase(config.getMode())
                 && !config.getTenant().isEnable() && config.getAuth().isSessionEnabled();
     }
@@ -29,7 +29,7 @@ public final class RegistrationPolicy {
      * 判断请求是否为已开启的精确POST注册入口。
      * 限制为策略开启后的指定 POST 注册地址。
      */
-    public static boolean isPublicRequest(EvaConfig config, String method, String path) {
+    public static boolean isPublicRequest(AuthConfig config, String method, String path) {
         return isEnabled(config) && "POST".equals(method) && "/auth/register".equals(path);
     }
 }

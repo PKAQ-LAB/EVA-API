@@ -1,7 +1,7 @@
 package org.pkaq.core.auth.config;
 
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.EvaPropertiesConfiguration;
 import org.pkaq.core.properties.Jwt;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -22,7 +22,7 @@ class JwtConfigurationTest {
             Jwt settings = context.getBean(Jwt.class);
             assertEquals(2000, settings.getAlphaTtl());
             assertEquals(10000, settings.getBravoTtl());
-            var auth = context.getBean(EvaConfig.class).getAuth();
+            var auth = context.getBean(AuthConfig.class).getAuth();
             var access = context.getBean(JwtAccessProperties.class);
             assertTrue(access.matches(auth, "/sys/role"));
             assertFalse(access.matches(auth, "/public"));

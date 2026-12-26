@@ -3,8 +3,6 @@ package org.pkaq.core.mybatis.log;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.mybatis.log.mapper.BusinessLogMapper;
-import org.pkaq.core.properties.BizLog;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.util.DatePatterns;
 import org.pkaq.core.util.DateUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,23 +23,23 @@ import java.util.Calendar;
 @Component
 @EnableScheduling
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "eva.bizlog.archive", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = BizLogArchiveProperties.PREFIX, name = "enabled",
+        havingValue = "true", matchIfMissing = true)
 public class BizLogArchiveJob {
     // 日志数据访问接口
     private final BusinessLogMapper logMapper;
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 业务日志归档策略
+    private final BizLogArchiveProperties archive;
 
     /**
      * 将超过配置保留月数的热日志迁移到归档表。
      * 使用归档截止时间筛选需要转入历史存储的业务日志。
      */
     @Transactional(rollbackFor = Exception.class)
-    @Scheduled(cron = "${eva.bizlog.archive.cron:0 20 2 * * *}",
-            zone = "${eva.bizlog.archive.zone:Asia/Shanghai}")
+    @Scheduled(cron = "${eva.bizlog.archive.cron:" + BizLogArchiveProperties.DEFAULT_CRON + "}",
+            zone = "${eva.bizlog.archive.zone:" + BizLogArchiveProperties.DEFAULT_ZONE + "}")
     public void archive() {
-        BizLog.Archive archive = evaConfig.getBizlog().getArchive();
         int afterMonths = Math.max(1, archive.getAfterMonths());
         int batchSize = Math.max(1, archive.getBatchSize());
         int maxBatches = Math.max(1, archive.getMaxBatches());

@@ -1,12 +1,13 @@
 package org.pkaq.core.auth.adapter.redis;
 
+import org.pkaq.core.properties.EvaWebProperties;
+import org.pkaq.core.cache.config.EvaCacheProperties;
 import org.pkaq.core.properties.Jwt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.cache.config.RedisConfiguration;
 import org.pkaq.core.jwt.JwtUtil;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -28,16 +29,15 @@ class JwtRotationRedisTest {
     void oneRefreshWinsAndNeitherTouchNorRefreshRestoresDeletedSession() throws Exception {
         var factory = new LettuceConnectionFactory("127.0.0.1", Integer.parseInt(System.getenv("EVA_TEST_REDIS_PORT")));
         factory.afterPropertiesSet();
-        var config = new EvaConfig();
         Jwt properties = new Jwt();
         properties.setSecret("synthetic-test-key-used-only-with-local-fixtures");
         var jwt = new JwtUtil(properties);
         String sid = jwt.newSessionId();
-        var serializer = new RedisConfiguration(config);
+        var serializer = new RedisConfiguration(new EvaCacheProperties());
         var first = new CacheTokenUtil(jwt, new RedisSessionStore(serializer.redisTemplate(factory)),
-                new ClientInfoResolver(config), properties, 60L);
+                new ClientInfoResolver(new EvaWebProperties()), properties, 60L);
         var second = new CacheTokenUtil(jwt, new RedisSessionStore(serializer.redisTemplate(factory)),
-                new ClientInfoResolver(config), properties, 60L);
+                new ClientInfoResolver(new EvaWebProperties()), properties, 60L);
         long user = 81L;
         long tenant = 0L;
         String initial = jwt.build(60_000L, user, "fixture", List.of(), 0, tenant, 0, sid);

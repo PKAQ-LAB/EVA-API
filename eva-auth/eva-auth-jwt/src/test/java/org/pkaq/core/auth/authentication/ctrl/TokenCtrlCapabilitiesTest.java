@@ -13,7 +13,7 @@ import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.jwt.JwtUtil;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.web.core.utils.TokenUtils;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 class TokenCtrlCapabilitiesTest {
     @Test
     void identityOnlyRefreshSignsNewPairWithoutPermissionLookup() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         JwtUtil jwt = mock(JwtUtil.class);
         when(jwt.jwtConfig()).thenReturn(new Jwt());
         TokenUtils tokens = mock(TokenUtils.class);
@@ -84,7 +84,7 @@ class TokenCtrlCapabilitiesTest {
 
     @Test
     void refreshRejectsRevokedVersionWithoutLoadingResourcePermissions() {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         JwtUtil jwt = mock(JwtUtil.class);
         when(jwt.jwtConfig()).thenReturn(new Jwt());
         TokenUtils tokens = mock(TokenUtils.class);

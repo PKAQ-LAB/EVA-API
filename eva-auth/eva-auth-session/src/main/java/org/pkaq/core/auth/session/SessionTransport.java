@@ -4,7 +4,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.web.core.utils.CookieUtils;
 import org.springframework.stereotype.Component;
 
@@ -28,7 +28,7 @@ public class SessionTransport {
     private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS");
 
     // EVA 应用配置
-    private final EvaConfig config;
+    private final AuthConfig config;
 
     /**
      * 根据实际传输渠道取凭据，混合渠道和重复头均明确拒绝。

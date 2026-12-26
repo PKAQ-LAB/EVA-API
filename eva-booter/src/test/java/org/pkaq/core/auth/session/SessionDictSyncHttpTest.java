@@ -26,7 +26,7 @@ import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.i18n.I18NHelper;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.sys.dict.service.DictService;
 import org.pkaq.sys.dict.service.DictSyncHttpTest;
 import org.pkaq.sys.module.service.AuthorizedMenuService;
@@ -76,8 +76,8 @@ class SessionDictSyncHttpTest extends DictSyncHttpTest {
     @EnableWebMvc
     @Import({WebSecurityConfig.class, AuthCtrl.class, CommonResponseAdvice.class, ExceptionAdvice.class})
     static class Beans {
-        @Bean EvaConfig evaConfig() {
-            EvaConfig config = new EvaConfig();
+        @Bean AuthConfig evaConfig() {
+            AuthConfig config = new AuthConfig();
             config.getAuth().getSession().setTrustedOrigins(java.util.List.of("https://example.test"));
             var openApi = new org.pkaq.core.properties.Auth.OpenApi();
             openApi.setEnabled(false);

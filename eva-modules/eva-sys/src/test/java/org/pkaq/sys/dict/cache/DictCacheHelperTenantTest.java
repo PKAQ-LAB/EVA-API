@@ -2,7 +2,7 @@ package org.pkaq.sys.dict.cache;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.DictConstants;
 import org.pkaq.core.cache.util.RedisUtil;
 import org.pkaq.core.tenant.TenantContext;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
@@ -28,7 +28,7 @@ class DictCacheHelperTenantTest {
 
     @Test
     void isolatesSameDictionaryCodeAcrossTenantSchemas() {
-        ConcurrentMapCacheManager manager = new ConcurrentMapCacheManager(CommonConstant.CACHE_DICTDATA);
+        ConcurrentMapCacheManager manager = new ConcurrentMapCacheManager(DictConstants.CACHE_DICTDATA);
         RedisUtil redisUtil = mock(RedisUtil.class);
         DictCacheHelper helper = new DictCacheHelper(manager, redisUtil);
 
@@ -47,7 +47,7 @@ class DictCacheHelperTenantTest {
                 "v2::tenant_101::BUSINESS::status", Map.of("1", "启用"),
                 "v2::tenant_102::BUSINESS::status", Map.of("1", "正常"));
         doReturn(cachedDictionaries).when(redisUtil)
-                .scanPureAll(CommonConstant.CACHE_DICTDATA, "v2::tenant_101::BUSINESS::");
+                .scanPureAll(DictConstants.CACHE_DICTDATA, "v2::tenant_101::BUSINESS::");
         helper.removeAll(one);
         assertNull(helper.get(one, "status"));
 

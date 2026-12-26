@@ -4,9 +4,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.RequestDispatcher;
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.WebConstants;
 import org.pkaq.core.properties.Cloud;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -29,8 +29,8 @@ class RequestFilterTest {
      */
     @Test
     void shouldAllowRequestWhenCloudCheckIsDisabled() throws Exception {
-        EvaConfig evaConfig = new EvaConfig();
-        RequestFilter filter = new RequestFilter(evaConfig);
+        EvaWebProperties webProperties = new EvaWebProperties();
+        RequestFilter filter = new RequestFilter(webProperties);
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain filterChain = mock(FilterChain.class);
@@ -70,7 +70,7 @@ class RequestFilterTest {
     void shouldAllowGatewayRequestWhenEnabled() throws Exception {
         RequestFilter filter = new RequestFilter(this.enabledConfig());
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader(CommonConstant.X_GATEWAY_HEADER, CommonConstant.X_GATEWAY_VALUE);
+        request.addHeader(WebConstants.X_GATEWAY_HEADER, WebConstants.X_GATEWAY_VALUE);
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain filterChain = mock(FilterChain.class);
 
@@ -128,10 +128,10 @@ class RequestFilterTest {
      */
     @Test
     void shouldAllowConfiguredGatewayHeader() throws Exception {
-        EvaConfig evaConfig = this.enabledConfig();
-        evaConfig.getCloud().setRequestHeader("X-Internal-Gateway");
-        evaConfig.getCloud().setRequestValue("custom-gateway-request");
-        RequestFilter filter = new RequestFilter(evaConfig);
+        EvaWebProperties webProperties = this.enabledConfig();
+        webProperties.getCloud().setRequestHeader("X-Internal-Gateway");
+        webProperties.getCloud().setRequestValue("custom-gateway-request");
+        RequestFilter filter = new RequestFilter(webProperties);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("X-Internal-Gateway", "custom-gateway-request");
         MockHttpServletResponse response = new MockHttpServletResponse();
@@ -143,11 +143,11 @@ class RequestFilterTest {
         assertEquals(200, response.getStatus());
     }
 
-    private EvaConfig enabledConfig() {
+    private EvaWebProperties enabledConfig() {
         Cloud cloud = new Cloud();
         cloud.setEnable(true);
-        EvaConfig evaConfig = new EvaConfig();
-        evaConfig.setCloud(cloud);
-        return evaConfig;
+        EvaWebProperties webProperties = new EvaWebProperties();
+        webProperties.setCloud(cloud);
+        return webProperties;
     }
 }

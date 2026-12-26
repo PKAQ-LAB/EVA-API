@@ -1,7 +1,7 @@
 package org.pkaq.core.mybatis.tenant;
 
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.properties.TenantProperties;
 import org.pkaq.core.context.CurrentUser;
@@ -23,7 +23,7 @@ class TargetTenantExecutorSecurityTest {
         CurrentUser tenantAdmin = new CurrentUser()
                 .setTenantId(101L)
                 .setRolesMap(Map.of(1L,
-                        new CurrentUser.GrantedRoles("租户管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                        new CurrentUser.GrantedRoles("租户管理员", AccessConstants.ADMIN_ROLE_NAME)));
 
         UserContext.runWith(tenantAdmin, () -> assertThrows(SecurityException.class,
                 () -> executor.execute(102L, () -> "denied")));
@@ -35,7 +35,7 @@ class TargetTenantExecutorSecurityTest {
         CurrentUser platformAdmin = new CurrentUser()
                 .setTenantId(0L)
                 .setRolesMap(Map.of(1L,
-                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)));
+                        new CurrentUser.GrantedRoles("平台管理员", AccessConstants.ADMIN_ROLE_NAME)));
 
         UserContext.runWith(platformAdmin, () -> assertThrows(SecurityException.class,
                 () -> executor.execute(0L, () -> "denied")));
@@ -43,7 +43,7 @@ class TargetTenantExecutorSecurityTest {
 
     private EvaConfig platformSchemaConfig() {
         EvaConfig config = new EvaConfig();
-        config.setMode(CommonConstant.MODE_PLATFORM);
+        config.setMode(AccessConstants.MODE_PLATFORM);
         TenantProperties tenant = new TenantProperties();
         tenant.setEnable(true);
         tenant.setMode(TenantProperties.MODE_SCHEMA);

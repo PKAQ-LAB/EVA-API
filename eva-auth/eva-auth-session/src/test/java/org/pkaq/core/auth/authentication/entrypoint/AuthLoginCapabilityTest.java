@@ -10,7 +10,7 @@ import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
 class AuthLoginCapabilityTest {
     @Test
     void serializesCurrentEnable() throws Exception {
-        EvaConfig config = new EvaConfig();
+        AuthConfig config = new AuthConfig();
         var store = mock(IAuthSessionStore.class);
         ITenantIdentityResolver resolver = mock(ITenantIdentityResolver.class);
         when(resolver.resolveId(0L)).thenReturn(new TenantLoginIdentity(0L, 0L));

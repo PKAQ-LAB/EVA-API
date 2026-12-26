@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = 'org.pkaq'
-    version = '1.2.1.2'
+    version = '1.2.1.3'
 }
 
 subprojects {
@@ -94,7 +94,7 @@ subprojects {
      }
 
     // 按运行时解析结果检查传递依赖，防止精简宿主重新带入整套平台。
-    def nonWeb = ['eva-core', 'eva-data-mybatis', 'eva-cache', 'eva-log', 'eva-log-mybatis', 'eva-account']
+    def nonWeb = ['eva-core', 'eva-access', 'eva-data-mybatis', 'eva-cache', 'eva-log', 'eva-log-mybatis', 'eva-account']
     def forbidden = [] as Set
     if (name in nonWeb) {
         forbidden.addAll(['spring-web', 'spring-webmvc', 'jakarta.servlet-api', 'eva-web', 'eva-sys'])
@@ -104,6 +104,14 @@ subprojects {
     }
     if (name in ['eva-auth-core', 'eva-auth-session', 'eva-auth-jwt']) {
         forbidden.add('eva-sys')
+    }
+    // 共享身份不依赖认证实现或存储，纯基础工具也不引入身份模型。
+    if (name == 'eva-core') {
+        forbidden.add('eva-access')
+    }
+    if (name in ['eva-core', 'eva-access']) {
+        forbidden.addAll(['eva-account', 'eva-data-mybatis', 'eva-log', 'eva-log-mybatis', 'eva-cache',
+                          'eva-license', 'spring-security-core', 'spring-security-web'])
     }
     if (name == 'eva-data-mybatis') {
         forbidden.addAll(['eva-account', 'eva-log-mybatis'])
@@ -116,7 +124,7 @@ subprojects {
         def runtime = configurations.runtimeClasspath
         def publicApi = configurations.api
         def requiredApi = [
-                'eva-data-mybatis': ['eva-core', 'mybatis-plus-spring-boot4-starter', 'mybatis-plus-jsqlparser'],
+                'eva-data-mybatis': ['eva-core', 'eva-access', 'mybatis-plus-spring-boot4-starter', 'mybatis-plus-jsqlparser'],
                 'eva-web-mybatis' : ['eva-web', 'eva-data-mybatis', 'eva-log']
         ].get(name, [])
         tasks.register('verifyModuleBoundary') {

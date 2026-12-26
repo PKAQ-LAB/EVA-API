@@ -2,7 +2,7 @@ package org.pkaq.core.auth.openapi.security;
 
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.auth.AuthCodes;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -22,13 +22,13 @@ import java.time.Instant;
 public class SignatureValidator {
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     /**
      * 限制签名工具实例化。
      * 签名生成与校验不保存单次请求状态。
      */
-    public SignatureValidator(EvaConfig evaConfig) {
+    public SignatureValidator(AuthConfig evaConfig) {
         this.evaConfig = evaConfig;
     }
 

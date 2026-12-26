@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.mybatis.tenant.TargetTenantExecutor;
 import org.pkaq.core.properties.EvaConfig;
@@ -52,7 +52,7 @@ class PlatformTenantInspectServiceTest {
     @BeforeEach
     void setUp() {
         this.evaConfig = new EvaConfig();
-        this.evaConfig.setMode(CommonConstant.MODE_PLATFORM);
+        this.evaConfig.setMode(AccessConstants.MODE_PLATFORM);
         this.service = new PlatformTenantInspectService(this.evaConfig, this.tenantMapper,
                 this.organizationMapper, this.organizationConvert, this.roleMapper,
                 this.roleConvert, this.targetTenantExecutor);
@@ -84,7 +84,7 @@ class PlatformTenantInspectServiceTest {
 
     @Test
     void rejectsInspectorOutsidePlatformMode() {
-        this.evaConfig.setMode(CommonConstant.MODE_STANDALONE);
+        this.evaConfig.setMode(AccessConstants.MODE_STANDALONE);
 
         UserContext.runWith(platformInspector(), () -> assertThrows(SecurityException.class,
                 () -> this.service.listTenantOptions()));
@@ -94,7 +94,7 @@ class PlatformTenantInspectServiceTest {
         return new CurrentUser()
                 .setTenantId(0L)
                 .setRolesMap(Map.of(1L,
-                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
+                        new CurrentUser.GrantedRoles("平台管理员", AccessConstants.ADMIN_ROLE_NAME)))
                 .setCapabilities(Set.of(PlatformCapabilities.TENANT_INSPECT));
     }
 }

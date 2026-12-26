@@ -40,6 +40,7 @@ dependencies {
                        project(":eva-components:eva-log"),
                        project(":eva-components:eva-log-mybatis"),
                        project(":eva-modules:eva-account"),
+                       project(":eva-components:eva-file"),
                        libs.flyway.core
 
     testImplementation(libs.embedded.postgres) {

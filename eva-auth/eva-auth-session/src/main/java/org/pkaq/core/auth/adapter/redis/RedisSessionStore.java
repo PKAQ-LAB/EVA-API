@@ -4,7 +4,7 @@ import org.pkaq.core.auth.session.SessionDecision;
 import org.pkaq.core.auth.session.SessionKey;
 import org.pkaq.core.auth.session.SessionRecord;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.data.redis.core.RedisOperations;
@@ -47,13 +47,13 @@ public class RedisSessionStore implements IAuthSessionStore {
     private final RedisSessionRepository sessions;
 
     // EVA 应用配置
-    private final EvaConfig config;
+    private final AuthConfig config;
 
     /**
      * 初始化会话存储。
      * 复用 Redis 连接并配置会话键值序列化和过期策略。
      */
-    public RedisSessionStore(StringRedisTemplate redis, EvaConfig config) {
+    public RedisSessionStore(StringRedisTemplate redis, AuthConfig config) {
         this.config = config;
         strings = redis;
         data.setConnectionFactory(redis.getRequiredConnectionFactory());

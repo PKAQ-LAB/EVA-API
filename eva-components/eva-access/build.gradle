@@ -1,0 +1,7 @@
+apply from: rootProject.file('publish.gradle')
+
+description = 'EVA 执行身份、租户上下文与访问策略'
+
+dependencies {
+    api project(':eva-core')
+}

@@ -9,7 +9,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.idempotency.IIdempotencyStore;
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.SecureUtils;
@@ -36,7 +36,7 @@ public class NoRepeatSubmitAdvice {
     private final IIdempotencyStore idempotencyStore;
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final EvaWebProperties webProperties;
 
     /**
      * 拦截重复业务提交。
@@ -57,7 +57,7 @@ public class NoRepeatSubmitAdvice {
             key = SecureUtils.md5(key);
 
             // 存储原子占用失败表示同一窗口内已经存在相同请求。
-            if (!idempotencyStore.acquire(key, evaConfig.getNorepeatTtl())) {
+            if (!idempotencyStore.acquire(key, webProperties.getNorepeatTtl())) {
                 throw new BizException(CommonCodes.REQUEST_TOO_MORE);
             }
             return pjp.proceed();

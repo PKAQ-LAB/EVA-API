@@ -7,7 +7,7 @@ import org.pkaq.core.auth.authentication.filter.UserSessionFilter;
 import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.spi.ILoginAudit;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.Mockito.mock;
@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LogoutIntegrationTest {
     @Test
     void rejectsAnonymousLogoutWithoutChangingCookies() throws Exception {
-        var config = new EvaConfig();
+        var config = new AuthConfig();
         var transport = new SessionTransport(config);
         var sessions = mock(IAuthSessionStore.class);
         var audit = mock(ILoginAudit.class);

@@ -12,7 +12,7 @@ import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
  */
 class SessionCtrlTest {
     // 当前设备的会话配置
-    private final EvaConfig config = new EvaConfig();
+    private final AuthConfig config = new AuthConfig();
 
     // 模拟设备会话存储
     private final IAuthSessionStore store = mock(IAuthSessionStore.class);

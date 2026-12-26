@@ -8,7 +8,7 @@ import org.pkaq.core.auth.authentication.domain.AccountDetails;
 import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.constant.PlatformCapabilities;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.auth.session.SessionRecord;
@@ -16,7 +16,7 @@ import org.pkaq.core.auth.session.SessionTransport;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.auth.authentication.vo.LoginSuccessVo;
 import org.pkaq.core.auth.authentication.vo.LoginUserInfoVo;
 import org.pkaq.web.core.utils.ResponseUtil;
@@ -37,7 +37,7 @@ import java.util.Set;
 public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // 登录审计日志服务
     private final ILoginAudit loginLogService;
@@ -126,7 +126,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         boolean platformAdministrator = evaConfig.isPlatformMode()
                 && user.getTenantId() != null
                 && user.getTenantId() == 0L
-                && extractAuthorities(user).contains(CommonConstant.ADMIN_ROLE_NAME);
+                && extractAuthorities(user).contains(AccessConstants.ADMIN_ROLE_NAME);
         return platformAdministrator ? Set.of(PlatformCapabilities.TENANT_INSPECT) : Set.of();
     }
 

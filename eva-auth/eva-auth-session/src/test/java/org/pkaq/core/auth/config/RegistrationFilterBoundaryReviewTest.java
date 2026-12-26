@@ -11,7 +11,7 @@ import org.pkaq.core.auth.spi.IAccountRegistration;
 import org.pkaq.core.auth.spi.IPermissionSnapshotQuery;
 import org.pkaq.core.auth.spi.IResourcePermissionQuery;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -40,7 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @date 2026-10-08
  */
 class RegistrationFilterBoundaryReviewTest {
-    private static EvaConfig reviewConfig;
+    private static AuthConfig reviewConfig;
     private static IAccountRegistration registration;
 
     /** 注册关闭或运行模式不符合条件时，匿名全开放配置仍不得创建账号。 */
@@ -97,7 +97,7 @@ class RegistrationFilterBoundaryReviewTest {
     }
 
     private void prepareConfig() {
-        reviewConfig = new EvaConfig();
+        reviewConfig = new AuthConfig();
         reviewConfig.setMode("standalone");
         reviewConfig.getTenant().setEnable(false);
         reviewConfig.getAuth().getRegistration().setEnabled(true);
@@ -122,7 +122,7 @@ class RegistrationFilterBoundaryReviewTest {
     static class ReviewBeans extends WebSecurityCapabilitiesTest.TestBeans {
         @Bean
         @Override
-        EvaConfig evaConfig() {
+        AuthConfig evaConfig() {
             return reviewConfig;
         }
 

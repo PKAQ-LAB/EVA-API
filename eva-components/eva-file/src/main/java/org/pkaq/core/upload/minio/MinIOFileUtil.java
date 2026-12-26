@@ -55,36 +55,6 @@ public class MinIOFileUtil implements FileProvider {
         }
 
         return "";
-
-        // 上传文件名
-//        String fileName = file.getOriginalFilename();
-//        // 后缀名
-//        String suffixName = "";
-//        // 存储后返回的信息
-//        String newFileName = "";
-//
-//        if (StrUtils.isNotEmpty(fileName)) {
-//            suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
-//            //非图片文件+:原名
-//            newFileName = snowflake.nextIdStr() + ":" + fileName;
-//        } else {
-//            log.error(BizCodeEnum.FILEIO_ERROR.getMsg());
-//            throw new BizException(BizCodeEnum.FILENAME_ERROR);
-//        }
-//        // 判断上传文件是否符合格式
-//        if (evaConfig.getUpload().getAllowSuffixName().toLowerCase().contains(suffixName)) {
-//            //上传
-//            try {
-//                newFileName = uploadObject(file.getInputStream(), TEMP, newFileName, true, file.getContentType());
-//            } catch (IOException e) {
-//                log.error(e.getMessage());
-//                throw new BizException(BizCodeEnum.FILEIO_ERROR);
-//            }
-//        } else {
-//            log.error(BizCodeEnum.FILETYPE_NOT_SUPPORTED.getMsg());
-//            throw new BizException(BizCodeEnum.FILETYPE_NOT_SUPPORTED);
-//        }
-//        return newFileName;
     }
 
 

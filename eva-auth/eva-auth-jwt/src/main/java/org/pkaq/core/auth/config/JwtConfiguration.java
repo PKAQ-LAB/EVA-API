@@ -1,6 +1,6 @@
 package org.pkaq.core.auth.config;
 
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.Jwt;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -20,7 +20,7 @@ public class JwtConfiguration {
      * 核对认证模块选择与签名配置，及早暴露不一致设置。
      */
     @Bean
-    SmartInitializingSingleton jwtConfigurationValidation(EvaConfig config, JwtAccessProperties access, Jwt jwt) {
+    SmartInitializingSingleton jwtConfigurationValidation(AuthConfig config, JwtAccessProperties access, Jwt jwt) {
         return () -> {
             // 未激活令牌认证时校验是否存在可用的其他认证方式
             if (!access.active(config.getAuth())) {

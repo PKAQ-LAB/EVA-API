@@ -2,7 +2,7 @@ package org.pkaq.web.core.client;
 
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.properties.ClientInfoProperties;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.util.List;
@@ -22,12 +22,12 @@ class ClientInfoResolverTest {
      */
     @Test
     void shouldIgnoreForwardedIpFromUntrustedRemoteAddress() {
-        EvaConfig evaConfig = new EvaConfig();
+        EvaWebProperties webProperties = new EvaWebProperties();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("203.0.113.10");
         request.addHeader("X-Forwarded-For", "198.51.100.20");
 
-        ClientInfo clientInfo = new ClientInfoResolver(evaConfig).resolve(request);
+        ClientInfo clientInfo = new ClientInfoResolver(webProperties).resolve(request);
 
         assertEquals("203.0.113.10", clientInfo.ip());
     }
@@ -37,15 +37,15 @@ class ClientInfoResolverTest {
      */
     @Test
     void shouldResolveClientIpThroughTrustedProxyChain() {
-        EvaConfig evaConfig = new EvaConfig();
+        EvaWebProperties webProperties = new EvaWebProperties();
         ClientInfoProperties properties = new ClientInfoProperties();
         properties.setTrustedProxies(List.of("10.0.0.0/8", "192.168.0.0/16"));
-        evaConfig.setClientInfo(properties);
+        webProperties.setClientInfo(properties);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("10.0.0.2");
         request.addHeader("X-Forwarded-For", "198.51.100.20, 192.168.1.3");
 
-        ClientInfo clientInfo = new ClientInfoResolver(evaConfig).resolve(request);
+        ClientInfo clientInfo = new ClientInfoResolver(webProperties).resolve(request);
 
         assertEquals("198.51.100.20", clientInfo.ip());
     }
@@ -55,14 +55,14 @@ class ClientInfoResolverTest {
      */
     @Test
     void shouldParseCommonBrowserUserAgent() {
-        EvaConfig evaConfig = new EvaConfig();
+        EvaWebProperties webProperties = new EvaWebProperties();
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("127.0.0.1");
         request.addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 + "AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0");
 
-        ClientInfo first = new ClientInfoResolver(evaConfig).resolve(request);
-        ClientInfo second = new ClientInfoResolver(evaConfig).resolve(request);
+        ClientInfo first = new ClientInfoResolver(webProperties).resolve(request);
+        ClientInfo second = new ClientInfoResolver(webProperties).resolve(request);
 
         assertEquals("DESKTOP", first.deviceType());
         assertEquals("Windows", first.osName());

@@ -30,7 +30,7 @@ import org.pkaq.core.mybatis.account.mapper.AccountMapper;
 import org.pkaq.core.mybatis.account.service.AccountCreationService;
 import org.pkaq.core.mybatis.enums.UniversalEnumTypeHandler;
 import org.pkaq.core.properties.Auth;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.util.json.JsonUtil;
 import org.pkaq.config.MybatisPlusDataPermissionHandler;
 import org.pkaq.core.context.CurrentUser;
@@ -71,9 +71,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class RegistrationAccountPostgresTest {
     private static final String RAW_PASSWORD = "TestPassword123!";
 
-    protected abstract AccountRegistrationService registrationService(EvaConfig config, IAccountRegistration accounts);
+    protected abstract AccountRegistrationService registrationService(AuthConfig config, IAccountRegistration accounts);
 
-    protected abstract LoginAuthenticationProvider loginProvider(IAccountQuery accounts, EvaConfig config,
+    protected abstract LoginAuthenticationProvider loginProvider(IAccountQuery accounts, AuthConfig config,
             AuthPermissionContextService permissions, BCryptPasswordEncoder encoder, ITenantAuthRouter router);
 
     protected abstract void assertUnassignedPrincipal(Object principal);
@@ -84,7 +84,7 @@ public abstract class RegistrationAccountPostgresTest {
         try (EmbeddedPostgres postgres = EmbeddedPostgres.start()) {
             JdbcTemplate database = createDatabase(postgres);
             SqlSessionTemplate sessions = sessions(postgres);
-            EvaConfig config = registrationConfig();
+            AuthConfig config = registrationConfig();
             AccountRegistrationService service = registrationService(config,
                     new MybatisAccountRegistration(new AccountCreationService(sessions.getMapper(AccountMapper.class))));
             var mvc = MockMvcBuilders.standaloneSetup(new RegistrationCtrl(service)).build();
@@ -191,8 +191,8 @@ public abstract class RegistrationAccountPostgresTest {
         }
     }
 
-    private EvaConfig registrationConfig() {
-        EvaConfig config = new EvaConfig();
+    private AuthConfig registrationConfig() {
+        AuthConfig config = new AuthConfig();
         config.setMode("standalone");
         config.getAuth().setRegistration(new Auth.Registration());
         config.getAuth().getRegistration().setEnabled(true);

@@ -1,7 +1,7 @@
 package org.pkaq.core.auth.config;
 
 import lombok.RequiredArgsConstructor;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +14,7 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class SessionConfigurationValidator implements SmartInitializingSingleton {
     // EVA 应用配置
-    private final EvaConfig config;
+    private final AuthConfig config;
 
     /**
      * 核验会话认证配置。

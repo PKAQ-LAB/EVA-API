@@ -15,7 +15,7 @@ import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.auth.util.JwtCookies;
 import org.pkaq.core.auth.authentication.vo.LoginUserInfoVo;
 import org.pkaq.core.mvc.vo.AuthBootstrapResponse;
@@ -41,7 +41,7 @@ public class TokenCtrl {
     private final JwtUtil jwtUtil;
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // JWT 设备凭据缓存工具
     private final CacheTokenUtil cacheTokenUtil;

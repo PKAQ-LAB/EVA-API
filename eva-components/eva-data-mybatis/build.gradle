@@ -4,6 +4,7 @@ description = 'EVA MyBatis 数据访问'
 
 dependencies {
     api project(':eva-core')
+    api project(':eva-components:eva-access')
     api libs.mybatis.plus.starter, libs.mybatis.plus.jsqlparser
     compileOnly libs.swagger.annotations
     runtimeOnly libs.p6spy

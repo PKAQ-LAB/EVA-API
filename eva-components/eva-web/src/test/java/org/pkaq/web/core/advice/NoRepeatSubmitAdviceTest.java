@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.pkaq.core.codes.CommonCodes;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.idempotency.IIdempotencyStore;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
 import org.pkaq.core.util.SecureUtils;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
  */
 class NoRepeatSubmitAdviceTest {
     private final IIdempotencyStore store = mock(IIdempotencyStore.class);
-    private final EvaConfig config = new EvaConfig();
+    private final EvaWebProperties config = new EvaWebProperties();
     private final ProceedingJoinPoint joinPoint = mock(ProceedingJoinPoint.class);
     private final NoRepeatSubmitAdvice advice = new NoRepeatSubmitAdvice(store, config);
 

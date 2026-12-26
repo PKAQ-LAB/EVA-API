@@ -1,10 +1,10 @@
 package org.pkaq.core.auth.util;
 
+import org.pkaq.core.properties.EvaWebProperties;
 import org.pkaq.core.properties.Jwt;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.spi.IAuthSessionStore;
 import org.pkaq.core.jwt.JwtUtil;
-import org.pkaq.core.properties.EvaConfig;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.pkaq.web.core.client.ClientInfoResolver;
 
@@ -33,12 +33,11 @@ class CacheTokenUtilTest {
     @Test
     void shouldUseTenantAndUserCompositeScope() {
         IAuthSessionStore sessionStore = mock(IAuthSessionStore.class);
-        EvaConfig evaConfig = new EvaConfig();
         Jwt jwt = new Jwt();
         Object value = new Object();
         when(sessionStore.get(7L, 11L, "web-1")).thenReturn(value);
         CacheTokenUtil util = new CacheTokenUtil(mock(JwtUtil.class), sessionStore,
-                new ClientInfoResolver(evaConfig), jwt, 60L);
+                new ClientInfoResolver(new EvaWebProperties()), jwt, 60L);
 
         util.saveToken(7L, 11L, "web-1", value);
         assertSame(value, util.getToken(7L, 11L, "web-1"));
@@ -58,10 +57,9 @@ class CacheTokenUtilTest {
         IAuthSessionStore sessionStore = mock(IAuthSessionStore.class);
         Map<String, Object> expected = Map.of("7:11:web-1", Map.of("device", "web"));
         when(sessionStore.list(7L)).thenReturn(expected);
-        EvaConfig evaConfig = new EvaConfig();
         Jwt jwt = new Jwt();
         CacheTokenUtil util = new CacheTokenUtil(mock(JwtUtil.class), sessionStore,
-                new ClientInfoResolver(evaConfig), jwt, 60L);
+                new ClientInfoResolver(new EvaWebProperties()), jwt, 60L);
 
         Map<?, ?> result = util.getTokens(7L);
 
@@ -75,12 +73,11 @@ class CacheTokenUtilTest {
     @Test
     void shouldStoreHashesAndMatchTokensWithinExactSession() {
         IAuthSessionStore sessionStore = mock(IAuthSessionStore.class);
-        EvaConfig evaConfig = new EvaConfig();
         Jwt jwt = new Jwt();
         jwt.setSecert("01234567890123456789012345678901");
         JwtUtil jwtUtil = new JwtUtil(jwt);
         CacheTokenUtil util = new CacheTokenUtil(jwtUtil, sessionStore,
-                new ClientInfoResolver(evaConfig), jwt, 60L);
+                new ClientInfoResolver(new EvaWebProperties()), jwt, 60L);
         String accessToken = jwtUtil.build(60_000L, 11L, "admin", java.util.List.of(), 0L,
                 7L, 1L, "web-1");
         String refreshToken = jwtUtil.buildRefreshToken(60_000L, 11L, "admin", java.util.List.of(), 0L,

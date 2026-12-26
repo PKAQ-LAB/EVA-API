@@ -18,7 +18,7 @@ import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
 import org.pkaq.core.auth.spi.model.AccountSnapshot;
 import org.pkaq.core.auth.tenant.TenantLoginIdentity;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.web.core.client.ClientInfoResolver;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
@@ -46,7 +46,7 @@ class SessionHttpRedisTest {
         var factory = new LettuceConnectionFactory("127.0.0.1", port);
         factory.afterPropertiesSet();
         try {
-            var config = new EvaConfig();
+            var config = new AuthConfig();
             config.getAuth().getSession().setRotationInterval(Duration.ofMillis(1));
             config.getAuth().getSession().setIdleTimeout(Duration.ofSeconds(15));
             config.getAuth().getSession().setAbsoluteTimeout(Duration.ofSeconds(30));

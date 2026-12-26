@@ -2,6 +2,7 @@ package org.pkaq.web.core.utils;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.pkaq.core.constant.WebConstants;
 import org.pkaq.core.constant.CommonConstant;
 import org.pkaq.core.util.StrUtils;
 
@@ -20,7 +21,7 @@ public class RequestUtil {
      * @return
      */
     public static String getDeivce(HttpServletRequest request) {
-        String device = request.getHeader(CommonConstant.DEVICE);
+        String device = request.getHeader(WebConstants.DEVICE);
 
         return StrUtils.isBlank(device) ? CommonConstant.UNKNOWN : device;
     }
@@ -33,7 +34,7 @@ public class RequestUtil {
      * @return
      */
     public static String getVersion(HttpServletRequest request) {
-        String version = request.getHeader(CommonConstant.VERSION);
+        String version = request.getHeader(WebConstants.VERSION);
 
         return StrUtils.isBlank(version) ? CommonConstant.UNKNOWN : version;
     }
@@ -58,7 +59,7 @@ public class RequestUtil {
      * @return
      */
     public static long getModuleId(HttpServletRequest request) {
-        String moduleId = request.getHeader(CommonConstant.MODULE_ID);
+        String moduleId = request.getHeader(WebConstants.MODULE_ID);
         return StrUtils.isBlank(moduleId) ? 0 : Long.parseLong(moduleId);
     }
 
@@ -70,7 +71,7 @@ public class RequestUtil {
      * @return
      */
     public static String getModuleCode(HttpServletRequest request) {
-        String mcdoe = request.getHeader(CommonConstant.MODULE_CODE);
+        String mcdoe = request.getHeader(WebConstants.MODULE_CODE);
         return StrUtils.isBlank(mcdoe) ? "" : mcdoe;
     }
 }

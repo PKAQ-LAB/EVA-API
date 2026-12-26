@@ -13,6 +13,6 @@ dependencies {
     implementation project(':eva-components:eva-data-mybatis')
 
     // 独立使用认证时也能装配默认账号创建和日志存储，无需引入系统管理。
-    runtimeOnly project(':eva-modules:eva-account')
+    implementation project(':eva-modules:eva-account')
     runtimeOnly project(':eva-components:eva-log-mybatis')
 }

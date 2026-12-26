@@ -2,7 +2,7 @@ package org.pkaq.web.core.filter;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.WebConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -45,14 +45,14 @@ class RequestFilterEnabledIntegrationTest {
     @Test
     void rejectsWrongGatewayHeader() throws Exception {
         mockMvc.perform(get("/auth/fetchDicts")
-                        .header(CommonConstant.X_GATEWAY_HEADER, "wrong"))
+                        .header(WebConstants.X_GATEWAY_HEADER, "wrong"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void allowsCorrectGatewayHeader() throws Exception {
         mockMvc.perform(get("/auth/fetchDicts")
-                        .header(CommonConstant.X_GATEWAY_HEADER, CommonConstant.X_GATEWAY_VALUE))
+                        .header(WebConstants.X_GATEWAY_HEADER, WebConstants.X_GATEWAY_VALUE))
                 .andExpect(status().isOk());
     }
 

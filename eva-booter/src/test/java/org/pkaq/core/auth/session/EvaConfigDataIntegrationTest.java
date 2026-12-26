@@ -1,7 +1,8 @@
 package org.pkaq.core.auth.session;
 
+import org.pkaq.core.upload.UploadProperties;
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.EvaPropertiesConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -17,7 +18,7 @@ class EvaConfigDataIntegrationTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withUserConfiguration(EvaPropertiesConfiguration.class)
+            .withUserConfiguration(EvaPropertiesConfiguration.class, UploadProperties.class)
             .withPropertyValues("spring.config.import=classpath:config/eva/eva.yaml");
 
     /**
@@ -29,12 +30,12 @@ class EvaConfigDataIntegrationTest {
                         "spring.profiles.active=dev",
                         "EVA_MINIO_URL=http://test-minio")
                 .run(context -> {
-                    EvaConfig config = context.getBean(EvaConfig.class);
+                    AuthConfig config = context.getBean(AuthConfig.class);
 
                     assertThat(config.isStandaloneMode()).isTrue();
                     assertThat(config.getAuth().getSession().getRotationInterval()).isEqualTo(java.time.Duration.ofMinutes(10));
-                    assertThat(config.getUpload().getType()).isEqualTo("ng");
-                    assertThat(config.getUpload().getMinIo().getUrl()).isEqualTo("http://test-minio");
+                    assertThat(context.getBean(UploadProperties.class).getType()).isEqualTo("ng");
+                    assertThat(context.getBean(UploadProperties.class).getMinIo().getUrl()).isEqualTo("http://test-minio");
                     assertThat(config.getCookie().isSecure()).isFalse();
                     assertThat(config.getAuth().isOpenApiEnabled()).isTrue();
                     assertThat(config.getAuth().matchOpenApiPath("/apr/example")).isTrue();
@@ -50,12 +51,12 @@ class EvaConfigDataIntegrationTest {
         contextRunner.withPropertyValues(
                         "spring.profiles.active=prod")
                 .run(context -> {
-                    EvaConfig config = context.getBean(EvaConfig.class);
+                    AuthConfig config = context.getBean(AuthConfig.class);
 
                     assertThat(config.getAuth().getSession().getIdleTimeout()).isEqualTo(java.time.Duration.ofDays(7));
                     assertThat(config.getCookie().isSecure()).isTrue();
                     assertThat(config.getAuth().getSession().getAbsoluteTimeout()).isEqualTo(java.time.Duration.ofDays(30));
-                    assertThat(config.getUpload().getStoragePath()).isEqualTo("E://evapic/storage");
+                    assertThat(context.getBean(UploadProperties.class).getStoragePath()).isEqualTo("E://evapic/storage");
                 });
     }
 }

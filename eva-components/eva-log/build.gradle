@@ -4,6 +4,7 @@ description = '日志事件与记录接口'
 
 dependencies {
     implementation project(':eva-core')
+    implementation project(':eva-components:eva-access')
     implementation libs.spring.tx
     implementation libs.swagger.annotations
 }

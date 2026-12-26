@@ -3,7 +3,7 @@ package org.pkaq.core.auth.authentication.provider;
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.auth.tenant.TenantLoginIdentity;
 import org.pkaq.core.auth.spi.ITenantIdentityResolver;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.properties.TenantProperties;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -28,7 +28,7 @@ class LoginRequestFilterTest {
 
     @Test
     void shouldKeepStandaloneAccountPasswordRequestCompatible() {
-        EvaConfig config = config(false);
+        AuthConfig config = config(false);
         ITenantIdentityResolver resolver = mock(ITenantIdentityResolver.class);
         AuthenticationManager manager = authentication -> authentication;
         LoginRequestFilter filter = filter(config, resolver, manager);
@@ -42,7 +42,7 @@ class LoginRequestFilterTest {
 
     @Test
     void shouldRequireTrustedTenantCodeInSchemaMode() {
-        EvaConfig config = config(true);
+        AuthConfig config = config(true);
         ITenantIdentityResolver resolver = mock(ITenantIdentityResolver.class);
         when(resolver.resolveCode(null)).thenThrow(new IllegalArgumentException("tenantCode required"));
         LoginRequestFilter filter = filter(config, resolver, authentication -> authentication);
@@ -78,7 +78,7 @@ class LoginRequestFilterTest {
         assertEquals(42L, token.getTenantId());
     }
 
-    private LoginRequestFilter filter(EvaConfig config, ITenantIdentityResolver resolver,
+    private LoginRequestFilter filter(AuthConfig config, ITenantIdentityResolver resolver,
                                                             AuthenticationManager manager) {
         return new LoginRequestFilter("/auth/login", manager,
                 mock(AuthenticationSuccessHandler.class), mock(AuthenticationFailureHandler.class), config, resolver);
@@ -91,8 +91,8 @@ class LoginRequestFilterTest {
         return request;
     }
 
-    private EvaConfig config(boolean schemaMode) {
-        EvaConfig config = new EvaConfig();
+    private AuthConfig config(boolean schemaMode) {
+        AuthConfig config = new AuthConfig();
         TenantProperties tenant = new TenantProperties();
         tenant.setEnable(schemaMode);
         tenant.setMode(schemaMode ? TenantProperties.MODE_SCHEMA : TenantProperties.MODE_STANDALONE);

@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.pkaq.core.auth.util.CacheTokenUtil;
 import org.pkaq.core.auth.spi.ILoginAudit;
 import org.pkaq.core.mvc.vo.Response;
-import org.pkaq.core.properties.EvaConfig;
+import org.pkaq.core.properties.AuthConfig;
 import org.pkaq.core.jwt.JwtUtil;
 import org.pkaq.core.auth.util.JwtCookies;
 import org.pkaq.core.auth.AuthCodes;
@@ -28,7 +28,7 @@ import java.io.IOException;
 public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
 
     // EVA 应用配置
-    private final EvaConfig evaConfig;
+    private final AuthConfig evaConfig;
 
     // 设备令牌缓存与撤销工具
     private final CacheTokenUtil tokenUtil;

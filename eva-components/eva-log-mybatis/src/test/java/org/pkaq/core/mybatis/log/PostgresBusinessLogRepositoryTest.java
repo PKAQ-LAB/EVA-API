@@ -1,7 +1,7 @@
 package org.pkaq.core.mybatis.log;
 
 import org.junit.jupiter.api.Test;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.log.base.BizLogEntity;
 import org.pkaq.core.log.bo.LogQueryBo;
 import org.pkaq.core.mybatis.log.mapper.BusinessLogMapper;
@@ -54,7 +54,7 @@ class PostgresBusinessLogRepositoryTest {
 
     @Test
     void keepsTrustedTenantForDetailCountAndBothArchiveModes() {
-        config.setMode(CommonConstant.MODE_SAAS);
+        config.setMode(AccessConstants.MODE_SAAS);
         for (boolean archived : List.of(true, false)) {
             reset(mapper);
             LogQueryBo query = new LogQueryBo();
@@ -79,13 +79,13 @@ class PostgresBusinessLogRepositoryTest {
      */
     @Test
     void keepsStandaloneAndExistingPlatformTargetRulesWithMixedAllScope() {
-        config.setMode(CommonConstant.MODE_STANDALONE);
+        config.setMode(AccessConstants.MODE_STANDALONE);
         UserContext.runWith(user(), () -> repository.get("1"));
         verify(mapper).selectLogById(1L, 0L);
         reset(mapper);
-        config.setMode(CommonConstant.MODE_PLATFORM);
+        config.setMode(AccessConstants.MODE_PLATFORM);
         CurrentUser admin = user().setApplicationMode(config.getMode()).setTenantId(0L).setRolesMap(java.util.Map.of(1L,
-                        new CurrentUser.GrantedRoles("平台管理员", CommonConstant.ADMIN_ROLE_NAME)))
+                        new CurrentUser.GrantedRoles("平台管理员", AccessConstants.ADMIN_ROLE_NAME)))
                 .setDataScopes(Arrays.asList(null, new CurrentUser.DataScope("0007", List.of()),
                         new CurrentUser.DataScope("0000", List.of())));
         CurrentUser tenant = user().setApplicationMode(config.getMode()).setRolesMap(admin.getRolesMap())

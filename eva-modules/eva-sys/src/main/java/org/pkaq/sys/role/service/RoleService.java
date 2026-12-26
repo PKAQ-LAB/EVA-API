@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.AccessConstants;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.event.ModuleResourceChangedEvent;
 import org.pkaq.core.event.ModuleResourceChangedEvent.ChangeReason;
@@ -315,8 +315,8 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         String code = idCodeBo.getCode().trim();
 
         // 判重前先补齐角色编码的标准前缀
-        if (!code.toUpperCase().startsWith(CommonConstant.AUTH_PREFIX)) {
-            code = CommonConstant.AUTH_PREFIX + code;
+        if (!code.toUpperCase().startsWith(AccessConstants.AUTH_PREFIX)) {
+            code = AccessConstants.AUTH_PREFIX + code;
         }
         code = code.toUpperCase();
 

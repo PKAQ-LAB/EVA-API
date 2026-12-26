@@ -2,13 +2,18 @@ package org.pkaq.core.upload.util;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.pkaq.core.constant.CommonConstant;
+import org.pkaq.core.constant.UploadConstants;
 import org.pkaq.core.exception.BizException;
-import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.upload.UploadCodes;
+import org.pkaq.core.upload.UploadProperties;
 import org.pkaq.core.upload.condition.DefaultNgCondition;
 import org.pkaq.core.upload.provider.FileProvider;
-import org.pkaq.core.util.*;
+import org.pkaq.core.util.CollUtils;
+import org.pkaq.core.util.DateUtils;
+import org.pkaq.core.util.FileUtils;
+import org.pkaq.core.util.ImageUtils;
+import org.pkaq.core.util.Snowflake;
+import org.pkaq.core.util.StrUtils;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Conditional;
@@ -41,8 +46,8 @@ public class NgFileUtil implements FileProvider {
     // 应用缓存管理器
     private final CacheManager cacheManager;
 
-    // EVA 应用配置
-    private final EvaConfig evaConfig;
+    // 文件上传与存储配置
+    private final UploadProperties upload;
 
 
     /**
@@ -70,8 +75,8 @@ public class NgFileUtil implements FileProvider {
             throw new BizException(UploadCodes.FILENAME_ERROR);
         }
         // 判断上传文件是否符合格式
-        if (evaConfig.getUpload().getAllowSuffixName().toLowerCase().contains(suffixName)) {
-            String destPath = evaConfig.getUpload().getTempPath();
+        if (upload.getAllowSuffixName().toLowerCase().contains(suffixName)) {
+            String destPath = upload.getTempPath();
 
             // 统一目录末尾的分隔符，避免路径拼接错误
             if (StrUtils.isNotBlank(destPath) && !destPath.endsWith("/")) {
@@ -113,7 +118,7 @@ public class NgFileUtil implements FileProvider {
      */
     @Override
     public List<String> storage(String... filenames) throws IOException {
-        String tempPath = evaConfig.getUpload().getTempPath();
+        String tempPath = upload.getTempPath();
 
         // 逐个把临时文件转入目标位置
         for (String filename : filenames) {
@@ -123,7 +128,7 @@ public class NgFileUtil implements FileProvider {
             if (!sourceFile.exists()) {
                 continue;
             }
-            File distFile = new File(evaConfig.getUpload().getStoragePath(), filename);
+            File distFile = new File(upload.getStoragePath(), filename);
             FileUtils.move(sourceFile, distFile, true);
             distFile.setReadable(true, false);
         }
@@ -139,7 +144,7 @@ public class NgFileUtil implements FileProvider {
      */
     @Override
     public void storageWithThumbnail(float scale, String... filenames) throws IOException {
-        String tempPath = evaConfig.getUpload().getTempPath();
+        String tempPath = upload.getTempPath();
 
         // 对每个原文件分别处理正式存储与缩略图
         for (String filename : filenames) {
@@ -147,9 +152,9 @@ public class NgFileUtil implements FileProvider {
 
             // 原图不存在时不尝试生成缩略图
             if (!sourceFile.exists()) continue;
-            File distFile = new File(evaConfig.getUpload().getStoragePath(), filename);
+            File distFile = new File(upload.getStoragePath(), filename);
 
-            File distFileThumbnail = new File(evaConfig.getUpload().getStoragePath(), THUMBNAIL_NAME + filename);
+            File distFileThumbnail = new File(upload.getStoragePath(), THUMBNAIL_NAME + filename);
             this.thumbnail(sourceFile, distFileThumbnail, scale);
             FileUtils.move(sourceFile, distFile, true);
             distFile.setReadable(true, false);
@@ -192,7 +197,7 @@ public class NgFileUtil implements FileProvider {
      */
     @Override
     public void delFromStorage(String fileName) {
-        String sotragePath = evaConfig.getUpload().getStoragePath();
+        String sotragePath = upload.getStoragePath();
         File sourceFile = new File(sotragePath, fileName);
         File sourceThumbnailFile = new File(sotragePath, THUMBNAIL_NAME + fileName);
 
@@ -213,14 +218,14 @@ public class NgFileUtil implements FileProvider {
     @Override
     public void tempClean() {
         // 上传目录配置缺失时不启动文件清理
-        if (null == evaConfig.getUpload() || null == evaConfig.getUpload().getTempPath()) {
+        if (null == upload.getTempPath()) {
             return;
         }
-        File tempFileFolder = new File(evaConfig.getUpload().getTempPath());
+        File tempFileFolder = new File(upload.getTempPath());
 
-        Cache cache = cacheManager.getCache(CommonConstant.CACHE_UPLOADFILES);
+        Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
 
-        String k = CommonConstant.FILE_CACHE_PREFIX + DateUtils.format(DateUtils.addHours(new Date(), -2), "HH");
+        String k = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(DateUtils.addHours(new Date(), -2), "HH");
         List<String> tmpFileList = new ArrayList<>();
 
         Cache.ValueWrapper valueWrapper = cache.get(k);
@@ -264,9 +269,9 @@ public class NgFileUtil implements FileProvider {
      * @param v
      */
     private void cachePut(String v) {
-        Cache cache = cacheManager.getCache(CommonConstant.CACHE_UPLOADFILES);
+        Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
 
-        String k = CommonConstant.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
+        String k = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
 
         Cache.ValueWrapper valueWrapper = cache.get(k);
 
