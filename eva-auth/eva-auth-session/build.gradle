@@ -5,12 +5,13 @@ if (project.file('../../publish.gradle').exists()) {
 project.description = 'EVA Spring Session Redis authentication'
 
 dependencies {
-    api project(':eva-auth:eva-auth-core')
+    api                project(':eva-auth:eva-auth-core')
 
     // 协议模块独立装配凭据、会话存储和登录审计。
-    implementation libs.spring.session.redis
-    implementation project(':eva-modules:eva-account')
-    implementation project(':eva-components:eva-cache')
-    implementation project(':eva-components:eva-log')
-    implementation project(':eva-components:eva-data-mybatis')
+    implementation     libs.spring.session.redis,
+                       project(':eva-modules:eva-account'),
+                       project(':eva-components:eva-cache'),
+                       project(':eva-components:eva-log'),
+                       project(':eva-components:eva-data-mybatis')
+    testImplementation libs.security.test
 }

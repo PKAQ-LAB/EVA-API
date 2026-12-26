@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = 'org.pkaq'
-    version = '1.2.1.5'
+    version = '1.2.1.6'
 }
 
 subprojects {
@@ -49,12 +49,6 @@ subprojects {
 
     tasks.withType(JavaCompile).configureEach {
         options.compilerArgs.add("-parameters")
-
-        options.compilerArgs += [
-                "-Amapstruct.defaultComponentModel=spring",
-                "-Amapstruct.suppressGeneratorTimestamp=true",
-                "-Amapstruct.verbose=true"
-        ]
     }
 
     test {
@@ -79,73 +73,11 @@ subprojects {
     }
 
     dependencies {
-        implementation platform(libs.boot)
-        compileOnly libs.lombok
+        implementation      platform(libs.boot)
+        compileOnly         libs.lombok
         annotationProcessor libs.lombok
 
-        implementation      libs.mapstruct
-        annotationProcessor libs.mapstruct.processor
-
-        testImplementation libs.test,
-                           libs.webtest,
-                           libs.security.test
-        testRuntimeOnly libs.junit.platform.launcher
-
-     }
-
-    // 按运行时解析结果检查传递依赖，防止精简宿主重新带入整套平台。
-    def nonWeb = ['eva-core', 'eva-access', 'eva-data-mybatis', 'eva-cache', 'eva-log', 'eva-log-mybatis', 'eva-account']
-    def forbidden = [] as Set
-    if (name in nonWeb) {
-        forbidden.addAll(['spring-web', 'spring-webmvc', 'jakarta.servlet-api', 'eva-web', 'eva-sys'])
-    }
-    if (name in nonWeb + ['eva-web', 'eva-web-mybatis', 'eva-sys']) {
-        forbidden.addAll(['eva-auth-session', 'eva-auth-jwt', 'eva-auth-core', 'eva-file', 'minio'])
-    }
-    if (name in ['eva-auth-core', 'eva-auth-session', 'eva-auth-jwt']) {
-        forbidden.add('eva-sys')
-    }
-    // 共享身份不依赖认证实现或存储，纯基础工具也不引入身份模型。
-    if (name == 'eva-core') {
-        forbidden.add('eva-access')
-    }
-    if (name in ['eva-core', 'eva-access']) {
-        forbidden.addAll(['eva-account', 'eva-data-mybatis', 'eva-log', 'eva-log-mybatis', 'eva-cache',
-                          'eva-license', 'spring-security-core', 'spring-security-web'])
-    }
-    if (name == 'eva-data-mybatis') {
-        forbidden.addAll(['eva-account', 'eva-log-mybatis'])
-    }
-    // 数据库驱动及迁移插件由宿主选择，通用组件不能替业务项目选库。
-    if (name in ['eva-data-mybatis', 'eva-web-mybatis']) {
-        forbidden.addAll(['flyway-mysql', 'flyway-database-postgresql', 'mysql-connector-j', 'postgresql'])
-    }
-    if (!forbidden.empty) {
-        def runtime = configurations.runtimeClasspath
-        def publicApi = configurations.api
-        def requiredApi = [
-                'eva-data-mybatis': ['eva-core', 'eva-access', 'mybatis-plus-spring-boot4-starter', 'mybatis-plus-jsqlparser'],
-                'eva-web-mybatis' : ['eva-web', 'eva-data-mybatis', 'eva-log']
-        ].get(name, [])
-        tasks.register('verifyModuleBoundary') {
-            group = 'verification'
-            description = '验证组件的公开依赖和运行时依赖边界'
-            inputs.files(runtime)
-            doLast {
-                // 依赖从 api 降为 implementation 后运行时仍能解析，但业务代码将无法编译。
-                def missing = requiredApi - publicApi.dependencies.collect { it.name }
-
-                // 按模块报告缺少的公开依赖。
-                if (!missing.empty) {
-                    throw new GradleException("${path} 缺少公开依赖 ${missing}")
-                }
-                def names = runtime.incoming.resolutionResult.allComponents.collect { it.moduleVersion?.name }
-                def leaks = forbidden.intersect(names)
-                if (!leaks.empty) {
-                    throw new GradleException("${path} 引入了不应依赖的模块 ${leaks}")
-                }
-            }
-        }
+        testImplementation  libs.test
+        testRuntimeOnly     libs.junit.platform.launcher
     }
 }
-

@@ -3,8 +3,8 @@ apply from: rootProject.file('publish.gradle')
 description = '授权许可校验'
 
 dependencies {
-    implementation project(':eva-core')
-    implementation project(':eva-components:eva-access')
-    implementation libs.web
-    api libs.truelicense
+    implementation project(':eva-core'),
+                   project(':eva-components:eva-access'),
+                   libs.web
+    api            libs.truelicense
 }

@@ -24,6 +24,36 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 应用引入 `eva-sys` 后，自己的控制器若要继承 `StdCtrl`，再引入 `eva-web-mybatis` 即可。它公开的依赖无需重复声明。
 
+### 1.2.1.6 使用 RustFS 私有对象存储
+
+引入 `eva-file` 后，可在宿主的受保护配置文件中选择 RustFS。未启用时沿用原有存储方式。选择器是 `eva.file.type`，连接参数位于 `eva.upload.rustfs`。下例的空值须按部署环境填写，真实密钥不进入项目或发布包。
+
+```yaml
+eva:
+  file:
+    type: rustfs
+  upload:
+    allow-suffix-name: jpg,jpeg,png
+    rustfs:
+      endpoint: ""
+      access-key: ""
+      secret-key: ""
+      bucket: ""
+      region: us-east-1
+```
+
+- 配置 RustFS 的 S3 服务地址。为每个应用和环境预建独立私有桶，允许服务账号在 `temp/` 与 `storage/` 读写、复制和删除对象。应用不会建桶或开放公共访问。用桶生命周期清理过期的 `temp/` 对象。
+- 已登录用户调用 `POST /upload/file`，保存 `data.pname`。服务端生成文件名，忽略请求中的路径。上传按后缀白名单校验，内容检查和业务权限由宿主负责。
+- 同一上传人调用 `FileProvider.storage(pname)` 转正。临时区按租户和用户隔离，正式区按租户隔离。头像使用 `storageWithThumbnail`，缩略图输出 PNG，原图最多 10 MiB、1600 万像素。
+- 业务校验访问权限后调用 `downLoad(pname, out)` 或 `delFromStorage(pname)`。删除同时处理缩略图。存在 Spring 事务时提交后才清理旧文件，失败时按日志核对。对象存储与数据库不共享事务，批量转正逐个执行，失败时核对已经写入的对象。
+- 不新增公开下载路由，不返回公开 URL。旧存储中的文件不会自动迁移，切换前需处理存量引用。
+
+### 1.2.1.6 文件工具分包与依赖调整
+
+`eva-core` 的 `FileToolCodes`、`FileTypeUtils`、`FileUtils` 从 `org.pkaq.core.util` 迁至 `org.pkaq.core.util.file`。直接使用时请更新导入、反射类名并重新编译，所有 EVA 组件统一升级。原有方法与错误码保持不变，`ImageUtils` 仍在原包。
+
+Core 仅在编译映射配置时使用 MapStruct。使用映射的业务模块应显式声明 MapStruct，生成实现时还需配置注解处理器。MVC 与 Security 专项测试库由用到它们的模块自行声明。
+
 ### 1.2.1.5 国际化资源与 AOP 依赖
 
 `eva-core` 通过 `api` 传递由 Spring Boot 4.2.1 管理的 `spring-boot-starter-aspectj`。下游无需重复引入旧的 `spring-boot-starter-aop`。
@@ -47,11 +77,11 @@ EVA `1.2.1.3` 已发布到 Nexus。升级时统一所有 EVA 制品版本并重�
 
 ```powershell
 gradle --version
-gradle testClasses verifyModuleBoundary verifyAuthDependencyBoundary
+gradle testClasses
 gradle :eva-booter:bootJar
 ```
 
-第二条命令编译主代码和测试代码，检查非 Web 模块的运行依赖与认证边界。它不会执行全部测试。最后一条生成默认的 Session 启动包。
+第二条命令编译主代码和测试代码，不执行测试。最后一条生成默认的 Session 启动包。调整依赖时请遵守[模块依赖约束](docs/DEVELOPMENT_RULES.md#eva-模块依赖约束)，按实际依赖图核对模块边界。
 
 | 认证方式 | 构建命令 | 启动包 |
 | --- | --- | --- |
@@ -105,7 +135,7 @@ gradle :eva-booter:bootRun
 | --- | --- |
 | `ResponseCodes` | 改用 `org.pkaq.core.codes.CommonCodes`。操作、保存、编辑、删除、查询成功均为 `0000`，分别用 `common.operate_success`、`common.save_success`、`common.edit_success`、`common.delete_success`、`common.query_success` 覆盖文案 |
 | `CommonCodes` 中的登录、令牌及许可码 | 迁至 `org.pkaq.core.auth.AuthCodes` 和 `org.pkaq.core.license.LicenseCodes`，沿用原码和消息键 |
-| 上传、文件删除、图片和密码工具错误 | 上传使用 `org.pkaq.core.upload.UploadCodes`，删除和图片处理使用 `org.pkaq.core.util.FileToolCodes`，密码工具使用同包的 `BCryptCodes`。未使用的两项微信错误码已移除 |
+| 上传、文件删除、图片和密码工具错误 | 上传使用 `org.pkaq.core.upload.UploadCodes`，删除和图片处理使用 `org.pkaq.core.util.file.FileToolCodes`，密码工具使用 `BCryptCodes`。未使用的两项微信错误码已移除 |
 | `Ctrl.success(data, bizCode)` 和 `Ctrl.success(data, msg)` | 数据进入 `data`。旧版 `StdActiveCtrl` 和 `StdMultiCtrl` 保存默认返回空数据，按需覆盖 `protected Vo toSaveVo(E entity)`，只转换可以公开的字段 |
 | Jackson 2 的 `TypeReference`、`JsonNode` 和 `JsonParser` | 改用 Jackson 3 的 `tools.jackson` 对应类型，通用注解仍在 `com.fasterxml.jackson.annotation`。Web 注入 Spring Boot 的 `JsonMapper`，核对 `@Dict` 翻译后的显示值 |
 

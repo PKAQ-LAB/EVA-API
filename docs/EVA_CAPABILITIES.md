@@ -19,7 +19,7 @@
 
 ### 配置与模块归属
 
-以下归属适用于 EVA 1.2.1.3 和 1.2.1.5。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
+以下归属适用于 EVA 1.2.1.3、1.2.1.5 和 1.2.1.6。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
 
 | 需要的能力 | 所属模块 | 配置或入口 |
 | --- | --- | --- |
@@ -50,7 +50,7 @@
 
 1.2.1.5 起，`eva-core` 通过 `api` 传递 Boot BOM 管理的 `spring-boot-starter-aspectj`，不再引入 3.5.16 的 `spring-boot-starter-aop`。
 
-**核对基线为 Template 的 EVA 1.2.1.5。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
+**核对基线为 Template 的 EVA 1.2.1.6。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
 
 | 可用范围 | EVA 模块 | 开发时怎么用 |
 | --- | --- | --- |
@@ -69,7 +69,7 @@
 | --- | --- | --- |
 | 新建接口、统一响应 | `org.pkaq.core.mvc.ctrl.Ctrl`、`org.pkaq.core.mvc.vo.Response` | 使用 `Response.success(data)`、`Response.failure(...)`。先看 `CommonResponseAdvice`、`ExceptionAdvice`、`HttpExceptionAdvice`，避免二次包裹和重复全局异常处理 |
 | 参数、返回值和接口文档 | `Bo`、`StdBo`、`IdCodeBo`、`SingleArray`、`DateRangeBo`、`Vo`、`StdVo` | 在 `org.pkaq.core.mvc.bo` 和 `vo` 下查找。用 Jakarta Validation 校验。BO、VO 用中文 `@Schema`，控制器用 `@Tag`、`@Operation`、`@Parameter`。不直接返回 Entity |
-| 模型互转 | `org.pkaq.core.mvc.convert.MapConvertConfig`、`Convert` | 参照 `RoleConvert`。用 `@Mapper(config = MapConvertConfig.class)`，相同字段自动映射。模板根构建已配置 Lombok、MapStruct 和处理器 |
+| 模型互转 | `org.pkaq.core.mvc.convert.MapConvertConfig`、`Convert` | 参照 `RoleConvert`。用 `@Mapper(config = MapConvertConfig.class)`，相同字段自动映射。自 1.2.1.6 起 Core 仅编译时使用 MapStruct。模板已配置 Lombok、MapStruct 和处理器，独立模块需按实际用途声明 |
 | 标准增删改查 | `org.pkaq.core.mybatis.mvc` 下的 `ctrl.StdCtrl`、`service.StdService`、`entity.StdEntity` | `StdCtrl` 已映射 `/checkUnique`、`/get/{id}`、`/del`、`/switch`。先核对继承后会开放的接口。列表与保存按业务补齐，可参考 `RoleCtrl`、`RoleService`。只要少数接口时直接用 `Ctrl` |
 | 分页、过滤、列表转换 | `PageBo` → `StdService.listPage` 或 `org.pkaq.core.mybatis.util.PageResult` → `PageVo` | `pageNo` 默认 1，`pageSize` 默认 30，校验上限 100。查询 BO 整体传给服务。自定义查询保留分页总数和权限过滤，不手拼第二套分页协议 |
 | 审计字段、逻辑删除、并发编辑 | `StdEntity`、`MybatisMetaObjectHandler`、`MybatisPlusConfig` | 复用主键、租户、创建修改信息及 `revision` 等已有字段。核对实体注解和填充条件。自定义 SQL 单独验证逻辑删除、受影响行数、版本冲突与数据范围 |
@@ -134,7 +134,8 @@ return page.map(convert::toListVo);
 | 异常与错误追踪 | `ErrorFingerprint`、`LogSanitizer`、`ErrorIncidentRepository`、`ErrorCtrl` | 复用异常处理、指纹、脱敏和错误查询。不要记录密码、密钥、令牌或完整敏感请求 |
 | 请求来源、客户端信息 | `org.pkaq.web.core.client.ClientInfoResolver`、`ClientInfo` | 查 `resolve(request)` 和 `eva.client-info.trusted-proxies`。不要直接信任客户端提供的转发头 |
 | 文本、集合和日期 | `org.pkaq.core.util` 下的 `StrUtils.isBlank`、`defaultIfBlank`、`CollUtils.isEmpty`、`DateUtils.parseDate`、`DatePatterns` | 核对空值、日期类型、格式和时区。不要给每个模块各写一套通用工具 |
-| JSON、文件类型、图片与编号 | `org.pkaq.core.util.json.JsonUtil` 的 `toJson`、`parse`、`readTree`，以及 `FileTypeUtils.getType`、`ImageUtils.scale`、`Snowflake.nextId` | 优先复用已有 JSON 配置。主键、业务单号、排序号分别确认用途 |
+| 本地文件与类型识别 | `org.pkaq.core.util.file` 下的 `FileTypeUtils.getType`、`FileUtils` 和 `FileToolCodes` | 1.2.1.6 起从 `org.pkaq.core.util` 迁入。更新导入并重新编译，只需依赖 `eva-core` |
+| JSON、图片与编号 | `org.pkaq.core.util.json.JsonUtil` 的 `toJson`、`parse`、`readTree`，以及 `ImageUtils.scale`、`Snowflake.nextId` | 优先复用已有 JSON 配置。主键、业务单号、排序号分别确认用途 |
 | 枚举与数据库类型 | `BaseEnum`、`UniversalEnumTypeHandler` | 先核对枚举值、表字段类型和处理器注册。与业务可维护的字典分开处理 |
 | 接口文档与观测 | Springdoc、Knife4j、Actuator、Prometheus | 先看宿主依赖、环境开关与访问范围。开发文档入口查 `/doc.html`，不要默认向外部公开管理端点 |
 
@@ -147,7 +148,9 @@ return page.map(convert::toListVo);
 
 **上传业务附件示例**
 
-先核对 `eva.upload.temp-path`、`storage-path`、`allow-suffix-name`。临时上传后保存响应里的 `data.pname`，业务确认时转正式存储，并验证失败清理。1.2.1.3 的 `NgFileUtil.storage` 会移动文件但返回 `null`，`downLoad` 为空实现。需要下载时先查宿主已有的受控下载路径，并验收未授权访问被拒绝。
+自 1.2.1.6 起，`eva-file` 支持 RustFS 私有桶，复用已有 MinIO SDK。设置 `eva.file.type=rustfs` 和 `eva.upload.rustfs` 下的 `endpoint`、`access-key`、`secret-key`、`bucket`、`region`（默认 `us-east-1`），配置 `eva.upload.allow-suffix-name`。预建独立私有桶，配置 `temp/` 前缀生命周期。已登录用户通过 `POST /upload/file` 获取 `data.pname`，同一上传人通过 `FileProvider.storage` 或 `storageWithThumbnail` 转正。业务授权后通过 `downLoad` 和 `delFromStorage` 访问当前租户的正式文件，无公开 URL。切换存储需单独迁移旧文件。
+
+使用本地目录时先核对 `eva.upload.temp-path`、`storage-path`、`allow-suffix-name`。临时上传后保存响应里的 `data.pname`，业务确认时转正式存储，并验证失败清理。1.2.1.3 的 `NgFileUtil.storage` 会移动文件但返回 `null`，`downLoad` 为空实现。需要下载时先查宿主已有的受控下载路径，并验收未授权访问被拒绝。
 
 ## 涉及客户端时先查哪里
 

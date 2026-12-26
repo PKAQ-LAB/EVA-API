@@ -3,9 +3,20 @@ apply from: rootProject.file('publish.gradle')
 description = '系统管理'
 
 dependencies {
-    api project(':eva-core')
-    implementation project(':eva-modules:eva-account')
-    implementation project(':eva-components:eva-web-mybatis')
-    implementation project(':eva-components:eva-cache')
-    implementation project(':eva-components:eva-log-mybatis')
+    api                 project(':eva-core')
+    implementation      project(':eva-modules:eva-account'),
+                        project(':eva-components:eva-web-mybatis'),
+                        project(':eva-components:eva-cache'),
+                        project(':eva-components:eva-log-mybatis'),
+                        libs.mapstruct
+    annotationProcessor libs.mapstruct.processor
+}
+
+// 仅在生成系统管理映射实现时配置 MapStruct。
+tasks.named('compileJava') {
+    options.compilerArgs += [
+            "-Amapstruct.defaultComponentModel=spring",
+            "-Amapstruct.suppressGeneratorTimestamp=true",
+            "-Amapstruct.verbose=true"
+    ]
 }

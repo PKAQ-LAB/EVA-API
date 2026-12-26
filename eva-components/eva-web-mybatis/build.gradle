@@ -3,7 +3,7 @@ apply from: rootProject.file('publish.gradle')
 description = 'Web 与 MyBatis 共用的 CRUD 控制器'
 
 dependencies {
-    api project(':eva-components:eva-web')
-    api project(':eva-components:eva-data-mybatis')
-    api project(':eva-components:eva-log')
+    api project(':eva-components:eva-web'),
+        project(':eva-components:eva-data-mybatis'),
+        project(':eva-components:eva-log')
 }

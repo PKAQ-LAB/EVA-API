@@ -6,13 +6,13 @@ project.description = 'EVA shared authorization, authentication contracts and ad
 
 dependencies {
     // 认证公开契约保留 HTTP 与 Spring Security 类型，存储适配器只在内部使用。
-    api project(':eva-components:eva-web')
-    api libs.security
+    api            project(':eva-components:eva-web'),
+                   libs.security
 
-    implementation project(':eva-components:eva-cache')
-    implementation project(':eva-components:eva-data-mybatis')
+    implementation project(':eva-components:eva-cache'),
+                   project(':eva-components:eva-data-mybatis'),
+                   project(':eva-modules:eva-account')
 
-    // 独立使用认证时也能装配默认账号创建和日志存储，无需引入系统管理。
-    implementation project(':eva-modules:eva-account')
-    runtimeOnly project(':eva-components:eva-log-mybatis')
+    // 独立使用认证时也能装配默认日志存储，无需引入系统管理。
+    runtimeOnly    project(':eva-components:eva-log-mybatis')
 }

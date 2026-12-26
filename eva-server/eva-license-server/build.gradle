@@ -13,9 +13,7 @@ description = """license"""
 
 // 依赖配置
 dependencies {
-    implementation libs.web
-
-    implementation project(":eva-core"),
+    implementation libs.web,
+                   project(":eva-core"),
                    libs.truelicense
-
 }

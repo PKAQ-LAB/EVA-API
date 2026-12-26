@@ -3,6 +3,9 @@ apply from: rootProject.file('publish.gradle')
 description = '文件上传和存储实现'
 
 dependencies {
-    api project(':eva-components:eva-web')
-    implementation libs.minio
+    api                project(':eva-components:eva-web')
+    implementation     libs.minio
+    // 宿主提供事务时在提交后清理旧文件，独立文件服务无需安装事务框架。
+    compileOnly        libs.spring.tx
+    testImplementation libs.spring.tx
 }

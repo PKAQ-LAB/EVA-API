@@ -41,7 +41,10 @@ dependencies {
                        project(":eva-components:eva-log-mybatis"),
                        project(":eva-modules:eva-account"),
                        project(":eva-components:eva-file"),
-                       libs.flyway.core
+                       libs.flyway.core,
+                       libs.mapstruct,
+                       libs.webtest,
+                       libs.security.test
 
     testImplementation(libs.embedded.postgres) {
         exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-darwin-amd64"
@@ -49,18 +52,19 @@ dependencies {
         exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-linux-amd64-alpine"
     }
 
-    implementation project(":eva-components:eva-data-mybatis")
-    implementation project(":eva-modules:eva-sys")
-    implementation project(":eva-auth:eva-auth-${authProvider}")
-    runtimeOnly project(":eva-components:eva-file")
-    runtimeOnly libs.postgre, libs.flywaypg
+    implementation     project(":eva-components:eva-data-mybatis"),
+                       project(":eva-modules:eva-sys"),
+                       project(":eva-auth:eva-auth-${authProvider}"),
+                       libs.springdocui,
+                       libs.prometheus,
+                       libs.actuator,
+                       libs.knife4j.ui
 
-    implementation libs.springdocui,
-                   libs.prometheus,
-                   libs.actuator,
-                   libs.knife4j.ui
+    runtimeOnly        project(":eva-components:eva-file"),
+                       libs.postgre,
+                       libs.flywaypg
 
     if (project.hasProperty('dev')) {
-        runtimeOnly libs.dev.tools
+        runtimeOnly    libs.dev.tools
     }
 }

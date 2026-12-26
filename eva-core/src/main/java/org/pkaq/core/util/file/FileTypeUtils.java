@@ -1,4 +1,4 @@
-package org.pkaq.core.util;
+package org.pkaq.core.util.file;
 
 import java.io.IOException;
 import java.io.InputStream;

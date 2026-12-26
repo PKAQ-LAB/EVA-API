@@ -1,4 +1,4 @@
-package org.pkaq.core.util;
+package org.pkaq.core.util.file;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

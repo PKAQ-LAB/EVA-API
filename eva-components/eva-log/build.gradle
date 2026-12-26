@@ -3,8 +3,8 @@ apply from: rootProject.file('publish.gradle')
 description = '日志事件与记录接口'
 
 dependencies {
-    implementation project(':eva-core')
-    implementation project(':eva-components:eva-access')
-    implementation libs.spring.tx
-    implementation libs.swagger.annotations
+    implementation project(':eva-core'),
+                   project(':eva-components:eva-access'),
+                   libs.spring.tx,
+                   libs.swagger.annotations
 }

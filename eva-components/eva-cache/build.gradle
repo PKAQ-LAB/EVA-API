@@ -4,5 +4,6 @@ description = '缓存与 Redis'
 
 dependencies {
     implementation project(':eva-core')
-    api libs.cache, libs.redis
+    api            libs.cache,
+                   libs.redis
 }

@@ -4,9 +4,10 @@ description = 'EVA 基础模型、通用配置及工具'
 
 dependencies {
     implementation libs.commons.lang
-    api            libs.aop
-    api            libs.json
-    api            libs.validation
-    // 基础模型只需要注解，不加载接口文档和 MVC 实现。
-    compileOnly    libs.swagger.annotations
+    api            libs.aop,
+                   libs.json,
+                   libs.validation
+    // 基础模型与映射配置仅使用注解，映射实现由业务模块生成。
+    compileOnly    libs.swagger.annotations,
+                   libs.mapstruct
 }
