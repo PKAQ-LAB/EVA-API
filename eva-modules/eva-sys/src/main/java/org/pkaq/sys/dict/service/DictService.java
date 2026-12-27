@@ -23,6 +23,7 @@ import org.pkaq.sys.dict.mapper.DictMapper;
 import org.pkaq.sys.dict.vo.DictViewVo;
 import org.pkaq.sys.version.ClientVersionChanges;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Import;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -50,6 +51,7 @@ import java.util.stream.Collectors;
  * @author PKAQ
  */
 @Service
+@Import({DictBusinessAccess.class, DictItemSnapshot.class})
 @RequiredArgsConstructor
 public class DictService extends StdService<DictMapper, DictEntity> implements IDictService {
     // 按数据归属隔离的字典缓存

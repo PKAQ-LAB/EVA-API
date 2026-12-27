@@ -41,7 +41,7 @@ class TenantPrivateAccountSchemaPostgresTest {
             TenantSchemaRouter router = new TenantSchemaRouter(dataSource, config,
                     tenantId -> "tenant_" + tenantId);
             TenantPrivateAccountService service = new TenantPrivateAccountService(
-                    jdbcTemplate, new TargetTenantExecutor(config, router));
+                    jdbcTemplate, new TargetTenantExecutor(config, router), new BCryptPasswordEncoder());
             TransactionTemplate transaction = new TransactionTemplate(
                     new DataSourceTransactionManager(dataSource));
 
@@ -93,7 +93,8 @@ class TenantPrivateAccountSchemaPostgresTest {
             TenantSchemaRouter router = new TenantSchemaRouter(dataSource, config,
                     tenantId -> "tenant_" + tenantId);
             TargetTenantExecutor executor = new TargetTenantExecutor(config, router);
-            TenantPrivateAccountService service = new TenantPrivateAccountService(jdbcTemplate, executor);
+            TenantPrivateAccountService service = new TenantPrivateAccountService(
+                    jdbcTemplate, executor, new BCryptPasswordEncoder());
             TransactionTemplate transaction = new TransactionTemplate(
                     new DataSourceTransactionManager(dataSource));
 
@@ -133,7 +134,7 @@ class TenantPrivateAccountSchemaPostgresTest {
             properties.setEnable(false);
             config.setTenant(properties);
             TenantPrivateAccountService service = new TenantPrivateAccountService(jdbcTemplate,
-                    new TargetTenantExecutor(config, null));
+                    new TargetTenantExecutor(config, null), new BCryptPasswordEncoder());
 
             assertEquals(Set.of(1L), service.incrementAllPermVersions(999L));
             assertEquals(1L, value(jdbcTemplate, "public", 1L));

@@ -10,9 +10,9 @@ import org.pkaq.core.exception.BizAssert;
 @Getter
 @AllArgsConstructor
 public enum FileToolCodes implements BizAssert {
-    FILEDEL_ERROR("文件删除失败", "0x0500-00004"),
-    FILE_SRCORDESTNULL_ERROR("源文件或目标文件缺失", "0x0500-00005"),
-    FILE_CANNOT_READPIC("无法读取图片数据，可能不是有效的图像格式", "0x0500-00008");
+    FILEDEL_ERROR("文件删除失败", "0x00108-00001"),
+    FILE_SRCORDESTNULL_ERROR("源文件或目标文件缺失", "0x00108-00002"),
+    FILE_CANNOT_READPIC("无法读取图片数据，可能不是有效的图像格式", "0x00108-00003");
 
     // 默认提示文案
     private final String msg;
@@ -20,6 +20,6 @@ public enum FileToolCodes implements BizAssert {
     // 对外业务响应码
     private final String code;
 
-    // 沿用原国际化前缀，兼容已发布的消息资源
-    private final String prefix = "common";
+    // 国际化资源的业务域
+    private final String prefix = "file";
 }

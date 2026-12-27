@@ -71,7 +71,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
             decision = sessions.create(channel, identity.tenantId(), user.getId(),
                     user.getPermVer() == null ? 0L : user.getPermVer(), identity.schemaGeneration(), profile);
         } catch (org.springframework.dao.DataAccessException unavailable) {
-            ResponseUtil.write(httpServletResponse, org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+            ResponseUtil.write(request, httpServletResponse, org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                     Response.failure(CommonCodes.SERVER_ERROR));
             return;
         }
@@ -95,7 +95,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         }
         httpServletResponse.setHeader("Cache-Control", "no-store");
         var loginSuccessVo = LoginSuccessVo.issued(decision, nativeChannel);
-        ResponseUtil.write(httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
+        ResponseUtil.write(request, httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
                 .success(loginSuccessVo, AuthCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
                 evaConfig.getResourcePermission().isEnable(), evaConfig.getDataPermission().isEnable()));
     }

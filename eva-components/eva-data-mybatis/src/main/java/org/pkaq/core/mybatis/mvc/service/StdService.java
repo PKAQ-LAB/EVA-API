@@ -7,7 +7,11 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.pkaq.core.codes.CommonCodes;
-import org.pkaq.core.mvc.bo.*;
+import org.pkaq.core.mvc.bo.Bo;
+import org.pkaq.core.mvc.bo.IdCodeBo;
+import org.pkaq.core.mvc.bo.PageBo;
+import org.pkaq.core.mvc.bo.SingleArray;
+import org.pkaq.core.mvc.bo.StdBo;
 import org.pkaq.core.mvc.convert.Convert;
 import org.pkaq.core.mvc.vo.PageVo;
 import org.pkaq.core.mvc.vo.Vo;
@@ -259,8 +263,8 @@ public abstract class StdService<M extends BaseMapper<T>, T extends StdEntity> {
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<Long> param) {
-        // 按当前删除入口的参数约束检查目标集合
-        if (!CollectionUtils.isEmpty(param)) {
+        // 缺少目标编号时禁止发起批量删除
+        if (CollectionUtils.isEmpty(param)) {
             CommonCodes.PARAM_ERROR.newException();
         }
 

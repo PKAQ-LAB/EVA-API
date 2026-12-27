@@ -5,23 +5,21 @@ import lombok.RequiredArgsConstructor;
 import org.pkaq.core.exception.BizAssert;
 
 /**
- * 状态码
- * 错误统一为 4xxx
+ * 定义缓存和流水号周期校验使用的业务响应码。
  *
  * @author PKAQ
  */
 @Getter
 @RequiredArgsConstructor
 public enum CacheCodes implements BizAssert {
-    //    Unsupported reset period
-    SERVER_ERROR_CACHE_PERIOD("服务器发生错误,请联系管理员", "0x000-07000");
+    SERVER_ERROR_CACHE_PERIOD("流水号重置周期无效，请设为按日、按月或按年重置", "0x00400-00001");
 
-    // 名称
+    // 默认提示文案
     private final String msg;
 
-    // 索引
+    // 业务响应码
     private final String code;
 
-    // 国际化消息编码前缀
-    private final String prefix = "common";
+    // 国际化资源的业务域
+    private final String prefix = "cache";
 }

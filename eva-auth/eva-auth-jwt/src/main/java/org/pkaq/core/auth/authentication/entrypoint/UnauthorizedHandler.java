@@ -36,7 +36,7 @@ public class UnauthorizedHandler implements AuthenticationEntryPoint, Serializab
                          AuthenticationException authException) throws IOException {
         response.setHeader("X-EVA-Auth-Rejected", "1");
 
-        ResponseUtil.write(response, Response
+        ResponseUtil.write(request, response, Response
                 .failure(AuthCodes.LOGIN_EXPIRED));
     }
 }

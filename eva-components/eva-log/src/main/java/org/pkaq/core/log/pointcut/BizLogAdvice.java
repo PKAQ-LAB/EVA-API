@@ -18,6 +18,7 @@ import org.pkaq.core.log.config.BizLogProperties;
 import org.pkaq.core.log.events.BizLogEvent;
 import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.util.LogSanitizer;
+import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.util.date.DateUtils;
 import org.pkaq.core.util.json.JsonUtil;
 import org.pkaq.core.util.reflect.ReflectUtils;
@@ -143,7 +144,12 @@ public class BizLogAdvice {
         try {
             result = joinPoint.proceed();
             bizLogEntity.setResponse(LogSanitizer.sanitize(JsonUtil.toJson(result), MAX_RESPONSE_LENGTH));
-            bizLogEntity.setSuccess(Boolean.TRUE);
+            bizLogEntity.setSuccess(!(result instanceof Response<?> response) || response.isSuccess());
+
+            // 业务拒绝也会正常返回，日志与响应需使用同一成功标志。
+            if (!bizLogEntity.getSuccess()) {
+                description = BusinessLogEventHandler.FAILURE_PREFIX + description;
+            }
             // 根据响应设置操作描述的格式化参数
             processResult(result, rMap, formatArgs);
         } catch (Exception e) {
@@ -352,8 +358,13 @@ public class BizLogAdvice {
             var param = distinguishParam.substring(2);
             var value = getFieldValue(args[index], param);
 
+            // 系统保存入口用空主键或数字零表示新增，自定义字段仍按是否有值判断。
+            if ("id".equals(param) && value instanceof Number id && id.longValue() == 0L) {
+                return BizLogCodes.CREATE;
+            }
+
             // 区分字段已有值时将本次保存归为更新
-            if (!Objects.isNull(value)) {
+            if (value != null) {
                 return BizLogCodes.UPDATE;
             }
         } catch (Exception ignored) {

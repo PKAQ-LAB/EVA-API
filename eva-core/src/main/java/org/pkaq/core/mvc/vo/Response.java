@@ -84,7 +84,8 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data, BizCode bizCode) {
-        return new Response<T>().setSuccess(true).setData(data).setMtype(bizCode);
+        return new Response<T>().setSuccess(true).setData(data)
+                .setCode(bizCode.getCode()).setMtype(bizCode);
     }
 
     /**
@@ -112,7 +113,8 @@ public class Response<T> {
      * @return 成功的响应对象
      */
     public static <T> Response<T> success(T data, BizCode bizCode, Object... args) {
-        return new Response<T>().setSuccess(true).setData(data).setMtype(bizCode).setArgs(args);
+        return new Response<T>().setSuccess(true).setData(data)
+                .setCode(bizCode.getCode()).setMtype(bizCode).setArgs(args);
     }
 
     /**
@@ -137,7 +139,7 @@ public class Response<T> {
      * @return 失败的响应对象
      */
     public static <T> Response<T> failure(String message) {
-        return new Response<T>().setSuccess(false).setMessage(message);
+        return new Response<T>().setSuccess(false).setCode(CommonCodes.OPERATE_FAILED.getCode()).setMessage(message);
     }
 
     /**

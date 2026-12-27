@@ -3,15 +3,19 @@ package org.pkaq.license;
 import de.schlichtherle.license.LicenseContent;
 import de.schlichtherle.license.LicenseContentException;
 import de.schlichtherle.license.LicenseManager;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.util.NetUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 
 import java.io.File;
 import java.net.InetAddress;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Objects;
 
@@ -32,33 +36,46 @@ public class LicenseVerify {
     private final LicenseManager licenseManager;
 
     /**
-     * 初始化安装证书证书
-     * 按本地授权配置创建许可校验所需的参数。
+     * 按配置安装许可证。
+     * 未配置来源时沿用已安装证书，配置文件路径时优先使用外部文件。
      */
+    @PostConstruct
     public void init() {
-        try {
-            log.info(new File(properties.getLicense()).getAbsolutePath());
-            ClassPathResource classPathResource = new ClassPathResource(properties.getLicense());
+        String source = properties.getLicense();
 
-            licenseManager.install(classPathResource.getFile());
-            log.info("安装证书成功!");
-        } catch (Exception e) {
-            log.error("授权已过期, 安装证书失败!", e);
-            Runtime.getRuntime().halt(1);
+        // 已由部署流程预装证书时只保留请求校验。
+        if (!StringUtils.hasText(source)) {
+            return;
+        }
+
+        // 兼容旧配置中的相对类路径及外部文件路径。
+        if (!source.startsWith("classpath:") && new File(source).isFile()) {
+            install();
+            return;
+        }
+        ClassPathResource resource = new ClassPathResource(source.replaceFirst("^classpath:", ""));
+        try (var input = resource.getInputStream()) {
+            var copy = Files.createTempFile("eva-license-", ".lic");
+            try {
+                Files.copy(input, copy, StandardCopyOption.REPLACE_EXISTING);
+                licenseManager.install(copy.toFile());
+            } finally {
+                Files.deleteIfExists(copy);
+            }
+        } catch (Exception exception) {
+            throw new IllegalStateException("无法安装类路径许可证", exception);
         }
     }
 
     /**
-     * 安装证书证书
-     * 交由许可证管理器载入授权文件并处理安装结果。
+     * 从外部文件安装许可证。
+     * 安装失败时将原因交给宿主处理，允许正常执行关闭流程。
      */
     public void install() {
         try {
             licenseManager.install(new File(properties.getLicense()));
-            log.info("安装证书成功!");
-        } catch (Exception e) {
-            log.error("授权已过期, 安装证书失败!", e);
-            Runtime.getRuntime().halt(1);
+        } catch (Exception exception) {
+            throw new IllegalStateException("无法安装外部许可证", exception);
         }
     }
 

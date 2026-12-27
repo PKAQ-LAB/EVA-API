@@ -93,7 +93,7 @@ class UserSessionFilterTest {
 
         filter.doFilter(request, response, filterChain);
 
-        assertTrue(response.getContentAsString().contains("\"code\":\"0x000-00023\""));
+        assertTrue(response.getContentAsString().contains("\"code\":\"0x00200-00011\""));
         assertFalse(response.getContentAsString().contains("\"success\":true"));
         verify(filterChain, never()).doFilter(request, response);
         verify(cacheTokenUtil, never()).touch(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());

@@ -28,24 +28,24 @@ public class MinioConfig {
     @Bean
     public MinioClient minioClient() {
         // 建立对象存储连接前核对服务地址
-        if (!StringUtils.hasText(upload.getMinIo().getUrl())) {
-            throw new BizException("请配置eva.file.minio.minio_url");
+        if (upload.getMinIo() == null || !StringUtils.hasText(upload.getMinIo().getUrl())) {
+            throw new BizException("请配置eva.upload.min-io.url");
         }
 
         // 没有访问键时无法创建认证客户端
         if (!StringUtils.hasText(upload.getMinIo().getAccess())) {
-            throw new BizException("请配置eva.file.minio.minio_access");
+            throw new BizException("请配置eva.upload.min-io.access");
         }
 
         // 未配置签名密钥时不初始化对象存储
         if (!StringUtils.hasText(upload.getMinIo().getSecret())) {
-            throw new BizException("请配置eva.file.minio.minio_secret");
+            throw new BizException("请配置eva.upload.min-io.secret");
         }
 
         //初始化MinioClient
         return MinioClient.builder()
                 .endpoint(upload.getMinIo().getUrl())
-                .credentials(upload.getMinIo().getAccess(), upload.getMinIo().getAccess())
+                .credentials(upload.getMinIo().getAccess(), upload.getMinIo().getSecret())
                 .build();
     }
 

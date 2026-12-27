@@ -76,9 +76,6 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class UserService extends StdService<UserMapper, UserEntity> implements IUserService {
-    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
-    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
-
     /** 系统内置管理员账号编码，前端按 frozen = 9999 展示为灰色不可编辑行。 */
     private static final String SYSTEM_ADMIN_CODE = "9999";
 
@@ -127,6 +124,9 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
     // 账号档案数据访问接口
     private final AccountProfileMapper accountProfileMapper;
 
+    // 与登录校验共用的账号密码编码器
+    private final BCryptPasswordEncoder passwordEncoder;
+
     /**
      * 校验账号合法性。
      * 复用账号创建规则，将格式异常转换为系统业务错误。
@@ -162,14 +162,14 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
         }
 
         // 原密码校验失败时拒绝设置新密码
-        if (!PASSWORD_ENCODER.matches(rePwdBo.getOriginPassword(), userEntity.getPassword())) {
+        if (!passwordEncoder.matches(rePwdBo.getOriginPassword(), userEntity.getPassword())) {
             SysCodes.BAD_ORG_PASSWORD.newException();
         }
 
         IAccountCreation.validatePasswordLength(rePwdBo.getNewPassword());
         UserEntity updateE = new UserEntity();
         updateE.setId(userEntity.getId());
-        updateE.setPassword(PASSWORD_ENCODER.encode(rePwdBo.getNewPassword()));
+        updateE.setPassword(passwordEncoder.encode(rePwdBo.getNewPassword()));
         updateE.setRevision(rePwdBo.getRevision());
         this.mapper.updateById(updateE);
 
@@ -628,7 +628,7 @@ public class UserService extends StdService<UserMapper, UserEntity> implements I
 
         // 仅在用户提交新密码时重新计算密码摘要
         if (StringUtils.hasText(user.getPassword())) {
-            user.setPassword(PASSWORD_ENCODER.encode(user.getPassword()));
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
         } else {
             user.setPassword(null);
         }

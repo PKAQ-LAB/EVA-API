@@ -6,6 +6,27 @@
 
 快速查找 · [模块与依赖](#先确定项目能用什么) · [接口与查询](#一接口模型与查询) · [认证与授权](#二登录权限和租户) · [系统业务](#三已有系统业务) · [通用能力](#四文件缓存日志与通用工具) · [客户端](#涉及客户端时先查哪里) · [缺口核对](#找不到能力或准备新增依赖时)
 
+## 1.2.1.9 升级说明
+
+以下行为须以实际依赖的制品为准。按源码升级时重新编译宿主，先核对下列兼容项。
+
+- **通用查询**　继承 `StdActiveCtrl`、`StdMultiCtrl`、`StdTreeCtrl` 的项目需覆盖 `queryMapper()` 返回实体到 VO 的转换函数。主从的独立明细查询另覆盖 `lineQueryMapper()`。未提供映射默认返回空 `data`，分页映射后返回 `PageVo`。关联明细与树子节点需由业务显式映射。通用新增识别空主键与零主键，树节点按编码精确判重，编辑时排除自身。
+- **文件与事务**　本地目录转正返回标识列表，源文件缺失或目标已存在会报错。下载通过 `FileProvider.downLoad` 将正式文件写入指定流，宿主先校验业务权限。事务提交后清理旧头像，回滚时本地实现撤销本次转正。RustFS 提交后才删除旧对象，但新对象的转正不随数据库回滚。旧 MinIO 适配不支持临时上传，标准上传入口仅支持本地目录和 RustFS。
+- **账号与认证**　复用 `eva-account` 的 `BCryptPasswordEncoder`。宿主可提供同类型实例，保留无前缀摘要与既有登录预处理。手动构造账号、租户账号、用户服务时须传入编码器。公共登录提供者通过 `ITenantUserDetailsService` 读取协议身份，注册校验在 `AbstractRegistrationService`，协议注册开关仍由各自实现决定。
+- **业务日志**　`@BizLog` 识别直接返回的 `Response.failure`。按 ID 判断新增或编辑时，空主键和数字零均记为新增，业务拒绝、异常和事务回滚都记录失败。
+- **流水号**　`SequenceGenerator.generateSeqNum` 只接收可信规则配置。例如 `#prefix('ORD') + #date('yyMM') + #seq(1,5,'MONTHLY')`。旧 `#s.seq` 保留。日、月、年分别支持 D/DAILY、M/MONTHLY、Y/YEARLY/YY，YY 使用四位年份计数键。同一租户同一周期共享计数，起始值按实际配置生效。旧规则若设置非 1 起始值，先核对已有最大编号，避免在周期内切换或混用起始值。
+- **WebSocket**　继续单独引入 `eva-websocket`，默认同源，不再自行注册全局线程池，心跳依赖宿主启用调度。`sendMsg(String[], String)` 按连接 ID 发送。使用 `sendToUser(tenantId, userId, message)` 需宿主提供 `eva-access`，并让握手请求经过认证。在服务端 `UserContext` 已绑定且与租户路由一致时记录身份，只向当前节点匹配的连接发送。退出、账号切换或权限撤销时宿主应关闭旧连接。广播只传送所有在线连接均可接收的内容。
+- **JSON**　文本输入可选 `JsonUtil.parseStrict`（解析错误抛异常）和 `parseOrNull`（无效输入返回空值）。两者均支持 Class 和 TypeReference。原 `parse` 文本重载保留普通类型失败返回空值、泛型失败抛异常的历史语义。
+- **许可**　独立签发器须显式传入 `--generate`。启用校验时，配置 `eva.license.license` 即在启动时从外部文件或类路径安装，可用 `classpath:` 指定类路径。未指定时沿用部署流程预装的证书。安装失败会使启动失败，组件不再直接终止 JVM。
+
+### 应用启动和响应码
+
+- 当前源码支持由模块自行装配。启动类放在业务根包，保留 `@SpringBootApplication` 即可。无需把 `org.pkaq` 添加到组件扫描、自动配置包或 Mapper 扫描。引入缓存模块时启用 Spring Cache，业务调度等宿主功能仍由宿主控制。
+- 使用 MyBatis-Plus Starter 且存在单个或主数据源时，框架注册 EVA Mapper、实体别名、枚举处理器及 XML。业务 Mapper 加 `@Mapper` 并置于业务根包下，业务自有别名和特殊 XML 位置按需配置。显式 `@MapperScan` 只写业务范围，多数据源无主库时由宿主明确路由和工厂。
+- 自定义请求体过滤器继承 `CachedBodyFilter` 并在业务包注册 Bean，默认过滤器自动让位。不要同时保留原来的全包扫描与排除过滤器配置。只有自有功能需要的注解才留在启动类。
+- [业务响应码速查](RESPONSE_CODES.md)列出模块、分组、旧值及文案键。先部署能兼容新旧码的客户端，再切换后端。按 `success` 判断成败，登录失效的新码为 `0x00200-00005`，不按旧成功码 `0000` 推断全部操作。操作日志和字典值保持原样。
+- 上述自动装配自 1.2.1.9 起生效。依赖旧版的宿主需保留原有扫描声明，升级后再删除。
+
 ## 先确定项目能用什么
 
 | 所在项目 | 先看这些文件 | 判断依据 |
@@ -15,11 +36,11 @@
 | 正在运行的应用 | 宿主 `src/main/resources/application.yaml`、`config/eva/eva.yaml`、协议配置及外部配置文件 | 再查当前环境覆盖、条件 Bean、数据库初始化与最终开关。用配置文件传参，不引入环境变量 |
 | 查框架实现 | `eva-core`、`eva-components/<组件>`、`eva-auth/<认证模块>`、`eva-modules/eva-sys` | 从对应模块的 `src/main/java/org/pkaq`、`src/main/resources/mapper` 和 `src/test/java` 搜索下表符号 |
 
-新建业务包时检查 `WebBooter` 的组件与自动配置包扫描、`application.yaml` 的实体别名和 Mapper XML 路径。模板已扫描业务根包和 `org.pkaq`。查系统预置表、角色及资源时读取宿主的 `src/main/resources/db/migration/V1__INITDB.sql`，租户私库结构查 `db/tenant-migration/V1__TENANT_SCHEMA_BASE.sql`。模板默认关闭 Flyway。
+使用 1.2.1.8 模板时，启动类仍显式扫描业务根包和 `org.pkaq`。切换到自动装配版本后按上节精简。查系统预置表、角色及资源时读取宿主的 `src/main/resources/db/migration/V1__INITDB.sql`，租户私库结构查 `db/tenant-migration/V1__TENANT_SCHEMA_BASE.sql`。模板默认关闭 Flyway。
 
 ### 配置与模块归属
 
-以下归属按 EVA 1.2.1.8 整理。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
+以下归属按 EVA 1.2.1.9 整理。旧版项目请先核对实际依赖。选择新版本时统一升级 EVA 制品并重新编译，保留原 YAML 配置键。直接导入某个实现类前检查编译依赖。
 
 | 需要的能力 | 所属模块 | 配置或入口 |
 | --- | --- | --- |
@@ -43,14 +64,17 @@
 | `eva-auth-core` | `i18n/auth` | 登录、注册、账号及密码校验 |
 | `eva-log` | `i18n/log` | 日志模块及描述前缀，保留 `sys.operate.*` 旧键 |
 | `eva-sys` | `i18n/sys` | 用户、字典和租户管理 |
+| `eva-file` | `i18n/file` | 文件上传与存储 |
+| `eva-cache` | `i18n/cache` | 缓存与流水号 |
+| `eva-license` | `i18n/license` | 许可安装与校验 |
 
-新增组件有文案时，在所属模块的 `src/main/resources/META-INF/eva/message-bundles.properties` 中登记一行，例如 `eva-orders=i18n/orders`。模块名和资源路径应唯一。默认文案放在 `i18n/orders.properties`，有翻译时再添加语言文件。没有文案的模块无需登记。
+新增组件有文案时，在所属模块的 `src/main/resources/META-INF/eva/message-bundles.properties` 中登记一行，例如 `eva-orders=i18n/orders`。模块名和资源路径应唯一。默认文案放在 `i18n/orders.properties`，英文放在 `orders_en.properties`，`orders_zh.properties` 只保留中文回退标记，防止英文 JVM 的默认语言覆盖显式中文请求。没有文案的模块无需登记。
 
 ### 模板已发布依赖
 
 1.2.1.5 起，`eva-core` 通过 `api` 传递 Boot BOM 管理的 `spring-boot-starter-aspectj`，不再引入 3.5.16 的 `spring-boot-starter-aop`。
 
-**目标基线为 EVA 1.2.1.8。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
+**目标基线为 EVA 1.2.1.9。** 下表按该版本的依赖解析结果分类。其他版本先核对差异，不要为使用示例而切换版本。
 
 | 可用范围 | EVA 模块 | 开发时怎么用 |
 | --- | --- | --- |

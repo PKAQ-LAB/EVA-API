@@ -27,7 +27,7 @@ public class UrlAccessDeniedHandler implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException e) throws IOException {
 
-        ResponseUtil.write(response, Response
+        ResponseUtil.write(request, response, Response
                 .failure(CommonCodes.PERMISSION_DENY));
     }
 

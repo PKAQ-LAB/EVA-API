@@ -6,7 +6,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDate;
+import java.time.Year;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -15,6 +17,8 @@ import java.util.concurrent.TimeUnit;
  */
 @Repository
 public class SequenceRepository {
+    // 月序号沿用六位年月键。
+    private static final DateTimeFormatter MONTH_KEY = DateTimeFormatter.ofPattern("yyyyMM");
 
     // Redis 数据访问模板
     private final StringRedisTemplate redisTemplate;
@@ -33,11 +37,12 @@ public class SequenceRepository {
      */
     public long getNextSequence(String tenantId, String date, String resetPeriod) {
         String redisKey = buildRedisKey(tenantId, date);
+        long days = expirationDays(date, resetPeriod);
         long seqNum = redisTemplate.opsForValue().increment(redisKey);
 
         // 仅在生成首个序号时设置过期时间，避免后续调用延后重置
         if (seqNum == 1) {
-            resetSequenceExpiration(redisKey, resetPeriod);
+            redisTemplate.expire(redisKey, Expiration.milliseconds(TimeUnit.DAYS.toMillis(days)));
         }
         return seqNum;
     }
@@ -51,29 +56,16 @@ public class SequenceRepository {
     }
 
     /**
-     * 重设序列的到期时间。
-     * 按序号重置周期设置计数键的生存时间。
+     * 计算计数键的保留天数。
+     * 计数随日期键切换，旧键保留一个完整周期，按键中的年月计算闰年和闰月。
      */
-    private void resetSequenceExpiration(String redisKey, String resetPeriod) {
-        long duration;
-
-        // 将重置周期换算为计数键的过期边界
-        TimeUnit timeUnit = switch (resetPeriod) {
-            case "D" -> {
-                duration = 1;
-                yield TimeUnit.DAYS;
-            }
-            case "M" -> {
-                duration = LocalDate.now().lengthOfMonth();
-                yield TimeUnit.DAYS;
-            }
-            case "Y" -> {
-                duration = 365;
-                yield TimeUnit.DAYS;
-            }
-            default ->
-                    throw new BizException(CacheCodes.SERVER_ERROR_CACHE_PERIOD, "Unsupported reset period: " + resetPeriod);
+    private long expirationDays(String date, String resetPeriod) {
+        // 在递增前识别周期，非法规则不能占用序号。
+        return switch (resetPeriod) {
+            case "D", "DAILY" -> 1;
+            case "M", "MONTHLY" -> YearMonth.parse(date, MONTH_KEY).lengthOfMonth();
+            case "Y", "YEARLY", "YY" -> Year.parse(date).length();
+            default -> throw new BizException(CacheCodes.SERVER_ERROR_CACHE_PERIOD, resetPeriod);
         };
-        redisTemplate.expire(redisKey, Expiration.milliseconds(timeUnit.toMillis(duration)));
     }
 }

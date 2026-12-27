@@ -3,6 +3,7 @@ package org.pkaq.core.mybatis.permission;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.stereotype.Component;
 
 /**
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
  */
 @Aspect
 @Component
+@ConditionalOnClass(name = "org.springframework.web.bind.annotation.RestController")
 public class PostScopeReadAspect {
     /**
      * 限定指定岗位的读取范围。

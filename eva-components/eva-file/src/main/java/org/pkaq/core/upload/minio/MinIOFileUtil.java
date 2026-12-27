@@ -12,11 +12,14 @@ import io.minio.SetBucketPolicyArgs;
 import io.minio.SourceObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.pkaq.core.exception.BizException;
+import org.pkaq.core.upload.UploadCodes;
 import org.pkaq.core.upload.condition.MinIOCondition;
 import org.pkaq.core.upload.provider.FileProvider;
+import org.pkaq.core.upload.util.FileTransactions;
+import org.pkaq.core.util.file.FileToolCodes;
 import org.pkaq.core.util.date.DateUtils;
 import org.pkaq.core.util.file.FileTypeUtils;
-import org.pkaq.core.util.file.IOUtils;
 import org.pkaq.core.util.file.ImageUtils;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.http.MediaType;
@@ -29,11 +32,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * 文件上传工具类 - 使用MinIO
@@ -45,41 +45,31 @@ import java.util.Objects;
 @Conditional(MinIOCondition.class)
 @RequiredArgsConstructor
 public class MinIOFileUtil implements FileProvider {
-    //缩略图前缀
+    // 缩略图前缀
     private static final String THUMBNAIL_NAME = "thumbnail_";
+
+    // 旧版临时桶
     private static final String TEMP = "_temp";
+
+    // 旧版正式桶
     private static final String STORAGE = "_storage";
 
     // MinIO 客户端
     private final MinioClient minioClient;
 
     /**
-     * 文件上传 默认上传到配置的tmp目录
-     * 按文件类型/YYYYMM结构存储文件
-     *
-     * @param file
-     * @return
+     * 检查旧版 MinIO 临时上传入口。
+     * 当前适配器没有可用的临时对象写入规则，拒绝返回未保存的标识。
      */
     @Override
     public String upload(MultipartFile file, String path) throws Exception {
-        String fileType;
         try (InputStream input = file.getInputStream()) {
-            fileType = FileTypeUtils.getType(input);
+            // 延续未知格式的错误语义，识别完成后释放上传流。
+            if (null == FileTypeUtils.getType(input)) {
+                throw new IOException(UploadCodes.FILETYPE_NOT_SUPPORTED.getMsg());
+            }
         }
-
-        // 未能识别文件类型时不按空类型构造存储路径
-        if (null == fileType) {
-            throw new IOException("无法识别上传文件类型");
-        }
-        String times = DateUtils.format(new Date(), "yyyyMM");
-        String dirName = TEMP + fileType + "/" + times;
-
-        // 目标桶不存在 新建
-        if (!minioClient.bucketExists(BucketExistsArgs.builder().bucket(dirName).build())) {
-            createBucket(dirName);
-        }
-
-        return "";
+        throw new UnsupportedOperationException("旧版 MinIO 未实现临时文件上传");
     }
 
 
@@ -108,8 +98,7 @@ public class MinIOFileUtil implements FileProvider {
                 //删除临时桶的文件
                 removeMinio(TEMP, fileName);
             } catch (Exception e) {
-                log.error(e.getMessage(), e);
-                return Collections.emptyList();
+                throw new BizException(UploadCodes.FILESAVE_ERROR);
             }
         }
         return List.of(filenames);
@@ -123,29 +112,20 @@ public class MinIOFileUtil implements FileProvider {
      */
     @Override
     public void storageWithThumbnail(float scale, String... filenames) {
-        // 判断文件格式是不是图片
-        //保存到image storage桶中 保存成功则保存缩略图
-        Arrays.stream(filenames)
-                .filter(fileName -> !Objects.isNull(this.storage(fileName)))
-                .forEach(fileName -> {
-                    try (GetObjectResponse in = this.minioClient.getObject(GetObjectArgs.builder().bucket(STORAGE).object(fileName).build())) {
-                        ByteArrayOutputStream outThumbnail = new ByteArrayOutputStream();
-
-                        // 缩放后默认变成jpeg格式 用原来的后缀也能打开
-                        ImageUtils.scale(in, outThumbnail, scale);
-                        var suffix = fileName.substring(fileName.lastIndexOf(".") + 1);
-
-                        // 缩略图的路径要与原图路径一致 所以不能根据当前时间生成文件夹
-                        var name = fileName.substring(fileName.lastIndexOf("/") + 1);
-                        uploadObject(new ByteArrayInputStream(outThumbnail.toByteArray()), fileName,
-                                fileName.replace(name, THUMBNAIL_NAME + name),
-                                false,
-                                "image/" + suffix);
-
-                    } catch (Exception e) {
-                        log.error(e.getMessage(), e);
-                    }
-                });
+        // 转正失败必须终止缩略图处理，避免业务继续使用无效对象。
+        for (String fileName : filenames) {
+            storage(fileName);
+            var request = GetObjectArgs.builder().bucket(STORAGE).object(fileName).build();
+            try (GetObjectResponse input = minioClient.getObject(request)) {
+                var thumbnail = new ByteArrayOutputStream();
+                ImageUtils.scale(input, thumbnail, scale);
+                String name = fileName.substring(fileName.lastIndexOf('/') + 1);
+                uploadObject(new ByteArrayInputStream(thumbnail.toByteArray()), fileName,
+                        fileName.replace(name, THUMBNAIL_NAME + name), false, MediaType.IMAGE_PNG_VALUE);
+            } catch (Exception exception) {
+                throw new BizException(UploadCodes.FILESAVE_ERROR);
+            }
+        }
     }
 
     /**
@@ -179,13 +159,11 @@ public class MinIOFileUtil implements FileProvider {
      */
     @Override
     public void delFromStorage(String fileName) {
-        String bucketName = fileName;
-        // 删除原文件
-        removeMinio(bucketName, fileName);
-        // 删除缩略图 不存在也不会报错
-        String name = fileName.substring(fileName.lastIndexOf("/") + 1);
-        removeMinio(bucketName, fileName.replace(name, THUMBNAIL_NAME + name));
-
+        String name = fileName.substring(fileName.lastIndexOf('/') + 1);
+        FileTransactions.afterCommit(fileName, () -> {
+            removeMinio(fileName, fileName);
+            removeMinio(fileName, fileName.replace(name, THUMBNAIL_NAME + name));
+        });
     }
 
 
@@ -204,11 +182,11 @@ public class MinIOFileUtil implements FileProvider {
      */
     @Override
     public void downLoad(String fileName, OutputStream out) {
-        try (GetObjectResponse in = minioClient.getObject(GetObjectArgs.builder().bucket(fileName).object(fileName).build())) {
-            IOUtils.copy(in, out, IOUtils.DEFAULT_BUFFER_SIZE);
-            out.flush();
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
+        try (GetObjectResponse in = minioClient.getObject(
+                GetObjectArgs.builder().bucket(fileName).object(fileName).build())) {
+            in.transferTo(out);
+        } catch (Exception exception) {
+            throw new BizException(UploadCodes.FILEIO_ERROR);
         }
     }
 
@@ -249,13 +227,7 @@ public class MinIOFileUtil implements FileProvider {
      * @return
      */
     public String uploadObject(InputStream in, String fileName) {
-        try {
-            //上传
-            uploadObject(in, fileName, fileName, true, MediaType.APPLICATION_OCTET_STREAM_VALUE);
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
-        return fileName;
+        return uploadObject(in, fileName, fileName, true, MediaType.APPLICATION_OCTET_STREAM_VALUE);
     }
 
     /**
@@ -268,13 +240,7 @@ public class MinIOFileUtil implements FileProvider {
      * @return
      */
     public String uploadObject(InputStream in, String bucketName, String fileName) {
-        try {
-            //上传
-            uploadObject(in, bucketName, fileName, true, "application/octet-stream");
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
-        return fileName;
+        return uploadObject(in, bucketName, fileName, true, MediaType.APPLICATION_OCTET_STREAM_VALUE);
     }
 
     /**
@@ -288,20 +254,16 @@ public class MinIOFileUtil implements FileProvider {
      * @param contentType 文件的类型
      * @return
      */
-    public String uploadObject(InputStream in, String bucketName, String fileName, boolean formatName, String contentType) {
-        try {
-            fileName = !formatName ? fileName : DateUtils.format(new Date(), "yyyy-MM") + "/" + DateUtils.format(new Date(), "dd") + "/" + fileName;
-            //上传
-            this.minioClient.putObject(
-                    PutObjectArgs.builder().bucket(bucketName).object(fileName).stream(
-                                    in, (long) in.available(), -1L)
-                            .contentType(contentType)
-                            .build());
-            in.close();
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
+    public String uploadObject(InputStream in, String bucketName, String fileName,
+                               boolean formatName, String contentType) {
+        String key = formatName ? DateUtils.format(new Date(), "yyyy-MM/dd") + "/" + fileName : fileName;
+        try (in) {
+            minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key)
+                    .stream(in, -1L, 5L * 1024 * 1024).contentType(contentType).build());
+            return key;
+        } catch (Exception exception) {
+            throw new BizException(UploadCodes.FILESAVE_ERROR);
         }
-        return fileName;
     }
 
     /**
@@ -312,7 +274,7 @@ public class MinIOFileUtil implements FileProvider {
         try {
             this.minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(fileName).build());
         } catch (Exception e) {
-            log.error(e.getMessage(), e);
+            throw new BizException(FileToolCodes.FILEDEL_ERROR);
         }
     }
 

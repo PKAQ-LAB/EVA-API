@@ -130,7 +130,7 @@ class SessionCtrlTest {
         var response = new MockHttpServletResponse();
         UserContext.runWith(current, () -> {
             var result = controller.rotateSession(state.session(), request, response);
-            assertEquals("0x000-00005", result.getCode());
+            assertEquals("0x00200-00005", result.getCode());
         });
         verify(store).rotate(any(), eq("web"));
         assertEquals(401, response.getStatus());

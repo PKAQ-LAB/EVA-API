@@ -109,7 +109,7 @@ public class UrlAuthenticationSuccessHandler implements AuthenticationSuccessHan
         loginLogService.saveSuccess(request, user.getTenantId(), user.getId(), user.getAccount(),
                 sessionId, user.getProfileName());
 
-        ResponseUtil.write(httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
+        ResponseUtil.write(request, httpServletResponse, AuthBootstrapResponse.fromSuccess(Response
                 .success(loginSuccessVo, AuthCodes.LOGIN_SUCCESS_WELCOME, user.getName()),
                 evaConfig.getResourcePermission().isEnable(), evaConfig.getDataPermission().isEnable()));
     }

@@ -64,7 +64,7 @@ class AuthMenuCapabilityTest {
             JsonNode grant = json.path("data").path(0).path("resources").path(0);
             assertTrue(grant.isString());
             assertEquals("update", grant.stringValue());
-            assertEquals("0000", json.path("code").stringValue());
+            assertEquals("0x00100-00001", json.path("code").stringValue());
             assertEquals("合成响应消息", json.path("message").stringValue());
             assertFalse(json.path("data").path(0).has("resourcePermissionEnabled"));
         }

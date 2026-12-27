@@ -68,7 +68,11 @@ public class BusinessLogEventHandler {
             return;
         }
         logEntity.setSuccess(Boolean.FALSE);
-        logEntity.setDescription(FAILURE_PREFIX + logEntity.getDescription());
+
+        // 已记录业务拒绝或异常时，回滚不重复添加失败标识。
+        if (!String.valueOf(logEntity.getDescription()).startsWith(FAILURE_PREFIX)) {
+            logEntity.setDescription(FAILURE_PREFIX + logEntity.getDescription());
+        }
         TenantLogContext.runWithTenant(logEntity.getTenantId(),
                 () -> FILE_LOG.info("{}", JsonUtil.toJson(logEntity)));
 

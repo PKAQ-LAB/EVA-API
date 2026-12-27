@@ -141,14 +141,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     if (!StringUtils.hasText(sessionId)
                             || !cacheTokenUtil.matchesChannelToken(tenantId, uid, sessionId, channel, authToken, false)) {
                         response.setHeader("X-EVA-Auth-Rejected", "1");
-                        ResponseUtil.write(response, Response.failure(AuthCodes.LOGIN_EXPIRED));
+                        ResponseUtil.write(request, response, Response.failure(AuthCodes.LOGIN_EXPIRED));
                         return;
                     }
                     cacheTokenUtil.touchSession(tenantId, uid, sessionId);
                 }
             } catch (AuthenticationException e) {
                 response.setHeader("X-EVA-Auth-Rejected", "1");
-                ResponseUtil.write(response, Response.failure(AuthCodes.LOGIN_EXPIRED));
+                ResponseUtil.write(request, response, Response.failure(AuthCodes.LOGIN_EXPIRED));
                 return;
             }
         } else {
@@ -172,19 +172,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
                 // 账号已不存在时中止认证
                 if (authState == null) {
-                    ResponseUtil.write(response, Response.failure(AuthCodes.LOGIN_EXPIRED));
+                    ResponseUtil.write(request, response, Response.failure(AuthCodes.LOGIN_EXPIRED));
                     return;
                 }
 
                 // 账号冻结后立即拒绝原有凭据
                 if (FrozenEnumm.FROZEN == authState.getFrozen()) {
-                    ResponseUtil.write(response, Response.failure(AuthCodes.ACCOUNT_LOCKED));
+                    ResponseUtil.write(request, response, Response.failure(AuthCodes.ACCOUNT_LOCKED));
                     return;
                 }
 
                 // 租户冻结或过期时禁止继续访问业务接口
                 if (evaConfig.isSaasMode() && isTenantUnavailable(authState)) {
-                    ResponseUtil.write(response, Response.failure(AuthCodes.LOGIN_TENANT_AUTH_EXPIRED));
+                    ResponseUtil.write(request, response, Response.failure(AuthCodes.LOGIN_TENANT_AUTH_EXPIRED));
                     return;
                 }
 
@@ -194,7 +194,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 // 权限版本已变更时拒绝使用旧令牌中的授权
                 if (dbPermVer != tokenPermVer) {
                     log.warn("用户 {} 权限已变更, tokenPermVer={}, dbPermVer={}", account, tokenPermVer, dbPermVer);
-                    ResponseUtil.write(response, Response.failure(AuthCodes.PERM_VER_CHANGED));
+                    ResponseUtil.write(request, response, Response.failure(AuthCodes.PERM_VER_CHANGED));
                     return;
                 }
 
@@ -204,7 +204,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 // 除会话探测外，业务请求还需通过角色资源鉴权
                 if (!sessionStatus && !resourceAuthorizationService.hasPermission(tenantId, roleIds, request.getMethod(), requestPath)) {
                     log.warn("用户 {} 无权访问: {} {}", account, request.getMethod(), requestPath);
-                    ResponseUtil.write(response, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
+                    ResponseUtil.write(request, response, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
                     return;
                 }
 

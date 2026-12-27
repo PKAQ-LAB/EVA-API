@@ -39,7 +39,7 @@ class AccountCreationServiceTest {
         command.setId(45L);
         command.setNickName("测试账号");
         when(mapper.insert(any(AccountEntity.class))).thenReturn(1);
-        Long accountId = new AccountCreationService(mapper).create(command);
+        Long accountId = new AccountCreationService(mapper, new BCryptPasswordEncoder()).create(command);
 
         ArgumentCaptor<AccountEntity> captor = ArgumentCaptor.forClass(AccountEntity.class);
         verify(mapper).insert(captor.capture());
@@ -57,7 +57,7 @@ class AccountCreationServiceTest {
     @Test
     void rejectsInsertWithoutExactlyOneStoredRow() {
         AccountMapper mapper = mock(AccountMapper.class);
-        AccountCreationService service = new AccountCreationService(mapper);
+        AccountCreationService service = new AccountCreationService(mapper, new BCryptPasswordEncoder());
         when(mapper.insert(any(AccountEntity.class))).thenReturn(0, 2);
 
         IllegalStateException missing = assertThrows(IllegalStateException.class, () -> service.create(command()));
@@ -71,7 +71,7 @@ class AccountCreationServiceTest {
     @Test
     void rejectsReservedAccountAndEmptyPassword() {
         AccountMapper mapper = mock(AccountMapper.class);
-        AccountCreationService service = new AccountCreationService(mapper);
+        AccountCreationService service = new AccountCreationService(mapper, new BCryptPasswordEncoder());
         AccountCreationCommand command = command();
         command.setAccount(" ADMIN ");
         assertEquals(AccountCreationException.Reason.INVALID_ACCOUNT,
@@ -90,7 +90,7 @@ class AccountCreationServiceTest {
     @Test
     void checksPasswordBytes() {
         var mapper = mock(AccountMapper.class);
-        var service = new AccountCreationService(mapper);
+        var service = new AccountCreationService(mapper, new BCryptPasswordEncoder());
         var input = command();
         input.setPassword("密".repeat(24));
         when(mapper.insert(any(AccountEntity.class))).thenReturn(1);
@@ -105,7 +105,7 @@ class AccountCreationServiceTest {
     @Test
     void rejectsDuplicateBeforeInsertAndOnDatabaseRace() {
         AccountMapper mapper = mock(AccountMapper.class);
-        AccountCreationService service = new AccountCreationService(mapper);
+        AccountCreationService service = new AccountCreationService(mapper, new BCryptPasswordEncoder());
         when(mapper.countActiveAccount("ordinary-account")).thenReturn(1L);
         assertEquals(AccountCreationException.Reason.DUPLICATE_ACCOUNT,
                 assertThrows(AccountCreationException.class, () -> service.create(command())).getReason());

@@ -2,27 +2,23 @@ package org.pkaq.core.auth.authentication.bo;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.ToString;
 import org.pkaq.core.mvc.bo.Bo;
 
-/**
- * 自助注册仅接收账号、原始密码和昵称，不接收管理授权字段。
- *
- * @author PKAQ
- * @date 2026-10-08
- */
+@Schema(description = "自助注册普通账号所需的登录资料")
 @Data
 public class RegistrationBo implements Bo {
-    // 登录账号
+    @Schema(description = "登录账号")
     private String account;
 
-    // 账号认证口令
+    @Schema(description = "注册密码，仅用于提交", accessMode = Schema.AccessMode.WRITE_ONLY)
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @ToString.Exclude
     private String password;
 
-    // 用户昵称
+    @Schema(description = "用户昵称")
     private String nickName;
 
     /**

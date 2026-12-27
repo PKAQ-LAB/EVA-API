@@ -43,8 +43,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         // 客户端发送普通文件信息时触发
-        String payload = message.getPayload();
-        log.info("【websocket消息】收到客户端消息:" + payload);
+        log.debug("收到文本消息，长度 {}", message.getPayloadLength());
     }
 
     /**
@@ -88,7 +87,7 @@ public class WebSocketHandler extends AbstractWebSocketHandler {
 
         // 获取当前用户
         String key = session.getId();
-        WebSocketSessionManager.removeAndClose(key);
+        WebSocketSessionManager.remove(key);
         log.info("【websocket消息】连接断开，总数为:" + WebSocketSessionManager.SESSION_POOL.size());
     }
 }

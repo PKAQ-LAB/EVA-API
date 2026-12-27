@@ -12,6 +12,7 @@ import org.pkaq.core.auth.util.JwtCookies;
 import org.pkaq.core.auth.AuthCodes;
 import org.pkaq.web.core.utils.ResponseUtil;
 import org.pkaq.web.core.utils.TokenUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -63,7 +64,7 @@ public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
 
         // 没有可验证的退出凭据时终止撤销
         if (!jwtUtil.valid(currentToken)) {
-            ResponseUtil.write(httpServletResponse, Response.failure(AuthCodes.LOGIN_EXPIRED));
+            ResponseUtil.write(httpServletRequest, httpServletResponse, Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
         String sessionId = jwtUtil.getSessionId(currentToken);
@@ -74,7 +75,7 @@ public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
 
         // 仅接受可定位会话的访问或刷新凭据
         if ((!refresh && !jwtUtil.isAccessToken(currentToken)) || sessionId == null) {
-            ResponseUtil.write(httpServletResponse, Response.failure(AuthCodes.LOGIN_EXPIRED));
+            ResponseUtil.write(httpServletRequest, httpServletResponse, Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
         long revoked = tokenUtil.revoke(tenantId, userId, sessionId, channel, currentToken, refresh);
@@ -82,7 +83,7 @@ public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
         // 凭据与当前会话不匹配时拒绝退出
         if (revoked < 0) {
             // 迟到的请求不能清除另一标签页刚轮换的 Cookie。
-            ResponseUtil.write(httpServletResponse, org.springframework.http.HttpStatus.UNAUTHORIZED,
+            ResponseUtil.write(httpServletRequest, httpServletResponse, HttpStatus.UNAUTHORIZED,
                     Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
@@ -97,8 +98,8 @@ public class UrlLogoutSuccessHandler implements LogoutSuccessHandler {
             loginLogService.saveLogout(httpServletRequest, tenantId, userId, account, sessionId, "USER_LOGOUT");
         }
 
-        ResponseUtil.write(httpServletResponse, Response.success(null,
-                AuthCodes.LOGINOUT_SUCCESS.getMsg(), AuthCodes.LOGINOUT_SUCCESS.getCode()));
+        ResponseUtil.write(httpServletRequest, httpServletResponse,
+                Response.success((Object) null, AuthCodes.LOGINOUT_SUCCESS));
 
     }
 }

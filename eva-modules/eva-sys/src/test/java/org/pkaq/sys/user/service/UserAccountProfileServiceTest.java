@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.pkaq.core.account.AccountCreationCommand;
 import org.pkaq.core.account.IAccountCreation;
@@ -27,6 +28,7 @@ import org.pkaq.sys.user.mapper.AccountProfileMapper;
 import org.pkaq.sys.user.mapper.UserMapper;
 import org.pkaq.sys.user.vo.UserDetailVo;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
@@ -58,6 +60,8 @@ class UserAccountProfileServiceTest {
     @Mock private UserPostRefSerivce userPostRefSerivce;
     @Mock private PostUserMapper postUserMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
+    // 使用真实编码器校验账号写入与改密逻辑
+    @Spy private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     @InjectMocks private UserService service;
 
     @BeforeEach

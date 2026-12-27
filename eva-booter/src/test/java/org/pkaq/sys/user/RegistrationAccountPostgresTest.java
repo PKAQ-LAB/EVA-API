@@ -86,7 +86,8 @@ public abstract class RegistrationAccountPostgresTest {
             SqlSessionTemplate sessions = sessions(postgres);
             AuthConfig config = registrationConfig();
             AccountRegistrationService service = registrationService(config,
-                    new MybatisAccountRegistration(new AccountCreationService(sessions.getMapper(AccountMapper.class))));
+                    new MybatisAccountRegistration(new AccountCreationService(
+                            sessions.getMapper(AccountMapper.class), new BCryptPasswordEncoder())));
             var mvc = MockMvcBuilders.standaloneSetup(new RegistrationCtrl(service)).build();
             String response = mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"account\":\"fresh-account\",\"password\":\"" + RAW_PASSWORD
@@ -149,7 +150,7 @@ public abstract class RegistrationAccountPostgresTest {
             });
             when(synchronizedMapper.insert(any(AccountEntity.class))).thenAnswer(
                     invocation -> actual.insert(invocation.getArgument(0, AccountEntity.class)));
-            AccountCreationService creation = new AccountCreationService(synchronizedMapper);
+            AccountCreationService creation = new AccountCreationService(synchronizedMapper, new BCryptPasswordEncoder());
             try (var executor = Executors.newFixedThreadPool(2)) {
                 var first = executor.submit(() -> createAttempt(creation));
                 var second = executor.submit(() -> createAttempt(creation));

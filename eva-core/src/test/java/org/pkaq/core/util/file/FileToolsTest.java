@@ -44,7 +44,7 @@ class FileToolsTest {
         assertThat(FileUtils.isDirEmpty(directory.toFile())).isFalse();
         assertThat(FileUtils.del(target.toFile())).isTrue();
         assertThat(FileUtils.isDirEmpty(directory.toFile())).isTrue();
-        assertThat(FileToolCodes.FILEDEL_ERROR.getCode()).isEqualTo("0x0500-00004");
+        assertThat(FileToolCodes.FILEDEL_ERROR.getCode()).isEqualTo("0x00108-00001");
     }
 
     /**

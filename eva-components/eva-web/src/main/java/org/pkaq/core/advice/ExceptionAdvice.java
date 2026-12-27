@@ -115,7 +115,7 @@ public class ExceptionAdvice {
 
         // 异常未关联业务码时使用通用错误响应
         if (null == e.getBizCode()) {
-            return Response.failure(null, e.getMessage(), data, e.getArgs());
+            return Response.failure(CommonCodes.OPERATE_FAILED.getCode(), e.getMessage(), data, e.getArgs());
         } else {
             return Response.failure(e.getBizCode(), data, e.getArgs());
         }

@@ -54,6 +54,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.ConnectionHolder;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
@@ -235,7 +236,7 @@ final class AssignedRoleDetailJdbcFixture implements AutoCloseable {
                 refs, postRefs,
                 mock(OrganizationMapper.class), mock(ModuleService.class), mock(ModuleConvert.class),
                 Mappers.getMapper(UserConvert.class), config, mock(ApplicationEventPublisher.class), core,
-                mock(RoleResourceMapper.class), accountCreation, profiles);
+                mock(RoleResourceMapper.class), accountCreation, profiles, new BCryptPasswordEncoder());
         ReflectionTestUtils.setField(userService, "mapper", users);
         TransactionInterceptor transactions = new TransactionInterceptor();
         transactions.setTransactionManager(new DataSourceTransactionManager(dataSource));

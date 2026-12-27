@@ -9,7 +9,7 @@ import org.pkaq.core.auth.authorization.service.AuthPermissionContextService;
 import org.pkaq.core.enums.FrozenEnumm;
 import org.pkaq.core.properties.EvaConfig;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
+import org.pkaq.core.auth.spi.ITenantUserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class JwtUserDetailsService implements UserDetailsService {
+public class JwtUserDetailsService implements ITenantUserDetailsService {
 
     // 账号有效性与认证状态查询接口
     private final IAccountQuery accountQuery;
@@ -57,6 +57,7 @@ public class JwtUserDetailsService implements UserDetailsService {
      * @param tenantId 可信租户编号
      * @return 认证详情
      */
+    @Override
     public UserDetails loadTenantUser(String account, Long tenantId) {
         var user = accountQuery.getTenantAccount(account);
         AuthCodes.ACCOUNT_OR_PWD_ERROR.assertNotNull(user);

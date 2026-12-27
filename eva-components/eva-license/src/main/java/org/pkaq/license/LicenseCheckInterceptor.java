@@ -3,12 +3,14 @@ package org.pkaq.license;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.pkaq.core.i18n.I18NHelper;
 import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.AsyncHandlerInterceptor;
+import org.springframework.web.servlet.support.RequestContextUtils;
 
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
@@ -45,10 +47,16 @@ public class LicenseCheckInterceptor implements AsyncHandlerInterceptor {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setStatus(HttpServletResponse.SC_OK);
 
+            var code = LicenseCodes.LICENSE_LICENSEHASEXPIRED;
+            var body = Response.failure(code);
+            var context = RequestContextUtils.findWebApplicationContext(request);
+
+            // 拦截器直接写响应，按当前请求的语言解析许可提示。
+            if (context != null) {
+                body.setMessage(I18NHelper.resolve(context, code, RequestContextUtils.getLocale(request)));
+            }
             try (PrintWriter printWriter = response.getWriter()) {
-                printWriter.write(Objects.requireNonNull(JsonUtil.toJson(
-                        Response
-                                .failure(LicenseCodes.LICENSE_LICENSEHASEXPIRED))));
+                printWriter.write(Objects.requireNonNull(JsonUtil.toJson(body)));
                 printWriter.flush();
             }
             return false;

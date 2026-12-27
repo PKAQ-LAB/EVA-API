@@ -19,7 +19,6 @@ import org.pkaq.core.mybatis.mvc.service.StdService;
 import org.pkaq.core.mybatis.tenant.CoreSchemaExecutor;
 import org.pkaq.core.mybatis.tenant.TenantSchema;
 import org.pkaq.core.mybatis.util.PageResult;
-import org.pkaq.core.mybatis.util.TreeHelper;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.tenant.TenantContext;
 import org.pkaq.sys.SysCodes;
@@ -27,8 +26,6 @@ import org.pkaq.sys.module.convert.ModuleConvert;
 import org.pkaq.sys.module.entity.ModuleEntity;
 import org.pkaq.sys.module.entity.ModuleResources;
 import org.pkaq.sys.module.mapper.ModuleMapper;
-import org.pkaq.sys.module.vo.ModuleDetailVo;
-import org.pkaq.sys.module.vo.ModuleResourcesVo;
 import org.pkaq.sys.organization.entity.OrganizationEntity;
 import org.pkaq.sys.organization.mapper.OrganizationMapper;
 import org.pkaq.sys.post.entity.PostEntity;
@@ -61,9 +58,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.CollectionUtils;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Collections;
 import java.util.Map;
@@ -353,33 +350,8 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
 
         Long curUid = UserContext.getUserId();
         Map<Long, ModuleEntity> moduleEntities = this.moduleMapper.listGrantedModules(curUid);
-        Map<Long, ModuleDetailVo> moduleMap = this.moduleConvert
-                .entityToDetailVo(new java.util.ArrayList<>(moduleEntities.values()))
-                .stream()
-                .collect(Collectors.toMap(ModuleDetailVo::getId, item -> item,
-                        (left, right) -> left, LinkedHashMap::new));
-        Map<Long, ModuleDetailVo> grantedModuleMap = moduleMap == null ? new LinkedHashMap<>() : moduleMap;
-        List<ModuleResourcesVo> resources = this.moduleConvert.resourceEntityToVo(
-                this.roleResourceMapper.listGrantedResource(roleId));
-        Map<Long, List<ModuleResourcesVo>> resourceMap = resources.stream()
-                .collect(Collectors.groupingBy(ModuleResourcesVo::getMainId, LinkedHashMap::new, Collectors.toList()));
-
-        Set<Long> moduleChecked = new HashSet<>();
-        resourceMap.forEach((moduleId, moduleResources) -> {
-            ModuleDetailVo module = grantedModuleMap.get(moduleId);
-
-            // 将资源列表挂载到已加载的对应模块
-            if (module != null) {
-                module.setResources(moduleResources);
-
-                // 模块下任一资源已授权时标记模块为选中
-                if (moduleResources.stream().anyMatch(this::isCheckedResource)) {
-                    moduleChecked.add(moduleId);
-                }
-            }
-        });
-
-        return this.roleConvert.toGrantedModuleVo(TreeHelper.buildTree(grantedModuleMap.values()), moduleChecked);
+        return new RoleGrantTree(moduleConvert, roleConvert).build(
+                new ArrayList<>(moduleEntities.values()), roleResourceMapper.listGrantedResource(roleId));
     }
 
     /**
@@ -926,57 +898,7 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         effectiveSelectedIds.retainAll(options.authorizedIds);
         options.resources.forEach(resource -> resource.setChecked(
                 effectiveSelectedIds.contains(resource.getId()) ? 1 : 0));
-        return buildGrantedModuleVo(options.modules, options.resources);
-    }
-
-    /**
-     * 整理角色模块授权节点。
-     * 组合模块定义、可选资源和当前选中状态。
-     */
-    private RoleGrantedModuleVo buildGrantedModuleVo(List<ModuleEntity> modules, List<ModuleResources> resources) {
-        Set<Long> visibleModuleIds = resources.stream()
-                .map(ModuleResources::getMainId)
-                .collect(Collectors.toSet());
-        Map<Long, ModuleEntity> allModules = modules.stream()
-                .collect(Collectors.toMap(ModuleEntity::getId, item -> item, (left, right) -> left));
-        Set<Long> pending = new HashSet<>(visibleModuleIds);
-
-        // 沿授权模块向上补齐菜单树所需的祖先
-        while (!pending.isEmpty()) {
-            Long moduleId = pending.iterator().next();
-            pending.remove(moduleId);
-            ModuleEntity module = allModules.get(moduleId);
-
-            // 仅将尚未访问的有效父模块加入待处理集合
-            if (module != null && module.getPid() != null && module.getPid() != 0L
-                    && visibleModuleIds.add(module.getPid())) {
-                pending.add(module.getPid());
-            }
-        }
-        Map<Long, ModuleDetailVo> moduleMap = this.moduleConvert.entityToDetailVo(modules.stream()
-                        .filter(module -> visibleModuleIds.contains(module.getId()))
-                        .collect(Collectors.toList()))
-                .stream()
-                .collect(Collectors.toMap(ModuleDetailVo::getId, item -> item,
-                        (left, right) -> left, LinkedHashMap::new));
-        List<ModuleResourcesVo> resourceVos = this.moduleConvert.resourceEntityToVo(resources);
-        Map<Long, List<ModuleResourcesVo>> resourceMap = resourceVos.stream()
-                .collect(Collectors.groupingBy(ModuleResourcesVo::getMainId, LinkedHashMap::new, Collectors.toList()));
-        Set<Long> moduleChecked = new HashSet<>();
-        resourceMap.forEach((moduleId, moduleResources) -> {
-            ModuleDetailVo module = moduleMap.get(moduleId);
-
-            // 将资源列表挂载到已加载的对应模块
-            if (module != null) {
-                module.setResources(moduleResources);
-
-                // 模块下任一资源已授权时标记模块为选中
-                if (moduleResources.stream().anyMatch(this::isCheckedResource)) {
-                    moduleChecked.add(moduleId);
-                }
-            }
-        });
-        return this.roleConvert.toGrantedModuleVo(TreeHelper.buildTree(moduleMap.values()), moduleChecked);
+        return new RoleGrantTree(moduleConvert, roleConvert).buildVisible(options.modules, options.resources);
     }
 
     /**
@@ -1039,14 +961,6 @@ public class RoleService extends StdService<RoleMapper, RoleEntity> implements I
         return this.mapper.selectCount(new LambdaQueryWrapper<RoleEntity>()
                 .eq(RoleEntity::getName, bo.getName().trim())
                 .ne(bo.getId() != null && bo.getId() != 0L, RoleEntity::getId, bo.getId())) > 0;
-    }
-
-    /**
-     * 判断资源是否已选。
-     * 只接收明确勾选的有效资源对象。
-     */
-    private boolean isCheckedResource(ModuleResourcesVo resource) {
-        return resource != null && resource.getChecked() != null && resource.getChecked() == 1;
     }
 
     /**

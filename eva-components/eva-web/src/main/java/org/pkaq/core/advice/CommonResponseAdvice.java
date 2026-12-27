@@ -30,7 +30,7 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
     private final I18NHelper i18NHelper;
 
     // 当前服务版本号
-    @Value("${project.version}")
+    @Value("${project.version:unknown}")
     private String version;
 
     /**
@@ -88,11 +88,6 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
             res.setData(body);
         }
 
-        // 统一成功响应码，保留失败时的业务码
-        if (res.isSuccess()) {
-            res.setCode(CommonCodes.OPERATE_SUCCESS.getCode());
-        }
-
         return res;
     }
 
@@ -107,12 +102,12 @@ public class CommonResponseAdvice implements ResponseBodyAdvice {
 
         // 花括号表示宿主指定了独立的资源键。
         if (message.startsWith("{") && message.endsWith("}")) {
-            code = message.substring(1, message.length() - 1);
-            message = code;
-            key = code;
+            key = message.substring(1, message.length() - 1);
+            message = key;
         }
         // 通用码不覆盖显式文案或缺少独立错误码的失败提示。
-        else if (CommonCodes.OPERATE_SUCCESS.getCode().equals(code)) {
+        else if (CommonCodes.OPERATE_SUCCESS.getCode().equals(code)
+                || CommonCodes.OPERATE_FAILED.getCode().equals(code)) {
             key = response.isSuccess() && message.isEmpty() ? CommonCodes.OPERATE_SUCCESS.getKey() : null;
         }
 

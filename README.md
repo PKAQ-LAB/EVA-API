@@ -8,6 +8,12 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 当前源码迁包后，账号实体、Mapper 和创建服务位于 `org.pkaq.core.account` 下，许可客户端位于 `org.pkaq.license`，签发服务位于 `org.pkaq.license.server`。从 1.2.1.7 升级时同步调整导入、显式包扫描和签发启动类，再重新编译。
 
+## 1.2.1.9 接入变更
+
+应用根包只需 `@SpringBootApplication`。各组件自行装配，使用单一或主数据源的宿主无需声明 EVA 组件、Mapper、别名、类型处理器和 XML 路径。详见[接入条件与覆盖方式](docs/EVA_CAPABILITIES.md#应用启动和响应码)。
+
+业务响应码统一为 `0x0MMGG-NNNNN`。成功与失败分别以 `success` 判断，按[业务响应码速查](docs/RESPONSE_CODES.md)定位具体操作。先升级客户端以兼容新旧码。下文旧版本迁移表保留当时的编码约定。
+
 ## 按场景选模块
 
 以下依赖的 group 均为 `org.pkaq`。同一个应用中的 EVA 库使用同一正式版本，版本集中维护在应用的 Gradle 版本目录中。

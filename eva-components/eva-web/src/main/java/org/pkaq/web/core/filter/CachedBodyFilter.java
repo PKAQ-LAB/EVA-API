@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -19,7 +18,6 @@ import java.io.IOException;
  * @date 2026-03-17
  */
 @Slf4j
-@Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 100)
 public class CachedBodyFilter extends OncePerRequestFilter {
 

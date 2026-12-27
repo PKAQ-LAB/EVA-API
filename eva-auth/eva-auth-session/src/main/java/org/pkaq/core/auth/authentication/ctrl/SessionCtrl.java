@@ -115,7 +115,7 @@ public class SessionCtrl {
     @ExceptionHandler(DataAccessException.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public Response<?> unavailable() {
-        return Response.failure("会话服务暂时不可用");
+        return Response.failure(AuthCodes.SESSION_UNAVAILABLE);
     }
 
     /**

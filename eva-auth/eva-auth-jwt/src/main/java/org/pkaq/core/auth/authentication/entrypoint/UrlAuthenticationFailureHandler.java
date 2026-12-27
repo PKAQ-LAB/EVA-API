@@ -45,6 +45,6 @@ public class UrlAuthenticationFailureHandler implements AuthenticationFailureHan
 
         loginLogService.saveFailure(httpServletRequest, bizcode.getMsg());
 
-        ResponseUtil.write(httpServletResponse, Response.failure(bizcode.getCode(), bizcode.getMsg()));
+        ResponseUtil.write(httpServletRequest, httpServletResponse, Response.failure(bizcode));
     }
 }

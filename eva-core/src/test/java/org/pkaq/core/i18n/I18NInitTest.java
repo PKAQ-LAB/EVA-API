@@ -58,15 +58,31 @@ class I18NInitTest {
     void loadsOnlyCoreMessages() {
         new ApplicationContextRunner().withUserConfiguration(Worker.class).run(context -> {
             assertThat(context).hasSingleBean(ResourceBundleMessageSource.class);
+            assertThat(context.getBean(ResourceBundleMessageSource.class).getBasenameSet())
+                    .doesNotContain("messages");
             assertThat(context.getMessage("common.query_success", null, Locale.US)).isEqualTo("Query successful");
             assertThat(context.getMessage("common.code.required", null, Locale.CHINA)).isEqualTo("编码不允许为空");
 
             // 缺少对应组件时不得暴露该组件的业务文案
-            for (String key : new String[]{"0x000-00025", "limited_user", "sys.operate.description",
+            for (String key : new String[]{"auth.registration_disabled", "limited_user", "sys.operate.description",
                     "sys.dict.code.empty"}) {
                 assertThat(context.getMessage(key, null, null, Locale.CHINA)).isNull();
             }
         });
+    }
+
+    /**
+     * 保留只配置英文资源的宿主消息。
+     * 默认资源不存在时仍按请求语言查找同名的地区文件。
+     */
+    @Test
+    void keepsLocaleOnlyMessages(@TempDir Path directory) throws IOException {
+        Files.writeString(directory.resolve("messages_en.properties"), "common.save_success=Stored");
+        try (var loader = new URLClassLoader(new URL[]{directory.toUri().toURL()}, getClass().getClassLoader())) {
+            new ApplicationContextRunner().withClassLoader(loader).withUserConfiguration(Worker.class)
+                    .run(context -> assertThat(context.getMessage("common.save_success", null, Locale.US))
+                            .isEqualTo("Stored"));
+        }
     }
 
     /**

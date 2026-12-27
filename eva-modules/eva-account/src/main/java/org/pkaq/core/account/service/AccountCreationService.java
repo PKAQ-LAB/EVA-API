@@ -25,14 +25,14 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class AccountCreationService implements IAccountCreation {
-    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
-    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
-
     private static final Set<String> ILLEGAL_ACCOUNTS =
             Set.of("null", "undefined", "true", "false", "admin", "root", "");
 
     // 账号数据访问接口
     private final AccountMapper accountMapper;
+
+    // 与登录校验共用的账号密码编码器
+    private final BCryptPasswordEncoder passwordEncoder;
 
     /**
      * 沿用管理端账号保留字校验。
@@ -73,7 +73,7 @@ public class AccountCreationService implements IAccountCreation {
         AccountEntity entity = new AccountEntity();
         entity.setId(command.getId() == null || command.getId() == 0L ? IdWorker.getId() : command.getId());
         entity.setAccount(command.getAccount());
-        entity.setPassword(PASSWORD_ENCODER.encode(command.getPassword()));
+        entity.setPassword(passwordEncoder.encode(command.getPassword()));
         entity.setAvatar(command.getAvatar());
         entity.setNickName(command.getNickName());
         entity.setTel(command.getTel());

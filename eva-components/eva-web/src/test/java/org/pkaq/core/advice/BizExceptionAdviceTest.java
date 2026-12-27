@@ -51,7 +51,7 @@ class BizExceptionAdviceTest {
         assertEquals(200, response.getStatus());
         assertEquals(4, body.size());
         assertFalse(body.get("success").asBoolean());
-        assertEquals("4200", body.get("code").asString());
+        assertEquals("0x00106-00001", body.get("code").asString());
         assertEquals(CommonCodes.PERMISSION_DENY.getMsg(), body.get("message").asString());
         assertTrue(body.get("data").isNull());
         assertFalse(json.contains("internal-only"));
@@ -63,13 +63,13 @@ class BizExceptionAdviceTest {
         assertEquals(BizException.class.getName(), info.getExceptionType());
         assertEquals(CommonCodes.PERMISSION_DENY.getMsg(), info.getSummary());
 
-        // 同一失败在英语下优先使用编码，中文缺少编码时回退到枚举键。
+        // 两种语言都按枚举键解析，英文同时存在数字键时仍保留业务域的语义。
         for (var locale : new Locale[]{Locale.ENGLISH, Locale.CHINESE}) {
             var result = mvc.perform(get("/args").locale(locale)).andReturn().getResponse();
             var failure = mapper.readTree(result.getContentAsByteArray());
             assertEquals(200, result.getStatus());
             assertEquals(code.getCode(), failure.get("code").asString());
-            String expected = Locale.ENGLISH.equals(locale) ? "By code A{0}" : "节点 A{0}";
+            String expected = Locale.ENGLISH.equals(locale) ? "By key A{0}" : "节点 A{0}";
             assertEquals(expected, failure.get("message").asString());
             assertTrue(failure.get("data").isNull());
             assertEquals("[A{0}] 存在子节点，无法删除", events.getLast().getSummary());

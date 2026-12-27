@@ -20,9 +20,6 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class TenantPrivateAccountService {
-    // 沿用登录校验使用的 BCrypt 格式，直接保存无算法前缀的摘要。
-    private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
-
     private static final long ROOT_PID = 0L;
 
     // 数据库查询模板
@@ -30,6 +27,9 @@ public class TenantPrivateAccountService {
 
     // 目标租户独立数据库模式执行器
     private final TargetTenantExecutor targetTenantExecutor;
+
+    // 与登录校验共用的账号密码编码器
+    private final BCryptPasswordEncoder passwordEncoder;
 
     /**
      * 初始化租户根组织和管理员账号。
@@ -60,7 +60,7 @@ public class TenantPrivateAccountService {
                         ACCOUNT, PASSWORD, NICK_NAME, PERM_VER)
                     VALUES (?, 0, 0, ?, 0, CURRENT_TIMESTAMP, ?, ?, ?, 0)
                     """, adminId, FrozenEnumm.READ_ONLY.getCode(), account,
-                    PASSWORD_ENCODER.encode(password), account);
+                    passwordEncoder.encode(password), account);
             jdbcTemplate.update("""
                     INSERT INTO SYS_ACCOUNT_PROFILE(ACCOUNT_ID, CODE, NAME, DEPT_ID)
                     VALUES (?, ?, ?, ?)

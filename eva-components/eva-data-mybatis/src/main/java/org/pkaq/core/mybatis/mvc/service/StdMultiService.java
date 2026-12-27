@@ -5,6 +5,9 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.reflect.GenericTypeUtils;
+import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.exception.BizException;
 import org.pkaq.core.mybatis.mvc.entity.StdLineEntity;
 import org.pkaq.core.mybatis.mvc.entity.StdMultiEntity;
 import org.pkaq.core.mybatis.util.PageResult;
@@ -43,17 +46,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      * @return 实体类对象
      */
     public T getById(String id) {
-        T main = this.mapper.selectById(id);
-        LambdaQueryWrapper<S> q = Wrappers.lambdaQuery();
-        q.eq(S::getMainId, id);
-
-        // 主记录不存在时无需再加载明细
-        if (null == main) return null;
-
-        List<S> line = this.lineMapper.selectList(q);
-        main.setLines(line);
-
-        return main;
+        return withLines(getMain(id));
     }
 
     /**
@@ -64,16 +57,21 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      * @return
      */
     public T getByEntity(T entity) {
-        T main = this.mapper.selectOne(Wrappers.lambdaQuery(entity));
-        LambdaQueryWrapper<S> q = Wrappers.lambdaQuery();
-        q.eq(S::getMainId, main.getId());
+        return withLines(this.mapper.selectOne(Wrappers.lambdaQuery(entity)));
+    }
 
+    /**
+     * 装配主记录对应的明细。
+     * 按数据库返回的主键查询，避免把接口字符串直接与数值列比较。
+     */
+    private T withLines(T main) {
         // 未命中主表记录时不组装从表数据
-        if (null == main) return null;
+        if (null == main) {
+            return null;
+        }
 
-        List<S> line = this.lineMapper.selectList(q);
-        main.setLines(line);
-
+        LambdaQueryWrapper<S> query = lineQuery().eq(S::getMainId, main.getId());
+        main.setLines(this.lineMapper.selectList(query));
         return main;
     }
 
@@ -85,7 +83,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      * @return
      */
     public T getMain(String id) {
-        return this.mapper.selectById(id);
+        return this.mapper.selectById(parseId(id));
     }
 
     /**
@@ -96,9 +94,7 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      * @return
      */
     public List<S> getLine(String mainId) {
-        LambdaQueryWrapper<S> q = Wrappers.lambdaQuery();
-        q.eq(S::getMainId, mainId);
-        return this.lineMapper.selectList(q);
+        return this.lineMapper.selectList(lineQuery().eq(S::getMainId, parseId(mainId)));
     }
 
     /**
@@ -109,37 +105,37 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void merge(T entity) {
-        long id = entity.getId();
-        // 校验code唯一性
+        Long id = entity.getId();
+        boolean inserting = null == id || 0L == id;
 
         // 新增主记录时先分配供明细引用的主键
-        if (0 == id) {
-            // 保存主表
-            long mainId = IdWorker.getId();
+        if (inserting) {
+            entity.setId(IdWorker.getId());
+        }
+        int affected = inserting ? this.mapper.insert(entity) : this.mapper.updateById(entity);
 
-            entity.setId(mainId);
-            this.mapper.insert(entity);
+        // 主记录不存在、版本冲突或不可写时，不能继续替换原有明细。
+        if (1 != affected) {
+            CommonCodes.OPERATE_FAILED.newException();
+        }
 
-            // 保存子表
-            if (!CollectionUtils.isEmpty(entity.getLines())) {
-                entity.getLines().forEach(item -> {
-                    item.setMainId(mainId);
-                    lineMapper.insert(item);
-                });
-            }
-        } else {
-            this.mapper.updateById(entity);
+        // 空明细沿用只保存主记录的约定
+        if (CollectionUtils.isEmpty(entity.getLines())) {
+            return;
+        }
 
-            // 更新子表， 先删除再插入
-            if (!CollectionUtils.isEmpty(entity.getLines())) {
-                LambdaQueryWrapper<S> deleteWrapper = Wrappers.lambdaQuery();
-                deleteWrapper.eq(S::getMainId, id);
-                this.lineMapper.delete(deleteWrapper);
+        // 仅在替换已有单据明细时清理原记录
+        if (!inserting) {
+            this.lineMapper.delete(lineQuery().eq(S::getMainId, id));
+        }
 
-                entity.getLines().forEach(item -> {
-                    item.setMainId(id);
-                    lineMapper.insert(item);
-                });
+        // 新增和编辑都使用保存后的主键关联明细
+        for (S line : entity.getLines()) {
+            line.setMainId(entity.getId());
+
+            // 任一明细未能落库，回滚整张单据。
+            if (1 != this.lineMapper.insert(line)) {
+                CommonCodes.OPERATE_FAILED.newException();
             }
         }
     }
@@ -205,13 +201,35 @@ public abstract class StdMultiService<M extends BaseMapper<T>,
      */
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRED)
     public void delete(Set<String> param) {
-        // 先删除子表 再删除主表
-        LambdaQueryWrapper<S> lineWrapper = Wrappers.lambdaQuery();
-        lineWrapper.in(S::getMainId, param);
-        this.lineMapper.delete(lineWrapper);
-
-        this.mapper.deleteByIds(param);
+        // 空集合不能作为批量删除条件。
+        if (CollectionUtils.isEmpty(param)) {
+            CommonCodes.NULL_ID.newException();
+        }
+        Set<?> submitted = param;
+        List<Long> ids = submitted.stream().map(value -> parseId(String.valueOf(value))).distinct().toList();
+        this.lineMapper.delete(lineQuery().in(S::getMainId, ids));
+        this.mapper.deleteByIds(ids);
     }
 
+    /**
+     * 为当前单据创建明细查询条件。
+     * 泛型方法引用只能定位到抽象明细基类，必须指定业务明细类型才能加载实际映射。
+     */
+    @SuppressWarnings("unchecked")
+    private LambdaQueryWrapper<S> lineQuery() {
+        Class<?>[] types = GenericTypeUtils.resolveTypeArguments(getClass(), StdMultiService.class);
+        return Wrappers.lambdaQuery((Class<S>) types[3]);
+    }
 
+    /**
+     * 转换接口提交的主键。
+     * 主表和明细关联均使用长整型，非法编号统一返回参数错误。
+     */
+    private Long parseId(String value) {
+        try {
+            return Long.valueOf(value);
+        } catch (NumberFormatException exception) {
+            throw new BizException(CommonCodes.PARAM_ERROR, exception);
+        }
+    }
 }

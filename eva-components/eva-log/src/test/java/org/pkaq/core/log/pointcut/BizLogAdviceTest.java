@@ -17,6 +17,7 @@ import org.pkaq.core.log.events.BusinessLogEventHandler;
 import org.pkaq.core.log.events.ErrorIncidentEventHandler;
 import org.pkaq.core.context.CurrentUser;
 import org.pkaq.core.context.UserContext;
+import org.pkaq.core.mvc.vo.Response;
 import org.pkaq.core.util.json.JsonUtil;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -244,11 +245,34 @@ class BizLogAdviceTest {
         assertEquals(Boolean.FALSE, saved.getSuccess());
     }
 
+    /**
+     * 核对业务拒绝时的日志。
+     * 即使没有抛出异常，也应保留失败响应并记录失败。
+     */
+    @Test
+    void recordsBusinessFailure() throws Throwable {
+        Fixture fixture = fixture("edit", command(22L));
+        Response<Object> rejected = Response.failure("操作未完成");
+        when(fixture.joinPoint().proceed()).thenReturn(rejected);
+        assertTrue(fixture.advice().around(fixture.joinPoint()) == rejected);
+        BizLogEntity entity = saved(fixture);
+        assertFalse(entity.getSuccess());
+        assertTrue(entity.getDescription().startsWith(BusinessLogEventHandler.FAILURE_PREFIX));
+    }
+
+    /**
+     * 核对保存操作的审计分类。
+     * 空主键和零主键表示新增，已有主键表示更新。
+     */
     @Test
     void preservesCreateAndUpdateClassification() throws Throwable {
         Fixture create = fixture("edit", command(null));
         create.advice().around(create.joinPoint());
         assertEquals("C", saved(create).getOperateType());
+
+        Fixture zero = fixture("edit", command(0L));
+        zero.advice().around(zero.joinPoint());
+        assertEquals("C", saved(zero).getOperateType());
 
         Fixture update = fixture("edit", command(22L));
         update.advice().around(update.joinPoint());

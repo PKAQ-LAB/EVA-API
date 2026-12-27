@@ -10,11 +10,29 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * 核验 JSON 工具迁移后业务快照、登录参数和签名正文的读写契约。
  */
 class JsonUtilTest {
+    /**
+     * 验证解析异常策略与目标类型解耦。
+     * 普通类型与泛型分别覆盖严格、可空及兼容入口。
+     */
+    @Test
+    void reportsInvalidJsonConsistently() {
+        var type = new TypeReference<List<Long>>() { };
+        assertEquals(List.of(1L), JsonUtil.parseStrict("[1]", type));
+        assertEquals(1L, JsonUtil.parseOrNull("1", Long.class));
+        assertNull(JsonUtil.parseOrNull("[", type));
+        assertNull(JsonUtil.parseOrNull("[", Long.class));
+        assertThrows(RuntimeException.class, () -> JsonUtil.parseStrict("[", type));
+        assertThrows(RuntimeException.class, () -> JsonUtil.parseStrict("[", Long.class));
+        assertNull(JsonUtil.parse("[", Long.class));
+        assertThrows(RuntimeException.class, () -> JsonUtil.parse("[", type));
+    }
+
     /**
      * 验证新旧快照的时间精度和账号标识。
      * 读取旧 ISO 文本保留小数秒，重新输出时统一到秒并保留长整数精度。

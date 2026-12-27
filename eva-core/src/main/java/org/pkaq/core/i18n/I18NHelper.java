@@ -31,14 +31,24 @@ public class I18NHelper {
 
     /**
      * 按统一优先级解析业务文案。
-     * 共享成功码按操作区分，其他业务码优先查编码，再查枚举键，最后使用默认模板。
+     * 先查业务域与枚举键，再兼容按响应码配置的文案，最后使用默认模板。
      */
     public String getMsg(BizCode bizCode, Object... args) {
-        String code = bizCode.getCode();
-        String[] keys = CommonCodes.OPERATE_SUCCESS.getCode().equals(code)
-                ? new String[]{bizCode.getKey()} : new String[]{code, bizCode.getKey()};
+        return resolve(messageSource, bizCode, LocaleContextHolder.getLocale(), args);
+    }
+
+    /**
+     * 按请求语言解析业务消息。
+     * 认证过滤器和控制器使用相同的资源查找顺序，参数只格式化一次。
+     */
+    public static String resolve(MessageSource source, BizCode bizCode, Locale locale, Object... args) {
+        // 空消息标记不查资源，避免缺失文案时抛出二次异常。
+        if (bizCode == CommonCodes.NULL_MSG) {
+            return null;
+        }
+        String[] keys = {bizCode.getKey(), bizCode.getCode()};
         var message = new DefaultMessageSourceResolvable(keys, args, bizCode.getMsg());
-        return messageSource.getMessage(message, LocaleContextHolder.getLocale());
+        return source.getMessage(message, locale);
     }
 
     /**

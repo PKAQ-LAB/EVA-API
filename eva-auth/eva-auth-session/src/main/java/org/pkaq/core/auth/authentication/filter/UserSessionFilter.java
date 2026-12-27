@@ -97,7 +97,8 @@ public class UserSessionFilter extends OncePerRequestFilter {
         try {
             input = transport.read(request);
         } catch (IllegalArgumentException failure) {
-            ResponseUtil.write(response, HttpStatus.FORBIDDEN, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
+            ResponseUtil.write(request, response, HttpStatus.FORBIDDEN,
+                    Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
             return;
         }
         boolean headerChannel = SessionTransport.NATIVE.equals(input.channel());
@@ -107,7 +108,8 @@ public class UserSessionFilter extends OncePerRequestFilter {
 
         // 拒绝混用认证通道或缺少可信来源的写请求
         if (invalidNative || mixedLogin || browserWrite && !transport.trustedWrite(request)) {
-            ResponseUtil.write(response, HttpStatus.FORBIDDEN, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
+            ResponseUtil.write(request, response, HttpStatus.FORBIDDEN,
+                    Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
             return;
         }
 
@@ -119,7 +121,8 @@ public class UserSessionFilter extends OncePerRequestFilter {
 
         // 缺少可解析的会话标识时拒绝认证
         if (input.key() == null) {
-            ResponseUtil.write(response, HttpStatus.UNAUTHORIZED, Response.failure(AuthCodes.LOGIN_EXPIRED));
+            ResponseUtil.write(request, response, HttpStatus.UNAUTHORIZED,
+                    Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
         // 退出在控制器内校验并删除当前凭据，不提前刷新空闲期限。
@@ -131,13 +134,15 @@ public class UserSessionFilter extends OncePerRequestFilter {
         try {
             decision = sessions.read(input.key(), input.channel());
         } catch (DataAccessException unavailable) {
-            ResponseUtil.write(response, HttpStatus.SERVICE_UNAVAILABLE, Response.failure(CommonCodes.SERVER_ERROR));
+            ResponseUtil.write(request, response, HttpStatus.SERVICE_UNAVAILABLE,
+                    Response.failure(CommonCodes.SERVER_ERROR));
             return;
         }
 
         // 会话已失效时阻止恢复登录身份
         if (!decision.valid()) {
-            ResponseUtil.write(response, HttpStatus.UNAUTHORIZED, Response.failure(AuthCodes.LOGIN_EXPIRED));
+            ResponseUtil.write(request, response, HttpStatus.UNAUTHORIZED,
+                    Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
         var session = decision.session();
@@ -147,7 +152,8 @@ public class UserSessionFilter extends OncePerRequestFilter {
         // 租户库代次变化后不再接受旧会话
         if (evaConfig.getTenant().isSchemaMode()
                 && tenantLoginResolver.resolveId(tenantId).schemaGeneration() != session.schemaGeneration()) {
-            ResponseUtil.write(response, HttpStatus.UNAUTHORIZED, Response.failure(AuthCodes.LOGIN_EXPIRED));
+            ResponseUtil.write(request, response, HttpStatus.UNAUTHORIZED,
+                    Response.failure(AuthCodes.LOGIN_EXPIRED));
             return;
         }
         var state = evaConfig.getTenant().isSchemaMode()
@@ -174,7 +180,8 @@ public class UserSessionFilter extends OncePerRequestFilter {
 
         // 账号状态校验未通过时返回对应拒绝原因
         if (denied != null) {
-            ResponseUtil.write(response, HttpStatus.UNAUTHORIZED, Response.failure(denied));
+            ResponseUtil.write(request, response, HttpStatus.UNAUTHORIZED,
+                    Response.failure(denied));
             return;
         }
         String account = session.profile().user().getAccount();
@@ -183,7 +190,7 @@ public class UserSessionFilter extends OncePerRequestFilter {
 
         // 普通业务接口必须通过角色资源授权
         if (!management && !resourceAuthorizationService.hasPermission(tenantId, roles, request.getMethod(), path)) {
-            ResponseUtil.write(response, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
+            ResponseUtil.write(request, response, Response.failure(AuthCodes.RESOURCE_FORBIDDEN));
             return;
         }
         // 仅对通过身份、租户和资源检查的请求续期。轮换操作自行校验并更新会话。
@@ -191,13 +198,15 @@ public class UserSessionFilter extends OncePerRequestFilter {
             try {
                 decision = sessions.touch(input.key(), input.channel());
             } catch (DataAccessException unavailable) {
-                ResponseUtil.write(response, HttpStatus.SERVICE_UNAVAILABLE, Response.failure(CommonCodes.SERVER_ERROR));
+                ResponseUtil.write(request, response, HttpStatus.SERVICE_UNAVAILABLE,
+                        Response.failure(CommonCodes.SERVER_ERROR));
                 return;
             }
 
             // 会话已失效时阻止恢复登录身份
             if (!decision.valid()) {
-                ResponseUtil.write(response, HttpStatus.UNAUTHORIZED, Response.failure(AuthCodes.LOGIN_EXPIRED));
+                ResponseUtil.write(request, response, HttpStatus.UNAUTHORIZED,
+                        Response.failure(AuthCodes.LOGIN_EXPIRED));
                 return;
             }
             session = decision.session();

@@ -1,6 +1,13 @@
 package org.pkaq.license.server;
 
-import de.schlichtherle.license.*;
+import de.schlichtherle.license.CipherParam;
+import de.schlichtherle.license.DefaultCipherParam;
+import de.schlichtherle.license.DefaultKeyStoreParam;
+import de.schlichtherle.license.DefaultLicenseParam;
+import de.schlichtherle.license.KeyStoreParam;
+import de.schlichtherle.license.LicenseContent;
+import de.schlichtherle.license.LicenseManager;
+import de.schlichtherle.license.LicenseParam;
 import lombok.extern.slf4j.Slf4j;
 import org.pkaq.core.util.date.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +43,7 @@ public class LicenseGenerator {
      * @throws Exception
      */
     public void create() throws Exception {
-        LicenseManager licenseManager = LicenseManagerHolder.getLicenseManager(initLicenseParams());
+        LicenseManager licenseManager = new LicenseManager(initLicenseParams());
         licenseManager.store(buildLicenseContent(), new File(licenseConfig.getLicPath()));
         log.info("------ 证书发布成功 ------");
     }

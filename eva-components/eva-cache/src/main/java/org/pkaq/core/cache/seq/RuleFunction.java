@@ -5,6 +5,7 @@ import org.pkaq.core.exception.BizException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * 自定义序列号规则生成工具
@@ -43,16 +44,17 @@ public class RuleFunction {
         return prefix != null ? prefix : "";
     }
 
-
     /**
      * 生成当前周期的流水序号。
-     * 先计算计数周期的日期标识，再向序列存储申请编号。
+     * Redis 继续从一递增，输出编号时按指定起始值偏移，不重置已有计数。
      */
     public String seq(int start, int length, String resetPeriod) {
         String datePattern = getDatePattern(resetPeriod);
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern(datePattern));
         long seqNum = sequenceRepository.getNextSequence(tenantId, date, resetPeriod);
-        return String.format("%0" + length + "d", seqNum);
+        long number = Math.addExact(seqNum, start - 1L);
+
+        return String.format(Locale.ROOT, "%0" + length + "d", number);
     }
 
     /**
@@ -62,11 +64,10 @@ public class RuleFunction {
     private String getDatePattern(String resetPeriod) {
         // 按重置周期决定日期在序号中的精度
         return switch (resetPeriod) {
-            case "D" -> "yyyyMMdd";
-            case "M" -> "yyyyMM";
-            case "Y" -> "yyyy";
-            default ->
-                    throw new BizException(CacheCodes.SERVER_ERROR_CACHE_PERIOD, "Unsupported reset period: " + resetPeriod);
+            case "D", "DAILY" -> "yyyyMMdd";
+            case "M", "MONTHLY" -> "yyyyMM";
+            case "Y", "YEARLY", "YY" -> "yyyy";
+            default -> throw new BizException(CacheCodes.SERVER_ERROR_CACHE_PERIOD, resetPeriod);
         };
     }
 }

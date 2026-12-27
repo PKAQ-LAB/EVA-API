@@ -44,7 +44,7 @@ class LogoutIntegrationTest {
                         .cookie(new Cookie("user_info", "stale-user")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("0x000-00005"))
+                .andExpect(jsonPath("$.code").value("0x00200-00005"))
                 .andExpect(cookie().doesNotExist("access_token"))
                 .andExpect(cookie().doesNotExist("refresh_token"));
     }

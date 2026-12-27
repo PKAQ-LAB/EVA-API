@@ -9,9 +9,7 @@ import net.sf.jsqlparser.schema.Table;
 import org.pkaq.core.annotation.Ignore;
 import org.pkaq.core.mybatis.enums.DataPermissionEnumm;
 import org.pkaq.core.mybatis.log.LogQueryAccess;
-import org.pkaq.core.mybatis.log.LoginLogQueryScope;
 import org.pkaq.core.mybatis.permission.PostReadScope;
-import org.pkaq.core.mybatis.log.OpenApiAuditQueryScope;
 import org.pkaq.core.properties.DataPermission;
 import org.pkaq.core.properties.EvaConfig;
 import org.pkaq.core.context.CurrentUser;
@@ -59,37 +57,16 @@ public class MybatisPlusDataPermissionHandler implements MultiDataPermissionHand
      */
     @Override
     public Expression getSqlSegment(Table table, Expression where, String mappedStatementId) {
-        // 登录日志使用专门的历史读取和内部存储权限
-        if ("sys_login_log".equals(normalizeTableName(table.getName()))) {
-            // 历史查询必须处于已授权的登录日志读取窗口
-            if (LoginLogQueryScope.isHistory(mappedStatementId)) {
-                LoginLogQueryScope.requireHistory(mappedStatementId);
-                return null;
-            }
+        String tableName = normalizeTableName(table.getName());
 
-            // 内部写入和风险查询使用受控的存储窗口
-            if (LoginLogQueryScope.isSystem(mappedStatementId)) {
-                LoginLogQueryScope.requireStorage(mappedStatementId);
-                return null;
-            }
-        }
-
-        // 开放接口调用记录必须通过集中审计授权
-        if ("api_call_log".equals(normalizeTableName(table.getName()))) {
-            OpenApiAuditQueryScope.requireAuthorized(mappedStatementId);
+        // 日志专用范围先于通用开关执行，普通日志仍需继续检查数据权限。
+        if (LogQueryAccess.checkDedicatedScope(tableName, mappedStatementId)) {
             return null;
-        }
-        // 仅保护日志读取语句，后台写入和归档不能依赖请求身份。
-        if (Set.of("log_biz", "log_biz_archive", "log_error").contains(normalizeTableName(table.getName()))
-                && (mappedStatementId.startsWith("org.pkaq.core.mybatis.log.mapper.BusinessLogMapper.select")
-                || mappedStatementId.startsWith("org.pkaq.core.mybatis.log.mapper.BusinessLogMapper.countLogs")
-                || mappedStatementId.startsWith("org.pkaq.core.mybatis.exception.mapper.ErrorIncidentMapper.select"))) {
-            LogQueryAccess.requireAll();
         }
         DataPermission config = this.evaConfig.getDataPermission();
 
         // 未启用数据过滤或命中明确豁免时不追加普通范围条件
-        if (!config.isEnable() || shouldIgnore(table, mappedStatementId, config)) {
+        if (!config.isEnable() || shouldIgnore(tableName, mappedStatementId, config)) {
             return null;
         }
         CurrentUser currentUser = UserContext.currentOrNull();
@@ -249,8 +226,7 @@ public class MybatisPlusDataPermissionHandler implements MultiDataPermissionHand
      * 判断是否需要忽略。
      * 在构造过滤表达式前核对查询的豁免条件。
      */
-    private boolean shouldIgnore(Table table, String statementId, DataPermission config) {
-        String tableName = normalizeTableName(table.getName());
+    private boolean shouldIgnore(String tableName, String statementId, DataPermission config) {
 
         // 内部表及明确排除的表不使用通用过滤表达式
         if (INTERNAL_TABLES.contains(tableName) || containsIgnoreCase(config.getExcludeTables(), tableName)) {

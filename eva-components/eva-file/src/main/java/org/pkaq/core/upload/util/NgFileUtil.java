@@ -10,7 +10,7 @@ import org.pkaq.core.upload.condition.DefaultNgCondition;
 import org.pkaq.core.upload.provider.FileProvider;
 import org.pkaq.core.util.Snowflake;
 import org.pkaq.core.util.date.DateUtils;
-import org.pkaq.core.util.file.FileUtils;
+import org.pkaq.core.util.file.FileToolCodes;
 import org.pkaq.core.util.file.ImageUtils;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
@@ -23,12 +23,19 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 /**
- * 文件上传工具类
+ * 管理本地临时文件、正式文件与头像缩略图。
  */
 @Slf4j
 @Component
@@ -36,8 +43,16 @@ import java.util.List;
 @Conditional(DefaultNgCondition.class)
 public class NgFileUtil implements FileProvider {
 
+    // 仅允许受控目录中的单个文件名，兼容历史编号和缩略图。
+    private static final Pattern FILE_NAME = Pattern.compile("[a-zA-Z0-9_-]+(?:[.][a-zA-Z0-9_-]+)+");
+
+    // 缩略图沿用正式文件名并添加固定前缀。
     private static final String THUMBNAIL_NAME = "thumbnail_";
+
+    // 保留现有节点号。
     private static final long SNOW = 16;
+
+    // 保留现有时间基准。
     private static final long FLAKE = 18;
 
     // 分布式主键生成器
@@ -49,117 +64,147 @@ public class NgFileUtil implements FileProvider {
     // 文件上传与存储配置
     private final UploadProperties upload;
 
-
     /**
-     * 文件上传 默认上传到配置的tmp目录
-     * 接收上传文件并返回后续存储使用的标识。
-     *
-     * @param file
-     * @return
+     * 接收本地临时文件。
+     * 仅保留白名单内的完整后缀，客户端路径不参与磁盘定位。
      */
     @Override
     public String upload(MultipartFile file, String path) {
-        // 上传图片名
-        String fileName = file.getOriginalFilename();
-        // 后缀名
-        String suffixName = "";
-        // 新图片名
-        String newFileName = "";
+        // 空内容不能转为正式文件。
+        if (null == file || file.isEmpty()) {
+            throw new BizException(UploadCodes.FILEIO_ERROR);
+        }
+        String original = file.getOriginalFilename();
 
-        // 根据原始文件名识别待上传的文件类型
-        if (StringUtils.hasText(fileName)) {
-            suffixName = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
-            newFileName = snowflake.nextId() + "." + suffixName;
-        } else {
-            log.error(UploadCodes.FILEIO_ERROR.getMsg());
+        // 没有有效后缀时无法校验类型。
+        if (null == original || original.lastIndexOf('.') <= 0) {
             throw new BizException(UploadCodes.FILENAME_ERROR);
         }
-        // 判断上传文件是否符合格式
-        if (upload.getAllowSuffixName().toLowerCase().contains(suffixName)) {
-            String destPath = upload.getTempPath();
+        String suffix = original.substring(original.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        String allowed = upload.getAllowSuffixName();
 
-            // 统一目录末尾的分隔符，避免路径拼接错误
-            if (StringUtils.hasText(destPath) && !destPath.endsWith("/")) {
-                destPath += "/";
-            }
-
-            // 创建临时文件夹
-            File tempFile = new File(destPath + newFileName);
-
-            // 首次上传时按需创建父目录
-            if (!tempFile.getParentFile().exists()) {
-                tempFile.getParentFile().mkdir();
-            }
-            // 存储文件
-            try {
-                file.transferTo(tempFile);
-                tempFile.setReadable(true, false);
-            } catch (Exception e) {
-                log.error(UploadCodes.FILEIO_ERROR.getMsg());
-                throw new BizException(UploadCodes.FILESAVE_ERROR);
-            }
-        } else {
-            log.error(UploadCodes.FILETYPE_NOT_SUPPORTED.getMsg());
+        // 采用完整后缀匹配，避免子串误命中。
+        if (!StringUtils.hasText(allowed)
+                || Arrays.stream(allowed.split(",")).map(String::trim).noneMatch(suffix::equalsIgnoreCase)) {
             throw new BizException(UploadCodes.FILETYPE_NOT_SUPPORTED);
         }
-
-        // 放入缓存
-        this.cachePut(newFileName);
-
-        return newFileName;
+        String name = snowflake.nextId() + "." + suffix;
+        Path temporary = resolve(upload.getTempPath(), name);
+        try (var input = file.getInputStream()) {
+            Files.createDirectories(temporary.getParent());
+            Files.copy(input, temporary);
+        } catch (IOException exception) {
+            throw new BizException(UploadCodes.FILESAVE_ERROR, exception);
+        }
+        cachePut(name);
+        return name;
     }
 
     /**
-     * 将图片从缓存目录移动到storage目录
-     * 将临时上传内容转入正式存储。
-     *
-     * @param filenames
-     * @return
+     * 转正普通文件。
+     * 全部转正成功后按输入顺序返回文件标识。
      */
     @Override
     public List<String> storage(String... filenames) throws IOException {
-        String tempPath = upload.getTempPath();
-
-        // 逐个把临时文件转入目标位置
-        for (String filename : filenames) {
-            File sourceFile = new File(tempPath, filename);
-
-            // 跳过已被清理或转移的临时源文件
-            if (!sourceFile.exists()) {
-                continue;
-            }
-            File distFile = new File(upload.getStoragePath(), filename);
-            FileUtils.move(sourceFile, distFile, true);
-            distFile.setReadable(true, false);
-        }
-
-        return null;
+        promote(null, filenames);
+        return List.of(filenames);
     }
 
     /**
-     * 将图片从缓存目录移动到storage目录并生成缩略图
-     * 在保存原文件的同时处理缩略图。
-     *
-     * @param filenames
+     * 转正头像与缩略图。
+     * 在写入正式目录前校验缩放比例，保留原始名称。
      */
     @Override
     public void storageWithThumbnail(float scale, String... filenames) throws IOException {
-        String tempPath = upload.getTempPath();
-
-        // 对每个原文件分别处理正式存储与缩略图
-        for (String filename : filenames) {
-            File sourceFile = new File(tempPath, filename);
-
-            // 原图不存在时不尝试生成缩略图
-            if (!sourceFile.exists()) continue;
-            File distFile = new File(upload.getStoragePath(), filename);
-
-            File distFileThumbnail = new File(upload.getStoragePath(), THUMBNAIL_NAME + filename);
-            this.thumbnail(sourceFile, distFileThumbnail, scale);
-            FileUtils.move(sourceFile, distFile, true);
-            distFile.setReadable(true, false);
-            distFileThumbnail.setReadable(true, false);
+        // 缩略图不能放大或使用无效比例。
+        if (!Float.isFinite(scale) || scale <= 0 || scale > 1) {
+            throw new BizException(UploadCodes.FILETYPE_NOT_SUPPORTED);
         }
+        promote(scale, filenames);
+    }
+
+    /**
+     * 将临时文件转入正式目录。
+     * 预检整批文件，禁止覆盖已有内容，失败和回滚时还原本次移走的文件。
+     */
+    private void promote(Float scale, String[] filenames) throws IOException {
+        List<Runnable> restores = new ArrayList<>();
+
+        // 先确认所有源文件可用，避免因缺失文件导致前半批已移走。
+        for (String name : filenames) {
+            Path source = resolve(upload.getTempPath(), name);
+
+            // 不允许缺失、目录或链接作为待转正文件。
+            if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException(UploadCodes.FILESAVE_ERROR.getMsg());
+            }
+        }
+        try {
+            // 每个文件只移动一次，原位置用于业务回滚后重新提交。
+            for (String name : filenames) {
+                Path source = resolve(upload.getTempPath(), name);
+                Path stored = resolve(upload.getStoragePath(), name);
+                Files.createDirectories(stored.getParent());
+
+                // 临时和正式目录不能指向同一位置。
+                if (Files.isSameFile(source.getParent(), stored.getParent())) {
+                    throw new IOException(UploadCodes.FILESAVE_ERROR.getMsg());
+                }
+                Files.move(source, stored);
+                restores.add(() -> restore(stored, source));
+                stored.toFile().setReadable(true, false);
+
+                // 仅头像需要生成缩略图，已存在的文件不可被覆盖或回滚清理。
+                if (null != scale) {
+                    Path thumbnail = resolve(upload.getStoragePath(), THUMBNAIL_NAME + name);
+                    try (var input = Files.newInputStream(stored, LinkOption.NOFOLLOW_LINKS);
+                         var output = Files.newOutputStream(thumbnail, StandardOpenOption.CREATE_NEW)) {
+                        restores.add(() -> restore(thumbnail, null));
+                        ImageUtils.scale(input, output, scale);
+                    }
+                    thumbnail.toFile().setReadable(true, false);
+                }
+            }
+            FileTransactions.afterRollback(() -> restores.reversed().forEach(Runnable::run));
+        } catch (IOException | RuntimeException exception) {
+            restores.reversed().forEach(Runnable::run);
+            throw exception;
+        }
+    }
+
+    /**
+     * 撤销一次文件转正。
+     * 将原图移回临时区并删除本次创建的缩略图，清理异常不覆盖原始失败。
+     */
+    private void restore(Path stored, Path temporary) {
+        try {
+            // 缩略图在转正时生成，不对应临时文件。
+            if (null == temporary) {
+                Files.deleteIfExists(stored);
+            } else {
+                Files.move(stored, temporary);
+            }
+        } catch (IOException exception) {
+            log.warn("文件转正回滚失败，请核对文件标识 {}", stored.getFileName(), exception);
+        }
+    }
+
+    /**
+     * 根据文件标识定位受控目录内的文件。
+     * 禁止目录穿越、绝对路径、符号链接和回退至当前工作目录。
+     */
+    private Path resolve(String root, String name) {
+        // 只接受配置目录和单段文件标识。
+        if (!StringUtils.hasText(root) || null == name || !FILE_NAME.matcher(name).matches()) {
+            throw new BizException(UploadCodes.FILENAME_ERROR);
+        }
+        Path file = Path.of(root).resolve(name);
+
+        // 目录或链接不能参与下载、删除和转正。
+        if (Files.isSymbolicLink(file) || Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new BizException(UploadCodes.FILENAME_ERROR);
+        }
+        return file;
     }
 
     /**
@@ -190,24 +235,28 @@ public class NgFileUtil implements FileProvider {
     }
 
     /**
-     * 从持久目录删除图片以及缩略图
-     * 按存储路径定位需要移除的文件。
-     *
-     * @param fileName
+     * 删除已替换的原图及缩略图。
+     * 在当前业务事务成功提交后再执行，无事务时立即删除。
      */
     @Override
     public void delFromStorage(String fileName) {
-        String sotragePath = upload.getStoragePath();
-        File sourceFile = new File(sotragePath, fileName);
-        File sourceThumbnailFile = new File(sotragePath, THUMBNAIL_NAME + fileName);
+        Path stored = resolve(upload.getStoragePath(), fileName);
+        Path thumbnail = resolve(upload.getStoragePath(), THUMBNAIL_NAME + fileName);
+        FileTransactions.afterCommit(fileName, () -> {
+            delete(thumbnail);
+            delete(stored);
+        });
+    }
 
-        // 删除原图
-        if (sourceFile.exists()) {
-            sourceFile.delete();
-        }
-        // 删除缩略图
-        if (sourceThumbnailFile.exists()) {
-            sourceThumbnailFile.delete();
+    /**
+     * 删除指定单个文件。
+     * 文件已不存在时视作完成，其他失败必须告知调用方。
+     */
+    private void delete(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException exception) {
+            throw new BizException(FileToolCodes.FILEDEL_ERROR, exception);
         }
     }
 
@@ -221,7 +270,6 @@ public class NgFileUtil implements FileProvider {
         if (null == upload.getTempPath()) {
             return;
         }
-        File tempFileFolder = new File(upload.getTempPath());
 
         Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
 
@@ -240,55 +288,37 @@ public class NgFileUtil implements FileProvider {
             return;
         }
 
-        // 逐个定位缓存登记的临时文件
+        // 仅清理缓存登记的临时文件，禁止递归删除目录。
         for (String item : tmpFileList) {
-            // 临时目录仍有内容时继续清理残留文件
-            if (!FileUtils.isDirEmpty(tempFileFolder)) {
-                FileUtils.del(new File(tempFileFolder, item));
-            }
+            delete(resolve(upload.getTempPath(), item));
         }
-
-        // 删除完毕 从缓存中移除此key
         cache.evict(k);
     }
 
     /**
-     * 下载已保存的文件。
-     * 当前适配器未向目标输出流写入文件内容。
+     * 下载业务授权后的正式文件。
+     * 流式输出内容，由调用方负责关闭响应流。
      */
     @Override
     public void downLoad(String fileName, OutputStream out) {
-
+        Path file = resolve(upload.getStoragePath(), fileName);
+        try (var input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+            input.transferTo(out);
+        } catch (IOException exception) {
+            throw new BizException(UploadCodes.FILEIO_ERROR, exception);
+        }
     }
 
     /**
-     * 将上传的图片写入缓存 根据清理机制同时会存在3个缓存
-     * 即 当前时间-2 当前时间-1 当前时间
-     * 清除时 会清除当前时间 - 2 的缓存
-     *
-     * @param v
+     * 登记本小时上传的临时文件。
+     * 追加后写回缓存，兼容需要序列化的缓存实现。
      */
-    private void cachePut(String v) {
+    private void cachePut(String name) {
         Cache cache = cacheManager.getCache(UploadConstants.CACHE_UPLOADFILES);
-
-        String k = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
-
-        Cache.ValueWrapper valueWrapper = cache.get(k);
-
-        List<String> tmpFileList = null;
-
-        // 首次登记临时文件时建立缓存清单
-        if (null == valueWrapper) {
-            tmpFileList = new ArrayList<>();
-        } else {
-            tmpFileList = (List<String>) valueWrapper.get();
-        }
-
-        // 缓存未携带可用列表时重新初始化容器
-        if (null == tmpFileList) {
-            tmpFileList = new ArrayList<>();
-            cache.put(k, tmpFileList);
-        }
-        tmpFileList.add(v);
+        String key = UploadConstants.FILE_CACHE_PREFIX + DateUtils.format(new Date(), "HH");
+        List<String> current = cache.get(key, List.class);
+        List<String> files = null == current ? new ArrayList<>() : new ArrayList<>(current);
+        files.add(name);
+        cache.put(key, files);
     }
 }

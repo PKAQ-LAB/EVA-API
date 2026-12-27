@@ -10,9 +10,9 @@ import io.minio.errors.MinioException;
 import org.pkaq.core.exception.BizException;
 import org.pkaq.core.upload.UploadCodes;
 import org.pkaq.core.upload.provider.FileProvider;
+import org.pkaq.core.upload.util.FileTransactions;
 import org.pkaq.core.util.file.FileToolCodes;
 import org.springframework.util.Assert;
-import org.springframework.util.ClassUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -31,11 +31,6 @@ import java.util.stream.Collectors;
  * 通过 S3 协议在 RustFS 私有桶内临时上传、转正、下载与删除文件。
  */
 public final class RustFsFileProvider implements FileProvider {
-    // 允许不安装 Spring 事务模块的宿主直接使用文件服务
-    private static final boolean HAS_TRANSACTIONS = ClassUtils.isPresent(
-            "org.springframework.transaction.support.TransactionSynchronizationManager",
-            RustFsFileProvider.class.getClassLoader());
-
     // 宿主独立配置的对象存储客户端
     private final MinioClient client;
 
@@ -138,17 +133,10 @@ public final class RustFsFileProvider implements FileProvider {
         RustFsKeys keys = RustFsKeys.current();
         String original = keys.stored(fileName);
         String thumbnail = keys.thumbnail(fileName);
-        Runnable deletion = () -> {
+        FileTransactions.afterCommit(fileName, () -> {
             remove(thumbnail);
             remove(original);
-        };
-
-        // 只有安装了事务模块的应用才加载事务回调支持。
-        if (HAS_TRANSACTIONS) {
-            RustFsDeletion.afterCommit(fileName, deletion);
-        } else {
-            deletion.run();
-        }
+        });
     }
 
     /**

@@ -210,13 +210,17 @@ public abstract class StdTreeService<M extends StdTreeMapper<T>, T extends StdTr
     }
 
     /**
-     * 查询符合条件的结果条数
-     * 将 mapper.selectCount 的结果作为本次调用的返回值。
-     *
-     * @param entity
-     * @return
+     * 统计编码与当前树节点冲突的记录数。
+     * 用具体节点映射精确匹配编码，编辑时排除自身，避免实体默认模糊查询干扰判重。
      */
     public Long count(T entity) {
-        return this.mapper.selectCount(Wrappers.lambdaQuery());
+        @SuppressWarnings("unchecked")
+        Class<T> nodeType = (Class<T>) entity.getClass();
+        Long id = entity.getId();
+        var query = Wrappers.lambdaQuery(nodeType)
+                .eq(T::getCode, entity.getCode())
+                .ne(null != id && 0L != id, T::getId, id);
+
+        return this.mapper.selectCount(query);
     }
 }

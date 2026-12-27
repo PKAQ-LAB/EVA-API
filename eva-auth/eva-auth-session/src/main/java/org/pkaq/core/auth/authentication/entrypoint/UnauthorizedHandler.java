@@ -36,7 +36,7 @@ public class UnauthorizedHandler implements AuthenticationEntryPoint, Serializab
                          AuthenticationException authException) throws IOException {
         //返回json形式的错误信息
 
-        ResponseUtil.write(response, Response
+        ResponseUtil.write(request, response, Response
                 .failure(AuthCodes.LOGIN_EXPIRED));
     }
 }

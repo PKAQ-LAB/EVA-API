@@ -1,51 +1,39 @@
 package org.pkaq.license.server;
 
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.context.annotation.ComponentScan;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 /**
- * 启动类
- *
- * @author PKAQ
+ * 独立许可证签发入口。
+ * 只在明确指定签发命令时写入许可文件，不启动业务服务。
  */
-@Slf4j
 @SpringBootApplication
-@ComponentScan(basePackages = {"org.pkaq.*"})
+@RequiredArgsConstructor
 public class LicenseBooter implements CommandLineRunner {
-
     // 许可证签发器
-    @Autowired
-    private LicenseGenerator licenseGenerator;
-
-    // 许可证验证器
-    @Autowired
-    private LicenseVerify licenseVerify;
+    private final LicenseGenerator licenseGenerator;
 
     /**
-     * 启动应用。
-     * 将命令行参数传入 Spring Boot 启动流程。
+     * 启动命令行签发程序。
+     * 执行完成后释放应用上下文。
      */
     public static void main(String[] args) {
-        SpringApplication.run(LicenseBooter.class, args);
+        new SpringApplicationBuilder(LicenseBooter.class).web(WebApplicationType.NONE).run(args).close();
     }
 
     /**
-     * 启动许可证签发流程。
-     * 在启动阶段调用签发器创建许可文件。
+     * 校验签发指令。
+     * 普通启动不能覆盖已有许可证。
      */
     @Override
     public void run(String... args) throws Exception {
-        log.info(" ---- License Application Started ---- ");
+        // 只有明确的签发命令才允许写入文件。
+        if (!java.util.Arrays.asList(args).contains("--generate")) {
+            throw new IllegalArgumentException("请指定 --generate 执行许可证签发");
+        }
         licenseGenerator.create();
-        log.info(" ---- License Application Generated ---- ");
-//        licenseVerify.install();
-//        if (!licenseVerify.vertify()) {
-//            log.error("授权已过期, 请更新授权文件");
-//            Runtime.getRuntime().halt(1);
-//        }
     }
 }

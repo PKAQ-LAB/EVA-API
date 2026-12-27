@@ -39,13 +39,7 @@ spring:
 #    groups:
 #      enabled: true
 #    enabled: true
-mybatis:
-  type-handlers-package: org.pkaq.core.mybatis.enums
 mybatis-plus:
-  type-handlers-package: org.pkaq.core.mybatis.enums
-  mapper-locations: classpath*:/mapper/*.xml
-  #实体扫描，多个package用逗号或者分号分隔
-  typeAliasesPackage: org.pkaq.*.**.entity
   global-config:
     db-config:
       id-type: assign_id

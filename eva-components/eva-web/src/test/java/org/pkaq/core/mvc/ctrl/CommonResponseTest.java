@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 验证控制器与响应增强器共用成功码时的数据和消息契约。
+ * 验证控制器与响应增强器对业务码、数据和消息的处理。
  */
 class CommonResponseTest {
     // 直接使用控制器提供的受保护重载
@@ -31,7 +31,7 @@ class CommonResponseTest {
 
     /**
      * 验证通用操作的国际化消息。
-     * 同一成功码按操作区分文案，切换语言后仍保留原始数据。
+     * 每种操作有独立响应码，切换语言后仍保留原始数据。
      */
     @Test
     void localizesActionsWithoutLosingData() {
@@ -54,8 +54,9 @@ class CommonResponseTest {
                 var response = controller.success(data, action);
                 assertSame(action, response.getMtype());
                 assertNull(response.getArgs());
-                assertEquals("0000", action.getCode());
+                assertEquals("0x00100-0000" + (i + 1), action.getCode());
                 assertSame(data, write(advice, response).getData());
+                assertEquals(action.getCode(), response.getCode());
                 assertTrue(response.isSuccess());
                 assertEquals(action.getMsg(), response.getMessage());
                 LocaleContextHolder.setLocale(Locale.US);
@@ -76,26 +77,28 @@ class CommonResponseTest {
         var locale = LocaleContextHolder.getLocale();
         source.addMessage("0000", locale, "通用覆盖");
         source.addMessage("common.save_success", locale, "已存档");
-        source.addMessage("0x000-02001", locale, "未找到 {0}");
+        source.addMessage("0x00102-00001", locale, "未找到 {0}");
         var advice = new CommonResponseAdvice(new I18NHelper(source));
         var data = List.of(7);
         var saved = write(advice, controller.success(data, CommonCodes.SAVE_SUCCESS));
-        assertEquals("0000", saved.getCode());
+        assertEquals("0x00100-00002", saved.getCode());
         assertEquals("已存档", saved.getMessage());
+        assertNull(write(advice, Response.failure(CommonCodes.NULL_MSG)).getMessage());
         var custom = write(advice, controller.success(data, "自定义成功"));
         assertEquals("自定义成功", custom.getMessage());
         assertSame(data, custom.getData());
         var missing = write(advice, Response.failure(CommonCodes.CAN_NOT_FIND_RECORD, data, "A{0}"));
         assertFalse(missing.isSuccess());
-        assertEquals("0x000-02001", missing.getCode());
+        assertEquals("0x00102-00001", missing.getCode());
         assertEquals("未找到 A{0}", missing.getMessage());
         assertSame(data, missing.getData());
         var unavailable = write(advice, Response.failure("会话服务暂时不可用"));
         assertFalse(unavailable.isSuccess());
+        assertEquals(CommonCodes.OPERATE_FAILED.getCode(), unavailable.getCode());
         assertEquals("会话服务暂时不可用", unavailable.getMessage());
         var denied = write(advice, Response.failure(CommonCodes.PERMISSION_DENY));
         assertFalse(denied.isSuccess());
-        assertEquals("4200", denied.getCode());
+        assertEquals("0x00106-00001", denied.getCode());
         assertEquals(CommonCodes.PERMISSION_DENY.getMsg(), denied.getMessage());
     }
 

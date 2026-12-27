@@ -78,7 +78,7 @@ class AuthLoginCapabilityTest {
                 assertEquals(enabled, json.path("resourcePermissionEnabled").booleanValue());
                 assertTrue(json.path("dataPermissionEnabled").isBoolean());
                 assertEquals(dataEnabled, json.path("dataPermissionEnabled").booleanValue());
-                assertEquals("0000", json.path("code").stringValue());
+                assertEquals("0x00203-00002", json.path("code").stringValue());
                 assertTrue(json.path("data").isObject());
                 assertFalse(json.path("data").hasNonNull("access_token"));
                 assertTrue(response.getCookie("access_token").isHttpOnly());

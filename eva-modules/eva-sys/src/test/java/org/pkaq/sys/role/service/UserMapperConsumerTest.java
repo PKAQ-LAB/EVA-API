@@ -307,7 +307,7 @@ class UserMapperConsumerTest {
             service = new UserService(roles, posts, Optional.of(mock(FileProvider.class)), roleRefs, postRefs,
                     mock(OrganizationMapper.class), mock(ModuleService.class), mock(ModuleConvert.class),
                     Mappers.getMapper(UserConvert.class), config, events, core,
-                    mock(RoleResourceMapper.class), creation, profiles);
+                    mock(RoleResourceMapper.class), creation, profiles, PASSWORD_ENCODER);
             ReflectionTestUtils.setField(service, "mapper", users);
         }
 

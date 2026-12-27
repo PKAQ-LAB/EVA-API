@@ -38,11 +38,11 @@ class ModuleMessagesTest {
         runner.run(context -> {
             assertThat(context).hasSingleBean(ResourceBundleMessageSource.class);
             assertThat(context.getMessage("common.save_success", null, Locale.US)).isEqualTo("Saved successfully");
-            assertThat(context.getMessage(AuthCodes.REGISTRATION_DISABLED.getCode(), null, Locale.CHINA))
+            assertThat(context.getMessage(AuthCodes.REGISTRATION_DISABLED.getKey(), null, Locale.CHINA))
                     .isEqualTo("自助注册未开启");
-            assertThat(context.getMessage(AuthCodes.REGISTRATION_DISABLED.getCode(), null, Locale.US))
+            assertThat(context.getMessage(AuthCodes.REGISTRATION_DISABLED.getKey(), null, Locale.US))
                     .isEqualTo("Self-registration is disabled");
-            assertThat(context.getMessage(AuthCodes.LOGIN_SUCCESS_WELCOME.getCode(), new Object[]{"张三"}, Locale.CHINA))
+            assertThat(context.getMessage(AuthCodes.LOGIN_SUCCESS_WELCOME.getKey(), new Object[]{"张三"}, Locale.CHINA))
                     .isEqualTo("登录成功，欢迎回来 [张三]");
             assertThat(context.getMessage("limited_user", null, Locale.CHINA))
                     .isEqualTo("用户权限不足，请联系管理员。");
@@ -63,14 +63,17 @@ class ModuleMessagesTest {
     @Test
     void prefersHostMessages(@TempDir Path directory) throws IOException {
         Path folder = Files.createDirectories(directory.resolve("i18n"));
-        Files.writeString(folder.resolve("i18n.properties"), "0x000-00025=请联系管理员开通\nsys.dict.code.empty=缺少编码");
+        Files.writeString(folder.resolve("i18n.properties"),
+                "auth.registration_disabled=请联系管理员开通\nsys.dict.code.empty=缺少编码");
         URL[] resources = {directory.toUri().toURL()};
         try (URLClassLoader loader = new URLClassLoader(resources, getClass().getClassLoader())) {
             runner.withClassLoader(loader).withPropertyValues("spring.messages.basename=i18n/i18n,i18n/sys")
                     .run(context -> {
-                        assertThat(context.getMessage("0x000-00025", null, Locale.CHINA)).isEqualTo("请联系管理员开通");
+                        assertThat(context.getMessage("auth.registration_disabled", null, Locale.CHINA))
+                                .isEqualTo("请联系管理员开通");
                         assertThat(context.getMessage("sys.dict.code.empty", null, Locale.CHINA)).isEqualTo("缺少编码");
-                        assertThat(context.getMessage("0x000-00028", null, Locale.CHINA)).isEqualTo("账号已存在");
+                        assertThat(context.getMessage("auth.registration_duplicate_account", null, Locale.CHINA))
+                                .isEqualTo("账号已存在");
                         assertThat(context.getMessage("common.save_success", null, Locale.CHINA)).isEqualTo("保存成功");
                         assertThat(context.getBean(ResourceBundleMessageSource.class).getBasenameSet())
                                 .containsOnlyOnce("i18n/sys");

@@ -78,38 +78,58 @@ public class JsonUtil {
     }
 
     /**
-     * 将json反序列化成对象
-     * 根据给定类型调用项目统一的反序列化入口。
-     *
-     * @param content   content
-     * @param valueType class
-     * @param <T>       T 泛型标记
-     * @return Bean
+     * 兼容已有普通类型解析。
+     * 错误时返回空值，新调用请按场景明确选择 parseStrict 或 parseOrNull。
      */
     public static <T> T parse(String content, Class<T> valueType) {
-        try {
-            return objectMapper.readValue(content, valueType);
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-        }
-        return null;
+        return parseOrNull(content, valueType);
     }
 
     /**
-     * 将json反序列化成对象
-     * 根据给定类型调用项目统一的反序列化入口。
-     *
-     * @param content       content
-     * @param typeReference 泛型类型
-     * @param <T>           T 泛型标记
-     * @return Bean
+     * 兼容已有泛型解析。
+     * 沿用解析失败抛出异常的约定，不将错误集合转换为空集合。
      */
     public static <T> T parse(String content, TypeReference<T> typeReference) {
+        return parseStrict(content, typeReference);
+    }
+
+    /**
+     * 严格解析普通类型。
+     * 格式不合法时向调用方传递原始解析异常。
+     */
+    public static <T> T parseStrict(String content, Class<T> valueType) {
+        return objectMapper.readValue(content, valueType);
+    }
+
+    /**
+     * 严格解析泛型类型。
+     * 集合或元素格式不合法时向调用方传递原始解析异常。
+     */
+    public static <T> T parseStrict(String content, TypeReference<T> typeReference) {
+        return objectMapper.readValue(content, typeReference);
+    }
+
+    /**
+     * 容许普通类型解析失败。
+     * 缺失或无效的数据按空值处理，不把原始正文写入日志。
+     */
+    public static <T> T parseOrNull(String content, Class<T> valueType) {
         try {
-            return objectMapper.readValue(content, typeReference);
-        } catch (JacksonException e) {
-            log.error(e.getMessage(), e);
-            throw Exceptions.unchecked(e);
+            return parseStrict(content, valueType);
+        } catch (JacksonException | IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
+    /**
+     * 容许泛型解析失败。
+     * 缺失或无效的数据按空值处理，适用于可忽略的缓存内容。
+     */
+    public static <T> T parseOrNull(String content, TypeReference<T> typeReference) {
+        try {
+            return parseStrict(content, typeReference);
+        } catch (JacksonException | IllegalArgumentException exception) {
+            return null;
         }
     }
 
