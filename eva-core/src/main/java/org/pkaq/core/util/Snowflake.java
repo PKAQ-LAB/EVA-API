@@ -48,7 +48,8 @@ public class Snowflake {
     public Snowflake(long nodeId, long customEpoch) {
         // 节点编号必须落在分配的位宽范围内
         if (nodeId < 0 || nodeId > maxNodeId) {
-            throw new BizException(CommonCodes.SERVER_ERROR_IDGET_LREM, 0, maxNodeId);
+            throw new BizException(CommonCodes.SERVER_ERROR_IDGET_LREM,
+                    new IllegalArgumentException("节点编号超出有效范围 0 至 " + maxNodeId), 0, maxNodeId);
         }
         this.nodeId = nodeId;
         this.customEpoch = customEpoch;
@@ -82,7 +83,8 @@ public class Snowflake {
 
         // 检测时钟回拨，防止生成已使用过的编号
         if (currentTimestamp < lastTimestamp) {
-            throw new BizException(CommonCodes.SERVER_ERROR_IDGET_ISC);
+            throw new BizException(CommonCodes.SERVER_ERROR_IDGET_ISC,
+                    new IllegalStateException("服务器时间回拨 " + (lastTimestamp - currentTimestamp) + " 毫秒，暂停生成编号"));
         }
 
         // 同一毫秒的请求用递增序号区分

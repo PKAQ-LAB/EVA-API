@@ -2,6 +2,7 @@ package org.pkaq.core.exception;
 
 import org.junit.jupiter.api.Test;
 import org.pkaq.core.codes.CommonCodes;
+import org.pkaq.core.util.Snowflake;
 
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 验证业务断言在有无异常原因、消息参数及响应数据时的兼容行为。
@@ -19,6 +21,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * @date 2026-12-26
  */
 class BizAssertTest {
+    /**
+     * 验证编号生成失败时的提示与日志。
+     * 将起始时间设在未来以触发时钟检查，技术原因只保留在异常链中。
+     */
+    @Test
+    void keepsClockDetailsInCause() {
+        var generator = new Snowflake(1, Long.MAX_VALUE);
+        var failure = assertThrows(BizException.class, generator::nextId);
+        assertEquals("0x00101-00007", failure.getBizCode().getCode());
+        assertEquals("操作暂时无法完成，请稍后重试", failure.getMessage());
+        assertNull(failure.getData());
+        assertTrue(failure.getCause().getMessage().contains("时间回拨"));
+    }
+
     /**
      * 验证原因只保留在服务端。
      * 兼容旧版编译后调用的数据构造器及带参数的必填检查。
@@ -36,7 +52,7 @@ class BizAssertTest {
         assertNull(legacy.getData());
         var missing = assertThrows(BizException.class, () -> code.assertNotNullException(null, cause, "研发部"));
         assertSame(cause, missing.getCause());
-        assertEquals("[研发部] 存在子节点，无法删除", missing.getMessage());
+        assertEquals("[研发部] 下还有其他记录，无法删除", missing.getMessage());
     }
 
     /**
@@ -51,7 +67,7 @@ class BizAssertTest {
         args[0] = "外部修改";
         error.getArgs()[0] = "回写";
         assertEquals("研发部", error.getArgs()[0]);
-        assertEquals("[研发部] 存在子节点，无法删除", error.getMessage());
+        assertEquals("[研发部] 下还有其他记录，无法删除", error.getMessage());
         assertNull(error.getData());
         assertEquals("旧数据", new BizException(code, "旧数据").getData());
         assertEquals("新数据", BizException.withData(code, "新数据").getData());

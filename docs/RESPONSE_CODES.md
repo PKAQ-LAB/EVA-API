@@ -4,6 +4,8 @@
 
 ## 定位方法
 
+面向用户的提示说明操作结果和可采取的下一步。内部类名、数据库结构和异常原因留在服务端，通过响应码定位。例如 `0x00101-00007` 表示检测到时钟回拨，`0x00101-00006` 表示节点编号超出范围。
+
 在本页搜索完整编码，点所在分组的枚举链接定位源文件。例如 `0x00200-00005` 表示认证模块、登录与会话分组、登录失效。宿主可用 `auth.login_expired` 覆盖提示。
 
 - 编码固定 13 个字符，形式为 `0x0MMGG-NNNNN`。各段均为十进制数字字符串，保留前导零。开头的 `0` 标识脚手架，`MM` 对应模块，`GG` 对应业务分组，`NNNNN` 为组内序号。
@@ -34,23 +36,23 @@
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
-| `0x00101-00001` | 0x000-00000 | `common.server_error` | 服务暂时无法处理请求，请稍后重试。如问题持续，请联系管理员 |
-| `0x00101-00002` | 0x000-00001 | `common.server_error_convert` | 数据转换失败，请联系管理员 |
-| `0x00101-00003` | 0x000-00003 | `common.server_error_enum_unknown_code` | 无法识别选项编码，请检查所选值 |
-| `0x00101-00004` | 0x000-00004 | `common.server_error_enum_notinit` | 选项配置尚未初始化，请联系管理员 |
-| `0x00101-00005` | 0x000-00005 | `common.server_error_enum_404` | 已保存的选项值与当前配置不匹配，请联系管理员 |
-| `0x00101-00006` | 0x000-00015 | `common.server_error_idget_lrem` | 生成编号失败，节点 ID 超出有效范围，请联系管理员 |
-| `0x00101-00007` | 0x000-00016 | `common.server_error_idget_isc` | 服务器时间回拨，暂时无法生成编号，请联系管理员 |
+| `0x00101-00001` | 0x000-00000 | `common.server_error` | 操作失败，请稍后重试。若问题持续，请联系管理员 |
+| `0x00101-00002` | 0x000-00001 | `common.server_error_convert` | 无法处理这条信息，请联系管理员 |
+| `0x00101-00003` | 0x000-00003 | `common.server_error_enum_unknown_code` | 所选内容无效，请重新选择 |
+| `0x00101-00004` | 0x000-00004 | `common.server_error_enum_notinit` | 暂时无法加载选项，请联系管理员 |
+| `0x00101-00005` | 0x000-00005 | `common.server_error_enum_404` | 之前保存的选项已不可用，请联系管理员 |
+| `0x00101-00006` | 0x000-00015 | `common.server_error_idget_lrem` | 系统设置有误，无法完成操作，请联系管理员 |
+| `0x00101-00007` | 0x000-00016 | `common.server_error_idget_isc` | 操作暂时无法完成，请稍后重试 |
 
 ## 0x00102 记录 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00102-00001` | 0x000-02001 | `common.can_not_find_record` | 无法找到指定记录 [{0}] |
-| `0x00102-00002` | 0x000-02002 | `common.child_exist` | [{0}] 存在子节点，无法删除 |
-| `0x00102-00003` | 0x000-02 | `common.parent_not_available` | 父节点为禁用状态，无法启用 |
-| `0x00102-00004` | 0x001 | `common.null_id` | 请提供记录 ID |
-| `0x00102-00005` | 0x002 | `common.null_param_id` | 请提供记录 [{0}] 的 ID |
+| `0x00102-00002` | 0x000-02002 | `common.child_exist` | [{0}] 下还有其他记录，无法删除 |
+| `0x00102-00003` | 0x000-02 | `common.parent_not_available` | 请先启用上级，再启用当前项 |
+| `0x00102-00004` | 0x001 | `common.null_id` | 请选择要操作的记录 |
+| `0x00102-00005` | 0x002 | `common.null_param_id` | 请选择要操作的记录 [{0}] |
 
 ## 0x00103 操作 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
 
@@ -63,34 +65,34 @@
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
-| `0x00104-00001` | 0x0400-00001 | `common.param_lost` | 缺少必要的请求参数 |
-| `0x00104-00002` | 0x0400-00002 | `common.param_error` | 请求参数错误 |
+| `0x00104-00001` | 0x0400-00001 | `common.param_lost` | 提交的信息不完整，请检查后再试 |
+| `0x00104-00002` | 0x0400-00002 | `common.param_error` | 提交的信息有误，请检查后再试 |
 | `0x00104-00003` | 0x0400-00003 | `common.duplicate_code_error` | 编码重复，请使用其他编码 |
-| `0x00104-00004` | 4008 | `common.param_type_error` | 参数类型错误 |
-| `0x00104-00005` | 4009 | `common.param_length` | 参数长度错误 |
+| `0x00104-00004` | 4008 | `common.param_type_error` | 填写的内容格式不正确，请检查后再试 |
+| `0x00104-00005` | 4009 | `common.param_length` | 填写的内容长度不符合要求，请检查后再试 |
 
 ## 0x00105 请求 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
-| `0x00105-00001` | 4011 | `common.request_method_error` | 当前接口不支持该请求方法 |
-| `0x00105-00002` | 4012 | `common.request_too_more` | 请求过于频繁，请稍后再试 |
-| `0x00105-00003` | 4015 | `common.request_media_error` | 当前接口不支持该请求内容类型 |
+| `0x00105-00001` | 4011 | `common.request_method_error` | 当前操作不受支持，请刷新页面后再试 |
+| `0x00105-00002` | 4012 | `common.request_too_more` | 操作过于频繁，请稍后再试 |
+| `0x00105-00003` | 4015 | `common.request_media_error` | 无法识别提交的内容，请检查格式后再试 |
 
 ## 0x00106 访问 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
-| `0x00106-00001` | 4200 | `common.permission_deny` | 请求资源所需的权限不足 |
+| `0x00106-00001` | 4200 | `common.permission_deny` | 你没有权限执行此操作 |
 | `0x00106-00002` | 4201 | `common.black_ip_deny` | IP 地址 [{0}] 已被禁止访问 |
-| `0x00106-00003` | 4202 | `common.mid_deny` | 模块信息校验不通过，拒绝访问 |
+| `0x00106-00003` | 4202 | `common.mid_deny` | 无法访问此功能，请联系管理员 |
 
 ## 0x00107 历史 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
-| `0x00107-00001` | 4319 | `common.can_not_insert_history` | 无法插入历史快照，[{0}]没有使用@TableName/@HistoryLog指定表名 |
-| `0x00107-00002` | 4320 | `common.history_log_can_not_null` | 历史快照类不能为空 |
+| `0x00107-00001` | 4319 | `common.can_not_insert_history` | 无法保存变更记录，请联系管理员 |
+| `0x00107-00002` | 4320 | `common.history_log_can_not_null` | 变更记录功能尚未设置，请联系管理员 |
 
 ## 0x00108 文件工具 · [FileToolCodes](../eva-core/src/main/java/org/pkaq/core/util/file/FileToolCodes.java)
 
@@ -107,7 +109,7 @@
 | `0x00200-00001` | 0x000-00000 | `auth.login_failed` | 登录失败 |
 | `0x00200-00002` | 0x000-00001 | `auth.account_or_pwd_error` | 用户名或密码错误 |
 | `0x00200-00003` | 0x000-00003 | `auth.account_locked` | 账号已锁定 |
-| `0x00200-00004` | 0x000-00004 | `auth.login_error` | 登录遇到未知错误: [{0}] |
+| `0x00200-00004` | 0x000-00004 | `auth.login_error` | 登录失败，请检查登录信息后重试 |
 | `0x00200-00005` | 0x000-00005 | `auth.login_expired` | 未登录或登录已失效，请重新登录 |
 | `0x00200-00006` | 0x000-00006 | `auth.permission_expired` | 用户权限不足，请联系管理员 |
 | `0x00200-00007` | 0x000-00007 | `auth.login_fail_count_locked` | 登录失败次数过多，请在 {0} 分钟后重试 |
@@ -116,7 +118,7 @@
 | `0x00200-00010` | 0x000-00012 | `auth.login_tenant_auth_expired` | 当前授权已失效 |
 | `0x00200-00011` | 0x000-00023 | `auth.perm_ver_changed` | 权限已变更，请重新登录 |
 | `0x00200-00012` | 0x000-00024 | `auth.resource_forbidden` | 无权访问该资源 |
-| `0x00200-00013` | 新增 | `auth.session_unavailable` | 会话服务暂时不可用 |
+| `0x00200-00013` | 新增 | `auth.session_unavailable` | 暂时无法确认登录状态，请稍后重试 |
 
 ## 0x00201 开放接口 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/core/auth/AuthCodes.java)
 
@@ -151,7 +153,7 @@
 | `0x00203-00002` | 0003 | `auth.login_success_welcome` | 登录成功，欢迎回来 [{0}] |
 | `0x00203-00003` | 0005 | `auth.loginout_success` | 已退出登录 |
 | `0x00203-00004` | 0014 | `auth.login_warning_continue` | 该用户已登录 |
-| `0x00203-00005` | 4000 | `auth.token_not_verify` | Token校验异常 |
+| `0x00203-00005` | 4000 | `auth.token_not_verify` | 无法确认登录身份，请重新登录 |
 
 ## 0x00300 账号 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
 
@@ -161,7 +163,7 @@
 | `0x00300-00002` | 0x001-01001 | `sys.bad_org_password` | 密码为空或不正确，请检查后重试 |
 | `0x00300-00003` | 0x001-01002 | `sys.cannot_find_user` | 权限不足或无法查询到该用户 |
 | `0x00300-00004` | 0x001-01006 | `sys.account_or_code_already_exist` | 用户账号或编码已存在 |
-| `0x00300-00005` | 0x001-01007 | `sys.user_account_limit` | 暂时无法新增用户，请联系管理员核对租户的用户配额 |
+| `0x00300-00005` | 0x001-01007 | `sys.user_account_limit` | 暂时无法新增用户，请联系管理员检查可用账号数量 |
 | `0x00300-00006` | 0x001-01008 | `sys.user_account_illegal` | 非法的用户名 |
 | `0x00300-00007` | 0x0001-0701-0008 | `sys.email_already_exist` | 邮箱已存在 |
 | `0x00300-00008` | 0x0001-0701-0009 | `sys.tel_already_exist` | 手机号已存在 |
@@ -174,7 +176,7 @@
 | `0x00301-00001` | 0x000-02000 | `sys.tenant_code_already_exist` | 租户编码已被占用，请更换编码 |
 | `0x00301-00002` | 0x001-02010 | `sys.tenant_code_invalid` | 租户编码须以小写字母开头，包含1至6位小写字母、数字或下划线 |
 | `0x00301-00003` | 0x001-02011 | `sys.tenant_code_immutable` | 租户编码创建后不可更改 |
-| `0x00301-00004` | 0x001-02012 | `sys.tenant_schema_occupied` | 目标租户 Schema 已存在或归属不明，禁止复用 |
+| `0x00301-00004` | 0x001-02012 | `sys.tenant_schema_occupied` | 无法完成该租户的设置，请联系管理员 |
 | `0x00301-00005` | 0x000-02001 | `sys.tenant_name_already_exist` | 租户名称已存在 |
 | `0x00301-00006` | 0x000-02001 | `sys.tenant_code_or_name_already_exist` | 租户编码或名称已存在 |
 | `0x00301-00007` | 0x0001-0701-0011 | `sys.tenant_coed_name_exist` | 请使用其他租户编码或名称 |
@@ -193,7 +195,7 @@
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00303-00001` | 0x0000-10001 | `sys.dict_code_exists` | 字典或字典项编码重复，请使用其他编码 |
-| `0x00303-00002` | 0x0000-10002 | `sys.dict_snapshot_invalid` | 字典快照来源或结构不可用 |
+| `0x00303-00002` | 0x0000-10002 | `sys.dict_snapshot_invalid` | 无法加载选项列表，请联系管理员 |
 | `0x00303-00003` | 4314 | `sys.dict_code_exist` | 字典编码已存在 |
 
 ## 0x00304 通用管理 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
@@ -209,7 +211,7 @@
 | `0x00304-00007` | 0x0001-0701-0003 | `sys.delete_limit` | 超过最大限制,最多仅允许同时删除100条记录 |
 | `0x00304-00008` | 0x0001-0701-0004 | `sys.record_not_found` | 记录未找到或已删除 |
 | `0x00304-00009` | 0x0001-0701-0006 | `sys.unable_to_delete` | 该部门下已存在多个用户，无法删除 |
-| `0x00304-00010` | 0x0001-0701-0005 | `sys.delete_existence_child_node` | 删除记录中存在子节点,请检查数据 |
+| `0x00304-00010` | 0x0001-0701-0005 | `sys.delete_existence_child_node` | 所选记录中有下级内容，无法删除 |
 | `0x00304-00011` | 0x0001-0701-0011 | `sys.ware_file_not_type` | 文件类型不存在 |
 | `0x00304-00012` | 0x0001-0701-0012 | `sys.ware_import_download_error` | 导出数据有误 |
 | `0x00304-00013` | 0x0001-0701-0014 | `sys.ware_import_is_empty_error` | 导入数据为空 |
@@ -259,7 +261,7 @@
 | --- | --- | --- | --- |
 | `0x00309-00001` | 4310 | `sys.org_code_exist` | 同一上级下已存在相同的组织编码或名称 |
 | `0x00309-00002` | 4313 | `sys.org_type_invalid` | 不能在 [{0}] 下添加 [{1}] |
-| `0x00309-00003` | 4315 | `sys.org_type_no_exist` | 所属组织类型[{0}]没有定义，请稍后再试 |
+| `0x00309-00003` | 4315 | `sys.org_type_no_exist` | 找不到组织类型 [{0}]，请联系管理员 |
 | `0x00309-00004` | 4316 | `sys.no_change_org` | 不能修改所属组织 |
 
 ## 0x00400 缓存 · [CacheCodes](../eva-components/eva-cache/src/main/java/org/pkaq/core/cache/CacheCodes.java)

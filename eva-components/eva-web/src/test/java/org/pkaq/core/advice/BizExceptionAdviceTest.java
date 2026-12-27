@@ -72,7 +72,7 @@ class BizExceptionAdviceTest {
             String expected = Locale.ENGLISH.equals(locale) ? "By key A{0}" : "节点 A{0}";
             assertEquals(expected, failure.get("message").asString());
             assertTrue(failure.get("data").isNull());
-            assertEquals("[A{0}] 存在子节点，无法删除", events.getLast().getSummary());
+            assertEquals("[A{0}] 下还有其他记录，无法删除", events.getLast().getSummary());
         }
         var data = mvc.perform(get("/data")).andReturn().getResponse();
         assertEquals(30, mapper.readTree(data.getContentAsByteArray()).get("data").get("retrySeconds").asInt());

@@ -22,7 +22,7 @@ public enum SysCodes implements BizAssert {
     CHECKFIELD_ALREADY_EXIST("请填写用户账号或用户编码", "0x00304-00001"),
     CODE_ALREADY_EXIST("用户编码已存在", "0x00304-00002"),
     ACCOUNT_OR_CODE_ALREADY_EXIST("用户账号或编码已存在", "0x00300-00004"),
-    USER_ACCOUNT_LIMIT("暂时无法新增用户，请联系管理员核对租户的用户配额", "0x00300-00005"),
+    USER_ACCOUNT_LIMIT("暂时无法新增用户，请联系管理员检查可用账号数量", "0x00300-00005"),
     USER_ACCOUNT_ILLEGAL("非法的用户名", "0x00300-00006"),
     READ_ONLY_RECORD("系统内置数据不可编辑", "0x00304-00003"),
 
@@ -32,7 +32,7 @@ public enum SysCodes implements BizAssert {
     TENANT_CODE_ALREADY_EXIST("租户编码已被占用，请更换编码", "0x00301-00001"),
     TENANT_CODE_INVALID("租户编码须以小写字母开头，包含1至6位小写字母、数字或下划线", "0x00301-00002"),
     TENANT_CODE_IMMUTABLE("租户编码创建后不可更改", "0x00301-00003"),
-    TENANT_SCHEMA_OCCUPIED("目标租户 Schema 已存在或归属不明，禁止复用", "0x00301-00004"),
+    TENANT_SCHEMA_OCCUPIED("无法完成该租户的设置，请联系管理员", "0x00301-00004"),
     TENANT_NAME_ALREADY_EXIST("租户名称已存在", "0x00301-00005"),
     TENANT_CODE_OR_NAME_ALREADY_EXIST("租户编码或名称已存在", "0x00301-00006"),
     /**
@@ -43,14 +43,14 @@ public enum SysCodes implements BizAssert {
      *
      */
     DICT_CODE_EXISTS("字典或字典项编码重复，请使用其他编码", "0x00303-00001"),
-    DICT_SNAPSHOT_INVALID("字典快照来源或结构不可用", "0x00303-00002"),
+    DICT_SNAPSHOT_INVALID("无法加载选项列表，请联系管理员", "0x00303-00002"),
     FILE_TYPE_ERROR("文件上传格式有误，请选择支持的格式", "0x00304-00004"),
     MISS_CODE_OR_NAME("请填写编码或名称", "0x00304-00005"),
     DUPLICATE_CODE_OR_NAME("同一上级下已存在相同的岗位编码或名称", "0x00304-00006"),
     DELETE_LIMIT("超过最大限制,最多仅允许同时删除100条记录", "0x00304-00007"),
     RECORD_NOT_FOUND("记录未找到或已删除", "0x00304-00008"),
     UNABLE_TO_DELETE("该部门下已存在多个用户，无法删除", "0x00304-00009"),
-    DELETE_EXISTENCE_CHILD_NODE("删除记录中存在子节点,请检查数据", "0x00304-00010"),
+    DELETE_EXISTENCE_CHILD_NODE("所选记录中有下级内容，无法删除", "0x00304-00010"),
     EMAIL_ALREADY_EXIST("邮箱已存在", "0x00300-00007"),
     TEL_ALREADY_EXIST("手机号已存在", "0x00300-00008"),
     JOB_NUMBER_ALREADY_EXIST("工号已存在", "0x00300-00009"),
@@ -91,7 +91,7 @@ public enum SysCodes implements BizAssert {
 
     ORG_TYPE_INVALID("不能在 [{0}] 下添加 [{1}]", "0x00309-00002"),
     DICT_CODE_EXIST("字典编码已存在", "0x00303-00003"),
-    ORG_TYPE_NO_EXIST("所属组织类型[{0}]没有定义，请稍后再试", "0x00309-00003"),
+    ORG_TYPE_NO_EXIST("找不到组织类型 [{0}]，请联系管理员", "0x00309-00003"),
     NO_CHANGE_ORG("不能修改所属组织", "0x00309-00004");
 
     // 业务提示消息模板

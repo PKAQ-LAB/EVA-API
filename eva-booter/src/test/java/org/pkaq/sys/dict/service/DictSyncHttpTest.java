@@ -139,7 +139,7 @@ public abstract class DictSyncHttpTest {
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.IF_NONE_MATCH, etag))
                     .andExpect(status().isConflict()).andExpect(jsonPath("success").value(false))
                     .andExpect(jsonPath("code").value("0x00303-00002"))
-                    .andExpect(jsonPath("message").value("字典快照来源或结构不可用"))
+                    .andExpect(jsonPath("message").value("无法加载选项列表，请联系管理员"))
                     .andExpect(header().doesNotExist(HttpHeaders.ETAG));
             doThrow(new DataAccessResourceFailureException("synthetic unavailable")).when(service).snapshot();
             mvc.perform(get("/auth/fetchDicts").header(HttpHeaders.IF_NONE_MATCH, etag))

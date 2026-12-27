@@ -45,7 +45,7 @@ class I18NInitTest {
                                 .containsExactly("messages-test");
                         assertThat(context.getMessage("success", null, Locale.CHINA)).isEqualTo("宿主成功");
                         assertThat(context.getMessage("param_id_notnull", null, Locale.CHINA))
-                                .isEqualTo("ID参数不允许为空");
+                                .isEqualTo("请先选择一条记录");
                     });
         }
     }
