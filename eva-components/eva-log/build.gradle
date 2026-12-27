@@ -1,8 +1,0 @@
-apply from: rootProject.file('publish.gradle')
-
-description = '业务审计、异常日志、租户分流与数据库归档'
-
-dependencies {
-    api            project(':eva-components:eva-data-mybatis')
-    implementation libs.swagger.annotations
-}

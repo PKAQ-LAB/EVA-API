@@ -1,0 +1,10 @@
+apply from: rootProject.file('publish.gradle')
+
+description = 'WebSocket 服务'
+
+dependencies {
+    implementation     libs.websocket
+    // 仅集成 EVA 身份上下文的宿主提供按租户和用户发送。
+    compileOnly        project(':eva-components:eva-starter-access')
+    testImplementation project(':eva-components:eva-starter-access')
+}

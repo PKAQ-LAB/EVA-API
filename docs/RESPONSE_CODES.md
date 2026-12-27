@@ -22,7 +22,7 @@
 | 05 | eva-file 上传及存储 |
 | 06 | eva-license 许可 |
 
-## 0x00100 成功 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00100 成功 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@
 | `0x00100-00004` | 0000 | `common.delete_success` | 删除成功 |
 | `0x00100-00005` | 0000 | `common.query_success` | 查询成功 |
 
-## 0x00101 系统 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00101 系统 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@
 | `0x00101-00006` | 0x000-00015 | `common.server_error_idget_lrem` | 系统设置有误，无法完成操作，请联系管理员 |
 | `0x00101-00007` | 0x000-00016 | `common.server_error_idget_isc` | 操作暂时无法完成，请稍后重试 |
 
-## 0x00102 记录 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00102 记录 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -54,14 +54,14 @@
 | `0x00102-00004` | 0x001 | `common.null_id` | 请选择要操作的记录 |
 | `0x00102-00005` | 0x002 | `common.null_param_id` | 请选择要操作的记录 [{0}] |
 
-## 0x00103 操作 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00103 操作 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00103-00001` | 0100 | — | 空消息 |
 | `0x00103-00002` | 0106 | `common.operate_failed` | 操作失败 |
 
-## 0x00104 参数 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00104 参数 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -71,7 +71,7 @@
 | `0x00104-00004` | 4008 | `common.param_type_error` | 填写的内容格式不正确，请检查后再试 |
 | `0x00104-00005` | 4009 | `common.param_length` | 填写的内容长度不符合要求，请检查后再试 |
 
-## 0x00105 请求 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00105 请求 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -79,7 +79,7 @@
 | `0x00105-00002` | 4012 | `common.request_too_more` | 操作过于频繁，请稍后再试 |
 | `0x00105-00003` | 4015 | `common.request_media_error` | 无法识别提交的内容，请检查格式后再试 |
 
-## 0x00106 访问 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00106 访问 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -87,14 +87,14 @@
 | `0x00106-00002` | 4201 | `common.black_ip_deny` | IP 地址 [{0}] 已被禁止访问 |
 | `0x00106-00003` | 4202 | `common.mid_deny` | 无法访问此功能，请联系管理员 |
 
-## 0x00107 历史 · [CommonCodes](../eva-core/src/main/java/org/pkaq/core/codes/CommonCodes.java)
+## 0x00107 历史 · [CommonCodes](../eva-core/src/main/java/org/pkaq/eva/core/codes/CommonCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00107-00001` | 4319 | `common.can_not_insert_history` | 无法保存变更记录，请联系管理员 |
 | `0x00107-00002` | 4320 | `common.history_log_can_not_null` | 变更记录功能尚未设置，请联系管理员 |
 
-## 0x00108 文件工具 · [FileToolCodes](../eva-core/src/main/java/org/pkaq/core/util/file/FileToolCodes.java)
+## 0x00108 文件工具 · [FileToolCodes](../eva-core/src/main/java/org/pkaq/eva/core/util/file/FileToolCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -102,7 +102,7 @@
 | `0x00108-00002` | 0x0500-00005 | `file.file_srcordestnull_error` | 源文件或目标文件缺失 |
 | `0x00108-00003` | 0x0500-00008 | `file.file_cannot_readpic` | 无法读取图片数据，可能不是有效的图像格式 |
 
-## 0x00200 登录与会话 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/core/auth/AuthCodes.java)
+## 0x00200 登录与会话 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/eva/auth/AuthCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@
 | `0x00200-00012` | 0x000-00024 | `auth.resource_forbidden` | 无权访问该资源 |
 | `0x00200-00013` | 新增 | `auth.session_unavailable` | 暂时无法确认登录状态，请稍后重试 |
 
-## 0x00201 开放接口 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/core/auth/AuthCodes.java)
+## 0x00201 开放接口 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/eva/auth/AuthCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@
 | `0x00201-00009` | 0x000-00021 | `auth.openapi_signature_generation_failed` | 生成签名失败 |
 | `0x00201-00010` | 0x000-00022 | `auth.openapi_request_error` | 请求资源无法访问 |
 
-## 0x00202 注册 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/core/auth/AuthCodes.java)
+## 0x00202 注册 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/eva/auth/AuthCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -145,7 +145,7 @@
 | `0x00202-00004` | 0x000-00028 | `auth.registration_duplicate_account` | 账号已存在 |
 | `0x00202-00005` | 0x000-00029 | `auth.registration_invalid_nickname` | 昵称最多 64 个字符，且不能包含控制字符 |
 
-## 0x00203 认证结果 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/core/auth/AuthCodes.java)
+## 0x00203 认证结果 · [AuthCodes](../eva-auth/eva-auth-core/src/main/java/org/pkaq/eva/auth/AuthCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@
 | `0x00203-00004` | 0014 | `auth.login_warning_continue` | 该用户已登录 |
 | `0x00203-00005` | 4000 | `auth.token_not_verify` | 无法确认登录身份，请重新登录 |
 
-## 0x00300 账号 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00300 账号 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -169,7 +169,7 @@
 | `0x00300-00008` | 0x0001-0701-0009 | `sys.tel_already_exist` | 手机号已存在 |
 | `0x00300-00009` | 0x0001-0701-0010 | `sys.job_number_already_exist` | 工号已存在 |
 
-## 0x00301 租户 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00301 租户 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -181,7 +181,7 @@
 | `0x00301-00006` | 0x000-02001 | `sys.tenant_code_or_name_already_exist` | 租户编码或名称已存在 |
 | `0x00301-00007` | 0x0001-0701-0011 | `sys.tenant_coed_name_exist` | 请使用其他租户编码或名称 |
 
-## 0x00302 资源 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00302 资源 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -190,7 +190,7 @@
 | `0x00302-00003` | 4301 | `sys.path_already_exist` | 模块路径已经存在 |
 | `0x00302-00004` | 4305 | `sys.resource_used` | 资源已经被引用，无法删除 |
 
-## 0x00303 字典 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00303 字典 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@
 | `0x00303-00002` | 0x0000-10002 | `sys.dict_snapshot_invalid` | 无法加载选项列表，请联系管理员 |
 | `0x00303-00003` | 4314 | `sys.dict_code_exist` | 字典编码已存在 |
 
-## 0x00304 通用管理 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00304 通用管理 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -217,7 +217,7 @@
 | `0x00304-00013` | 0x0001-0701-0014 | `sys.ware_import_is_empty_error` | 导入数据为空 |
 | `0x00304-00014` | 4303 | `sys.code_exist` | 编码 [{0}] 已存在 |
 
-## 0x00305 用户导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00305 用户导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -232,7 +232,7 @@
 | `0x00305-00009` | 0x0001-0701-0023 | `sys.user_import_post_not_find` | [{0}] 用户的岗位编码不存在，请核对岗位信息 |
 | `0x00305-00010` | 0x0001-0701-0024 | `sys.user_import_dept_not_find` | [{0}] 用户的部门编码不存在，请核对部门信息 |
 
-## 0x00306 岗位导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00306 岗位导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -241,7 +241,7 @@
 | `0x00306-00003` | 0x0001-0702-0003 | `sys.post_import_leve_not_find` | [{0}] 找不到对应的岗位职级 |
 | `0x00306-00004` | 0x0001-0702-0004 | `sys.post_import_duplicate_code` | [{0}] 岗位编码已存在 |
 
-## 0x00307 部门导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00307 部门导入 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -249,13 +249,13 @@
 | `0x00307-00002` | 0x0001-0703-0002 | `sys.dept_import_code_not_find` | [{0}] 部门编码不存在 |
 | `0x00307-00003` | 0x0001-0703-0003 | `sys.dept_import_duplicate_code` | [{0}] 部门编码已存在 |
 
-## 0x00308 角色 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00308 角色 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00308-00001` | 4304 | `sys.role_code_exist` | 权限编码已经存在 |
 
-## 0x00309 组织 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/sys/SysCodes.java)
+## 0x00309 组织 · [SysCodes](../eva-modules/eva-sys/src/main/java/org/pkaq/eva/sys/SysCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -264,13 +264,13 @@
 | `0x00309-00003` | 4315 | `sys.org_type_no_exist` | 找不到组织类型 [{0}]，请联系管理员 |
 | `0x00309-00004` | 4316 | `sys.no_change_org` | 不能修改所属组织 |
 
-## 0x00400 缓存 · [CacheCodes](../eva-components/eva-cache/src/main/java/org/pkaq/core/cache/CacheCodes.java)
+## 0x00400 缓存 · [CacheCodes](../eva-components/eva-starter-cache/src/main/java/org/pkaq/eva/cache/CacheCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
 | `0x00400-00001` | 0x000-07000 | `cache.server_error_cache_period` | 流水号重置周期无效，请设为按日、按月或按年重置 |
 
-## 0x00500 上传 · [UploadCodes](../eva-components/eva-file/src/main/java/org/pkaq/core/upload/UploadCodes.java)
+## 0x00500 上传 · [UploadCodes](../eva-components/eva-starter-file/src/main/java/org/pkaq/eva/file/UploadCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |
@@ -280,7 +280,7 @@
 | `0x00500-00004` | 0x0500-00006 | `upload.filetype_not_supported` | 不支持的文件格式 |
 | `0x00500-00005` | 0x0500-00007 | `upload.file_size_exceeds_limit` | 文件大小超出限制 |
 
-## 0x00600 许可 · [LicenseCodes](../eva-components/eva-license/src/main/java/org/pkaq/license/LicenseCodes.java)
+## 0x00600 许可 · [LicenseCodes](../eva-components/eva-starter-license/src/main/java/org/pkaq/eva/license/LicenseCodes.java)
 
 | 业务响应码 | 旧定义 | 国际化键 | 默认文案 |
 | --- | --- | --- | --- |

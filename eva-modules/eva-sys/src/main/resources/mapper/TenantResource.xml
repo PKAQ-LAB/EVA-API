@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="org.pkaq.sys.tenant.mapper.TenantResourceMapper">
+<mapper namespace="org.pkaq.eva.sys.tenant.mapper.TenantResourceMapper">
     <select id="selectAuthorizedResourceIds" resultType="java.lang.Long">
         SELECT RESOURCE_ID
         FROM SYS_TENANT_RESOURCE

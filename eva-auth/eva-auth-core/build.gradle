@@ -6,9 +6,9 @@ project.description = 'EVA shared authorization, authentication contracts and ad
 
 dependencies {
     // Web 已公开数据访问和日志组件，认证模块补充 Spring Security。
-    api            project(':eva-components:eva-web'),
+    api            project(':eva-components:eva-starter-web'),
                    libs.security
 
-    implementation project(':eva-components:eva-cache'),
+    implementation project(':eva-components:eva-starter-cache'),
                    project(':eva-modules:eva-account')
 }

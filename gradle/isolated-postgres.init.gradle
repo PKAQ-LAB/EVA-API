@@ -24,7 +24,7 @@ gradle.projectsEvaluated {
             }
             // 从测试用例读取完整标签集，按运行目录隔离临时数据库、证据及其摘要。
             def labels = [:]
-            def source = host.file('src/test/java/org/pkaq/test/PostgresInstanceEvidence.java').getText('UTF-8')
+            def source = host.file('src/test/java/org/pkaq/eva/booter/test/PostgresInstanceEvidence.java').getText('UTF-8')
             (source =~ /Map.entry\("([^"]+)", "([^"]+)"\)/).each { all,label,clazz -> labels[label] = clazz }
             if (labels.size() != 12) {
                 throw new GradleException('请核对合成数据库实例的预期标签集')

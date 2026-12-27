@@ -1,2 +1,2 @@
-org.pkaq.core.i18n.I18NInit
-org.pkaq.autoconfigure.EvaCoreAutoConfiguration
+org.pkaq.eva.core.i18n.I18NInit
+org.pkaq.eva.core.autoconfigure.EvaCoreAutoConfiguration

@@ -25,7 +25,7 @@ tasks.named('processResources') {
 }
 
 bootJar {
-    mainClass = 'org.pkaq.WebBooter'
+    mainClass = 'org.pkaq.eva.booter.WebBooter'
     if (authProvider == 'jwt') {
         archiveClassifier = 'jwt'
     }
@@ -36,9 +36,9 @@ description = """web"""
 dependencies {
 
     // 宿主测试显式声明缓存，日志和数据访问由 Web 传递。
-    testImplementation project(":eva-components:eva-cache"),
+    testImplementation project(":eva-components:eva-starter-cache"),
                        project(":eva-modules:eva-account"),
-                       project(":eva-components:eva-file"),
+                       project(":eva-components:eva-starter-file"),
                        libs.flyway.core,
                        libs.mapstruct,
                        libs.webtest,
@@ -50,15 +50,15 @@ dependencies {
         exclude group: "io.zonky.test.postgres", module: "embedded-postgres-binaries-linux-amd64-alpine"
     }
 
-    implementation     project(":eva-components:eva-web"),
+    implementation     project(":eva-components:eva-starter-web"),
                        project(":eva-modules:eva-sys"),
-                       project(":eva-auth:eva-auth-${authProvider}"),
+                       project(":eva-auth:eva-starter-auth-${authProvider}"),
                        libs.springdocui,
                        libs.prometheus,
                        libs.actuator,
                        libs.knife4j.ui
 
-    runtimeOnly        project(":eva-components:eva-file"),
+    runtimeOnly        project(":eva-components:eva-starter-file"),
                        libs.postgre,
                        libs.flywaypg
 

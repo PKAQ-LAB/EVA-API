@@ -6,7 +6,9 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 
 开发前先查 [EVA 脚手架能力清单](docs/EVA_CAPABILITIES.md)，按需求定位现有类、接口、配置开关和使用示例。
 
-当前源码迁包后，账号实体、Mapper 和创建服务位于 `org.pkaq.core.account` 下，许可客户端位于 `org.pkaq.license`，签发服务位于 `org.pkaq.license.server`。从 1.2.1.7 升级时同步调整导入、显式包扫描和签发启动类，再重新编译。
+## 1.2.1.10 Starter 命名调整
+
+当前源码采用 `eva-starter-<能力>` 和 `org.pkaq.eva.<能力>`。正式版 1.2.1.9 仍使用原坐标与包名。升级前查看[模块及包名对照表](docs/STARTER_MIGRATION.md)。下文带版本号的历史说明保留当时的名称。
 
 ## 1.2.1.9 接入变更
 
@@ -21,17 +23,17 @@ EVA 是一套可按需组合的 Java 后端脚手架。做管理系统时，可�
 | 要做的事 | 直接引入 | 提供的能力 |
 | --- | --- | --- |
 | 算料、数据转换 | `eva-core` | 基础模型、通用异常、分页、国际化和工具 |
-| 后台任务需要执行人或租户上下文 | `eva-access` | 包含 Core，提供 `CurrentUser`、`UserContext`、租户上下文与访问策略，无需 Web、Spring Security 或数据库 |
-| 批量抽取、写库 | `eva-data-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
-| HTTP 接口和通用 CRUD | `eva-web` | 请求处理、统一响应、接口文档、MyBatis-Plus、`StdCtrl` 和 `@BizLog`。宿主配置数据源和驱动 |
-| 为应用接入登录 | `eva-auth-session` 或 `eva-auth-jwt` | 两种协议共用 `eva-auth-core`，可独立于系统管理使用 |
+| 后台任务需要执行人或租户上下文 | `eva-starter-access` | 包含 Core，提供 `CurrentUser`、`UserContext`、租户上下文与访问策略，无需 Web、Spring Security 或数据库 |
+| 批量抽取、写库 | `eva-starter-mybatis` | 包含 core，提供 MyBatis-Plus、`StdEntity`、`StdService`。宿主另配数据库驱动 |
+| HTTP 接口和通用 CRUD | `eva-starter-web` | 请求处理、统一响应、接口文档、MyBatis-Plus、`StdCtrl` 和 `@BizLog`。宿主配置数据源和驱动 |
+| 为应用接入登录 | `eva-starter-auth-session` 或 `eva-starter-auth-jwt` | 两种协议共用 `eva-auth-core`，可独立于系统管理使用 |
 | 接入系统管理 | `eva-sys` | 用户、角色、组织、菜单等业务，包含 BO、VO、服务和实现 |
 
-用到缓存时加 `eva-cache`。业务审计、租户文件分流、异常入库与归档统一由 `eva-log` 提供，`eva-web` 已传递此依赖。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-file`。
+用到缓存时加 `eva-starter-cache`。业务审计、租户文件分流、异常入库与归档统一由 `eva-starter-log` 提供，`eva-starter-web` 已传递此依赖。账号创建与持久化由 `eva-account` 提供。上传和头像变更依赖文件存储实现，默认宿主在运行时加载 `eva-starter-file`。
 
-当前源码已将 `eva-web-mybatis` 合入 `eva-web`，控制器包名和接口路径不变。使用已发布的 1.2.1.7 时仍按原坐标接入 CRUD。升级到合并后的版本时将旧依赖替换为 `eva-web`，避免同时加载两份控制器。
+当前源码已将 `eva-web-mybatis` 合入 `eva-starter-web`，接口路径不变，控制器已迁至 `org.pkaq.eva.web.mvc.ctrl`。使用已发布的 1.2.1.7 时仍按原坐标接入 CRUD。升级到合并后的版本时将旧依赖替换为 `eva-starter-web`，避免同时加载两份控制器。
 
-`eva-file` 也会经由 Web 引入 JDBC。在默认自动配置下，原来只做文件处理的 Web 宿主也需要检查数据源和驱动配置。无数据库的算料、推送等任务只需 `eva-core`，在 Spring Boot 宿主中配置 `logging.file.name=logs/task.log` 即可写入普通文件日志，按需设置 `logging.logback.rollingpolicy.max-history`。
+`eva-starter-file` 也会经由 Web 引入 JDBC。在默认自动配置下，原来只做文件处理的 Web 宿主也需要检查数据源和驱动配置。无数据库的算料、推送等任务只需 `eva-core`，在 Spring Boot 宿主中配置 `logging.file.name=logs/task.log` 即可写入普通文件日志，按需设置 `logging.logback.rollingpolicy.max-history`。
 
 ### 1.2.1.8 升级说明
 
@@ -162,7 +164,7 @@ gradle :eva-booter:bootRun
 - **Session** 使用 Redis 共享会话。网页使用 HttpOnly Cookie，原生端使用 Bearer。默认活动满 10 分钟轮换会话 ID，空闲 7 天或首次登录满 30 天后重新登录。旧 ID 返回 HTTP 401，可用当前凭据请求 `GET /api/auth/session` 确认身份。期限配置在 `eva.auth.session`。
 - **JWT** 使用访问令牌和刷新令牌，刷新入口为 `POST /api/auth/getAlpha`。生产环境通过 `EVA_JWT_SECRET` 注入至少 32 字节的签名密钥。
 
-自定义宿主开放管理接口时，须提供认证、授权和可信的身份上下文。启用防重复提交还需要 `IIdempotencyStore`，默认实现由 `eva-cache` 提供。
+自定义宿主开放管理接口时，须提供认证、授权和可信的身份上下文。启用防重复提交还需要 `IIdempotencyStore`，默认实现由 `eva-starter-cache` 提供。
 
 ## 在哪里改代码
 

@@ -5,7 +5,7 @@
 ## 适用边界
 
 - 本文合并既有开发规则与用户在会务开发中确认的补充要求，同一事项以本文和用户后续明确要求为准，不重复维护冲突版本。
-- EVA-API 本体在 `cornerstone` 分支开发，使用自身 `org.pkaq` 根包和按业务分包的 eva-sys 模块；衍生项目使用自己的分支、根包和业务模块，不强制复制本体子模块数量。
+- EVA-API 本体在 `cornerstone` 分支开发，使用自身 `org.pkaq.eva` 根包和按业务分包的 eva-sys 模块；衍生项目使用自己的分支、根包和业务模块，不强制复制本体子模块数量。
 - 规则约束今后新增及任务涉及的代码，不代表历史代码已经全部验收，也不自动授权跨仓重构、数据库迁移、构建、服务启动或发布。
 - 不把会务项目的 `com.jmsk`、`api-meeting`、`mt_` 前缀、关闭租户及权限、RustFS 桶名、身份逗号存储、文本会议时间或联调验证码推广为框架默认值。实际业务以当前项目确认的模型和配置为准。
 - 本文与 AIBrain 的 `04-Rules/后端规则/eva-api-development.md`、Template-API 的 `docs/DEVELOPMENT_RULES.md` 同步维护；表命名专门规则见 AIBrain 的 `eva-api-table-naming.md`，不变更其适用边界。
@@ -32,7 +32,7 @@
 7. 分页沿用当前框架的 PageBo、分页参数解析及分页结果机制。业务条件进入 Service，不重复手写 `offset`、列表 SQL 和 `count` 来替代已有分页能力；确需特殊分页时说明原因。
 8. 本体系统管理的 Bo、Vo、服务接口和实现统一放在 eva-modules/eva-sys。衍生项目按实际规模分包。
 
-9. eva-core 仅保留通用基础能力，不引入 MVC、持久化、身份和具体业务组件。组件专属的配置、常量、事件和接口与实现放在所属模块。执行身份、租户上下文和共享权限策略放在 eva-access，认证协议放在 eva-auth，账号创建和持久化放在 eva-account。
+9. eva-core 仅保留通用基础能力，不引入 MVC、持久化、身份和具体业务组件。组件专属的配置、常量、事件和接口与实现放在所属模块。执行身份、租户上下文和共享权限策略放在 eva-starter-access，认证协议放在 eva-auth，账号创建和持久化放在 eva-account。
 10. 认证、系统管理、数据访问保持各自边界，通用实现替换优先小型接口，不恢复复杂 supporter 体系。
 
 ## 3. Bo、Entity、Vo 与转换
@@ -153,10 +153,12 @@ ORDER BY
 
 ### EVA 模块依赖约束
 
+组件和可选认证实现使用 `eva-starter-<能力>`，基础库、业务模块和独立应用保留各自模块名。Java 包按 `org.pkaq.eva.<能力>` 归属，自动装配、配置及业务代码与对应模块放在一起。参见[命名与迁移表](STARTER_MIGRATION.md)。
+
 1. 新增或调整依赖前，先核对模块生产代码、测试代码及自动装配入口。版本与坐标集中在版本目录，同一作用域只写一次，依赖用逗号分隔并逐行对齐。带排除规则或启用条件的依赖单独声明。
 2. Core 不依赖身份、账号、持久化、日志存储、缓存、许可和 Spring Security。共享身份模块只向下依赖 Core，不依赖认证实现或存储组件。
 3. Core、共享身份、数据访问、缓存、日志与账号模块须支持无 Web 应用。生产依赖不得直接或间接引入 Web、Servlet、系统管理、认证实现或文件存储。通用 Web 和系统管理模块也不得隐式引入认证或文件存储。
-4. 数据访问不依赖账号和日志存储。数据库驱动与 Flyway 数据库插件由宿主选择。数据访问模块通过 `api` 公开 Core、共享身份、MyBatis-Plus Starter 和 SQL 解析器，`eva-web` 统一提供 HTTP 和 CRUD，通过 `api` 公开数据访问和日志组件。普通文件日志使用 Spring Boot 原生配置，业务审计、异常入库和归档由 `eva-log` 统一提供。
+4. 数据访问不依赖账号和日志存储。数据库驱动与 Flyway 数据库插件由宿主选择。数据访问模块通过 `api` 公开 Core、共享身份、MyBatis-Plus Starter 和 SQL 解析器，`eva-starter-web` 统一提供 HTTP 和 CRUD，通过 `api` 公开数据访问和日志组件。普通文件日志使用 Spring Boot 原生配置，业务审计、异常入库和归档由 `eva-starter-log` 统一提供。
 5. 认证公共模块通过 `api` 公开 Web 与 Spring Security，协议模块只公开认证公共模块。数据访问和日志组件由 Web 传递，账号和缓存按实际需要作为内部依赖，认证模块不得依赖系统管理。同一宿主只能选择 Session 或 JWT。
 6. 业务模型转换由实际使用模块声明 MapStruct，只有生成映射实现的模块配置处理器。Web MVC、Security 等专项测试库仅在使用它们的模块中以 `testImplementation` 声明。
 7. 交付前按受影响模块核对 `compileClasspath`、`runtimeClasspath`、测试类路径及发布元数据，检查公开依赖与传递依赖。涉及宿主协议选择时分别验证 Session 和 JWT。

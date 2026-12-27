@@ -6,7 +6,7 @@ jar {
     enabled = true
 }
 bootJar {
-    mainClass = 'org.pkaq.license.server.LicenseBooter'
+    mainClass = 'org.pkaq.eva.license.server.LicenseBooter'
 }
 
 description = """license"""

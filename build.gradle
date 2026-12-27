@@ -6,7 +6,7 @@ plugins {
 
 allprojects {
     group = 'org.pkaq'
-    version = '1.2.1.9'
+    version = '1.2.1.10'
 }
 
 subprojects {
@@ -17,7 +17,7 @@ subprojects {
     apply plugin: 'io.spring.dependency-management'
 
     // 同一应用只能有一套登录过滤器和认证端点，包含传递依赖的情形。
-    if (name in ['eva-auth-session', 'eva-auth-jwt']) {
+    if (name in ['eva-starter-auth-session', 'eva-starter-auth-jwt']) {
         [configurations.apiElements, configurations.runtimeElements].each { variant ->
             variant.outgoing.capability("${project.group}:${project.name}:${project.version}")
             variant.outgoing.capability("${project.group}:eva-user-authentication:${project.version}")
