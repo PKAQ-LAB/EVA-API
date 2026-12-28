@@ -43,7 +43,6 @@
             <if test="query.name != null and query.name != ''">AND P.NAME LIKE CONCAT('%', #{query.name}, '%')</if>
             <if test="query.tel != null and query.tel != ''">AND U.TEL LIKE CONCAT('%', #{query.tel}, '%')</if>
             <if test="query.frozen != null">AND U.FROZEN = #{query.frozen}</if>
-            <if test="query.deptId != null and query.deptId != 0">AND P.DEPT_ID = #{query.deptId}</if>
         </if>
         <if test="postIds != null and postIds.size() > 0">
             AND U.ID IN (SELECT USER_ID FROM SYS_POSTUSER_REF WHERE POST_ID IN
@@ -57,11 +56,30 @@
     <select id="selectManagedList" resultMap="BaseResultMap">
         <include refid="ManagedProjection"/>
         <include refid="ManagedConditions"/>
+        <!-- 非分页查询继续按指定部门精确筛选，供角色成员分配复用。 -->
+        <if test="query != null and query.deptId != null and query.deptId != 0">
+            AND P.DEPT_ID = #{query.deptId}
+        </if>
         ORDER BY U.UTC_MODIFY DESC
     </select>
     <select id="selectManagedPage" resultMap="BaseResultMap">
         <include refid="ManagedProjection"/>
         <include refid="ManagedConditions"/>
+        <!-- 选中实际部门时，以路径中的完整部门编号匹配后代，同时保留选中部门本身。 -->
+        <if test="query != null and query.deptId != null and query.deptId != 0">
+            AND P.DEPT_ID IN (
+                SELECT
+                    MEMBER_ORG.ID
+                FROM SYS_ORGANIZATION SELECTED_ORG
+                INNER JOIN SYS_ORGANIZATION MEMBER_ORG
+                    ON (MEMBER_ORG.ID = SELECTED_ORG.ID
+                        OR MEMBER_ORG.PATH LIKE CONCAT('%/', SELECTED_ORG.ID, '/%'))
+                WHERE
+                    SELECTED_ORG.ID = #{query.deptId}
+                    AND COALESCE(SELECTED_ORG.DELETED, 0) = 0
+                    AND COALESCE(MEMBER_ORG.DELETED, 0) = 0
+            )
+        </if>
         ORDER BY U.UTC_MODIFY DESC
     </select>
     <select id="countDuplicate" resultType="java.lang.Long">
