@@ -17,7 +17,7 @@ springdoc = "3.3.1"
 minio = "9.0.4"
 prometheus = "1.18.1"
 versioncheck = "0.67.0"
-mapstruct = "1.6.3"
+mapstruct = "1.7.0"
 servlet_api = "6.1.0"
 junit_platform = "6.1.3"
 
